@@ -257,6 +257,13 @@ public abstract class AGenericProducerQueueIterator<E> extends ACloseableIterato
             }
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
+            //the interrupt means THIS consumer is being cancelled, so the queue ends here - the producer side answers
+            //its own interrupt exactly this way (onElement's catch). Returning a bare null instead leaves the stream
+            //open with nothing peeked, which makes innerHasNext() answer true and innerNext() throw an unmarked
+            //NullPointerException ("ProducerQueueIterator: curElement is null"); measured 2026-11-28 in a live demo
+            //run, where the interrupt at shutdown surfaced that way and the caller upstream swallowed it into a null
+            //last-tick-time answer. The interrupt flag stays set, so the cancelling thread still sees the cancelled.
+            close();
             return null;
         } finally {
             WaitForGraph.endWait(graphQueueKey);
