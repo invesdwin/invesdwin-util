@@ -698,90 +698,77 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
 
     /************************** EXTENSIONS ***************************/
 
+    /**
+     * {@code this[i] &= other[i]} for every bit index in {@code [fromInclusive, toExclusive)}, every other bit left
+     * exactly as it was. Words of {@code other} past its own array count as zero, so a range that runs further than the
+     * argument CLEARS this set's bits there. Bit-precise: a range ending mid-word does not touch the rest of that word
+     * (ruled 2026-12-04 by Edwin - "Make bit-precise" - where the port had been word-granular).
+     */
     public void andRange(final LongArrayLargeBitSetBase other, final long fromInclusive, final long toExclusive) {
-        //        public void and(BitSet set) {
-        //            if (this == set)
-        //                return;
         if (this == other) {
             return;
         }
-        //
-        try {
-            final long otherWordsInUse = other.words.size();
-            final ILongLargeArray otherWords = other.words;
-            //            while (wordsInUse > set.wordsInUse)
-            //                words[--wordsInUse] = 0;
-            //NOTE (open question, raised 2026-12-04 while checking whether the or()/xor() tail copies are
-            //reachable): this loop stops at the ARGUMENT's word count, so bits inside the requested range that lie
-            //beyond it keep their value even though the argument is implicitly zero there. The range end is also
-            //computed as wordIndex(toExclusive)+1, so a word-aligned end additionally covers the NEXT whole word, and
-            //a range ending mid-word touches the rest of that word. Three convention choices in a public API with no
-            //caller in this fleet and no doc - left pending a ruling rather than changed alongside the orRange fix below.
-            final long toWordExclusive = Longs.min(words.size(), wordIndex(toExclusive) + 1, otherWordsInUse);
+        checkRange(fromInclusive, toExclusive);
+        if (fromInclusive == toExclusive) {
+            return;
+        }
 
-            final long fromWord = wordIndex(fromInclusive);
-            //
-            //            // Perform logical AND on words in common
-            //            for (long i = 0; i < wordsInUse; i++)
-            //                words[i] &= set.words[i];
-
-            for (long i = fromWord; i < toWordExclusive; i++) {
-                words.set(i, words.get(i) & otherWords.get(i));
+        final long lastWord = words.size() - 1;
+        final long startWordIndex = wordIndex(fromInclusive);
+        final long endWordIndex = wordIndex(toExclusive - 1);
+        //the class's own boundary-mask idiom (see flip(int,int)): the shift count is taken modulo the word size, so
+        //a word-aligned end yields the all-ones mask and a mid-word end cuts the word exactly there
+        final long firstWordMask = WORD_MASK << fromInclusive;
+        final long lastWordMask = WORD_MASK >>> -toExclusive;
+        for (long i = startWordIndex; i <= endWordIndex && i <= lastWord; i++) {
+            long mask = WORD_MASK;
+            if (i == startWordIndex) {
+                mask &= firstWordMask;
             }
-            //
-            //        }
-        } catch (final Throwable e) {
-            throw new RuntimeException(e);
+            if (i == endWordIndex) {
+                mask &= lastWordMask;
+            }
+            final long otherWord = i < other.words.size() ? other.words.get(i) : 0L;
+            //bits outside the range keep whatever the AND would have left them: fold the mask into the operand
+            words.set(i, words.get(i) & ((otherWord & mask) | ~mask));
         }
     }
 
+
+    /**
+     * {@code this[i] |= other[i]} for every bit index in {@code [fromInclusive, toExclusive)}, every other bit left
+     * as it was; bit-precise like {@link #andRange}. Because this class never grows (its backing array is fixed-size),
+     * an argument with more words than this set is refused with {@link FastIndexOutOfBoundsException} rather than
+     * silently dropping the bits this set cannot hold.
+     */
     public void orRange(final LongArrayLargeBitSetBase other, final long fromInclusive, final long toExclusive) {
-        //        public void or(BitSet set) {
-        //            if (this == set)
-        //                return;
         if (this == other) {
             return;
         }
-        try {
-            final long otherWordsInUse = other.words.size();
-            final ILongLargeArray otherWords = other.words;
-            //        long wordsInCommon = Longs.min(wordsInUse, set.wordsInUse);
-            final long wordsInCommon = Longs.min(words.size(), otherWordsInUse);
+        checkRange(fromInclusive, toExclusive);
+        if (fromInclusive == toExclusive) {
+            return;
+        }
+        if (words.size() < other.words.size()) {
+            //fixed-size by design: rather than drop the argument's extra words quietly, refuse loudly
+            ensureCapacity(other.words.size());
+        }
 
-            //        if (wordsInUse < set.wordsInUse) {
-            //            ensureCapacity(set.wordsInUse);
-            //            wordsInUse = set.wordsInUse;
-            //        }
-            if (words.size() < otherWordsInUse) {
-                ensureCapacity(otherWordsInUse);
+        final long lastWord = words.size() - 1;
+        final long startWordIndex = wordIndex(fromInclusive);
+        final long endWordIndex = wordIndex(toExclusive - 1);
+        final long firstWordMask = WORD_MASK << fromInclusive;
+        final long lastWordMask = WORD_MASK >>> -toExclusive;
+        for (long i = startWordIndex; i <= endWordIndex && i <= lastWord; i++) {
+            long mask = WORD_MASK;
+            if (i == startWordIndex) {
+                mask &= firstWordMask;
             }
-            // Perform logical OR on words in common
-            //        for (long i = 0; i < wordsInCommon; i++)
-            //            words[i] |= set.words[i];
-            final long fromWord = wordIndex(fromInclusive);
-            final long toWordInCommonExclusive = Longs.min(wordIndex(toExclusive) + 1, wordsInCommon);
-            for (long i = fromWord; i < toWordInCommonExclusive; i++) {
-                words.set(i, words.get(i) | otherWords.get(i));
+            if (i == endWordIndex) {
+                mask &= lastWordMask;
             }
-
-            final long toWordExclusive = Longs.min(wordIndex(toExclusive) + 1,
-                    Longs.max(words.size(), otherWordsInUse));
-            // Copy any remaining words
-            //        if (wordsInCommon < set.wordsInUse)
-            //            System.arraycopy(set.words, wordsInCommon,
-            //                             words, wordsInCommon,
-            //                             wordsInUse - wordsInCommon);
-            //the reachable one: the length came from THIS set's size and the destination was the argument itself, so
-            //a wider this set with a range ending inside its own extra words read the argument past its end
-            //("arraycopy: last source index 3 out of bounds for long[2]") while copying a range onto itself.
-            final long tailLength = Longs.max(0, Longs.min(toWordExclusive, otherWordsInUse) - wordsInCommon);
-            if (tailLength > 0) {
-                otherWords.getLongs(wordsInCommon, words, wordsInCommon, tailLength);
-            }
-            //skipping that method
-
-        } catch (final Throwable e) {
-            throw new RuntimeException(e);
+            final long otherWord = i < other.words.size() ? other.words.get(i) : 0L;
+            words.set(i, words.get(i) | (otherWord & mask));
         }
     }
 
