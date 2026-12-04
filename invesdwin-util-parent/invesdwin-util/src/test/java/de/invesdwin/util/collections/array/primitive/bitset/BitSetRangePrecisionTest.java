@@ -8,6 +8,7 @@ import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.array.large.bitset.LongArrayLargeBitSetBase;
 import de.invesdwin.util.collections.array.large.heap.HeapLongLargeArray;
 import de.invesdwin.util.error.FastIndexOutOfBoundsException;
+import de.invesdwin.util.math.Integers;
 
 /**
  * Bit-precise range semantics for the two hand-rolled bitset ports:
@@ -68,7 +69,7 @@ public class BitSetRangePrecisionTest {
             final boolean and) {
         final int aBits = aWords * WORD_BITS;
         final LongArrayPrimitiveBitSetBase a = new LongArrayPrimitiveBitSetBase(aBits);
-        final LongArrayPrimitiveBitSetBase b = new LongArrayPrimitiveBitSetBase(Math.max(1, bWords) * WORD_BITS);
+        final LongArrayPrimitiveBitSetBase b = new LongArrayPrimitiveBitSetBase(Integers.max(1, bWords) * WORD_BITS);
         final boolean[] aRef = new boolean[aBits];
         final boolean[] bRef = new boolean[bWords * WORD_BITS];
         for (int i = 3; i < aBits; i += 3) {
@@ -137,7 +138,7 @@ public class BitSetRangePrecisionTest {
             final boolean and) {
         final int aBits = aWords * WORD_BITS;
         final LongArrayLargeBitSetBase a = newLarge(aWords);
-        final LongArrayLargeBitSetBase b = newLarge(Math.max(1, bWords));
+        final LongArrayLargeBitSetBase b = newLarge(Integers.max(1, bWords));
         final boolean[] aRef = new boolean[aBits];
         final boolean[] bRef = new boolean[bWords * WORD_BITS];
         for (int i = 3; i < aBits; i += 3) {
