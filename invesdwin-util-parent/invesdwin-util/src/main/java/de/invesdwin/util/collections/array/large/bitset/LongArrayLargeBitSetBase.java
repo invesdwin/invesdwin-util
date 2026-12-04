@@ -413,7 +413,11 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
             words.set(i, words.get(i) | set.words.get(i));
         }
 
-        // Copy any remaining words
+        // Copy any remaining words. Unreachable as written: with a = words.size() and b = set.words.size(), the
+        // guard min(a,b) < b holds exactly when a < b, which the ensureCapacity above refuses by throwing (this class
+        // never grows; the JDK's own "wordsInUse = set.wordsInUse" line is commented out above). Were growth ever
+        // restored, the two sizes would be equal at this point and this length would coincide with xor()'s, so the
+        // disagreement is unobservable either way. Ruled 2026-12-04 (Edwin): left as it is - do not "fix" it by guesswork.
         if (wordsInCommon < set.words.size()) {
             set.words.getLongs(wordsInCommon, words, wordsInCommon, words.size() - wordsInCommon);
         }
@@ -431,7 +435,7 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
             words.set(i, words.get(i) ^ set.words.get(i));
         }
 
-        // Copy any remaining words
+        // Copy any remaining words - unreachable for the same reason as or()'s copy above (ruled 2026-12-04: leave).
         if (wordsInCommon < set.words.size()) {
             set.words.getLongs(wordsInCommon, words, wordsInCommon, set.words.size() - wordsInCommon);
         }
@@ -707,6 +711,12 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
             final ILongLargeArray otherWords = other.words;
             //            while (wordsInUse > set.wordsInUse)
             //                words[--wordsInUse] = 0;
+            //NOTE (open question, raised 2026-12-04 while checking whether the or()/xor() tail copies are
+            //reachable): this loop stops at the ARGUMENT's word count, so bits inside the requested range that lie
+            //beyond it keep their value even though the argument is implicitly zero there. The range end is also
+            //computed as wordIndex(toExclusive)+1, so a word-aligned end additionally covers the NEXT whole word, and
+            //a range ending mid-word touches the rest of that word. Three convention choices in a public API with no
+            //caller in this fleet and no doc - left pending a ruling rather than changed alongside the orRange fix below.
             final long toWordExclusive = Longs.min(words.size(), wordIndex(toExclusive) + 1, otherWordsInUse);
 
             final long fromWord = wordIndex(fromInclusive);
@@ -761,8 +771,12 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
             //            System.arraycopy(set.words, wordsInCommon,
             //                             words, wordsInCommon,
             //                             wordsInUse - wordsInCommon);
-            if (wordsInCommon < toWordExclusive) {
-                otherWords.getLongs(wordsInCommon, otherWords, wordsInCommon, words.size() - toWordExclusive);
+            //the reachable one: the length came from THIS set's size and the destination was the argument itself, so
+            //a wider this set with a range ending inside its own extra words read the argument past its end
+            //("arraycopy: last source index 3 out of bounds for long[2]") while copying a range onto itself.
+            final long tailLength = Longs.max(0, Longs.min(toWordExclusive, otherWordsInUse) - wordsInCommon);
+            if (tailLength > 0) {
+                otherWords.getLongs(wordsInCommon, words, wordsInCommon, tailLength);
             }
             //skipping that method
 

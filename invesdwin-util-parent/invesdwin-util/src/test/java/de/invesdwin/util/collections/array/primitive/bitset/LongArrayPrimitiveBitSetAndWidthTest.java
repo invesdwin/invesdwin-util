@@ -76,6 +76,25 @@ public class LongArrayPrimitiveBitSetAndWidthTest {
     }
 
     @Test
+    public void orRangeWithANarrowerArgumentDoesNotReadPastTheArgument() {
+        //the reachable sibling of the (unreachable) or()/xor() tail copies: the copy used a length taken from THIS
+        //set's size and passed the argument as both source and destination, so a wider this set with a range ending
+        //inside its own extra words read the argument past its end
+        //four words against one, with the range ending at a word boundary inside this set: the copy's guard holds
+        //(1 < 2) and the old length expression then asked for words[1] and words[2] of a ONE-word argument
+        final LongArrayPrimitiveBitSetBase wider = new LongArrayPrimitiveBitSetBase(WORD_BITS * 4);
+        final LongArrayPrimitiveBitSetBase narrower = new LongArrayPrimitiveBitSetBase(WORD_BITS);
+        wider.set(150);
+        narrower.set(10);
+
+        wider.orRange(narrower, 0, 2 * WORD_BITS);
+
+        Assertions.assertThat(wider.get(150)).as("the argument has nothing in that word, so this set keeps its bit")
+                .isTrue();
+        Assertions.assertThat(wider.get(10)).as("the common words still or in").isTrue();
+    }
+
+    @Test
     public void theSiblingOperationsAlreadyClampAndAlsoMatchTheJdk() {
         // why and() is the odd one out rather than the whole class: the neighbours already use the min bound, and they
         // match the JDK across the same width pairs - pinned so a future edit can not quietly regress them either.

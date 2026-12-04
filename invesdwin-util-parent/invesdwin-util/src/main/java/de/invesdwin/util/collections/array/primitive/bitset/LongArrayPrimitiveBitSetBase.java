@@ -705,6 +705,12 @@ public class LongArrayPrimitiveBitSetBase implements IPrimitiveArrayId {
             final ILongPrimitiveArray otherWords = other.words;
             //            while (wordsInUse > set.wordsInUse)
             //                words[--wordsInUse] = 0;
+            //NOTE (open question, raised 2026-12-04 while checking whether the or()/xor() tail copies are
+            //reachable): this loop stops at the ARGUMENT's word count, so bits inside the requested range that lie
+            //beyond it keep their value even though the argument is implicitly zero there. The range end is also
+            //computed as wordIndex(toExclusive)+1, so a word-aligned end additionally covers the NEXT whole word, and
+            //a range ending mid-word touches the rest of that word. Three convention choices in a public API with no
+            //caller in this fleet and no doc - left pending a ruling rather than changed alongside the orRange fix below.
             final int toWordExclusive = Integers.min(words.size(), wordIndex(toExclusive) + 1, otherWordsInUse);
 
             final int fromWord = wordIndex(fromInclusive);
@@ -759,8 +765,12 @@ public class LongArrayPrimitiveBitSetBase implements IPrimitiveArrayId {
             //            System.arraycopy(set.words, wordsInCommon,
             //                             words, wordsInCommon,
             //                             wordsInUse - wordsInCommon);
-            if (wordsInCommon < toWordExclusive) {
-                otherWords.getLongs(wordsInCommon, otherWords, wordsInCommon, words.size() - toWordExclusive);
+            //the reachable one: the length came from THIS set's size and the destination was the argument itself, so
+            //a wider this set with a range ending inside its own extra words read the argument past its end
+            //("arraycopy: last source index 3 out of bounds for long[2]") while copying a range onto itself.
+            final int tailLength = Integers.max(0, Integers.min(toWordExclusive, otherWordsInUse) - wordsInCommon);
+            if (tailLength > 0) {
+                otherWords.getLongs(wordsInCommon, words, wordsInCommon, tailLength);
             }
             //skipping that method
 
