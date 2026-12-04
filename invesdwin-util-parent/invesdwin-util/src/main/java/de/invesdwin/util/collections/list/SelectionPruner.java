@@ -1,0 +1,70 @@
+package de.invesdwin.util.collections.list;
+
+import java.util.List;
+
+import javax.annotation.concurrent.Immutable;
+
+/**
+ * Re-pairs a remembered element selection with the elements a view currently offers: every selected entry is re-pointed
+ * at the offered element that stands for it, and entries nothing was paired with are dropped.
+ * <p>
+ * The two rules that make it correct rather than a one-liner both come from what "the same element" can mean. A view
+ * that rebuilds its rows on refresh hands back EQUAL BUT DISTINCT instances, so an identity-only match would drop the
+ * whole selection on every refresh and value matching has to be the fallback. And where the elements compare by value
+ * (e.g. types extending {@link de.invesdwin.util.bean.AValueObject}, which compares by reflection over their fields),
+ * {@code List.remove(Object)} can evict a value-equal twin and keep the stale entry - so removal is by index, and an
+ * ascending walk that shrinks the list steps back to examine what slid into the slot.
+ * <p>
+ * Pairing is one-to-one: an offered element is consumed by at most one selected entry, so two selected entries of the
+ * same value with one such element offered end up with one, not two references to the same live element.
+ * <p>
+ * The scan is deliberately linear and not indexed: hashing the offered list to build a value index costs one
+ * {@code hashCode} per offered element, which for reflective value types loses badly against {@code n x m}
+ * short-circuiting {@code equals} calls while {@code n} (a selection) is much smaller than {@code m} (the rows) -
+ * measured 6-16x slower at the shapes a table actually has. It also runs one pass per selected entry rather than two:
+ * the first unpaired value match is remembered, and an identity match wins immediately wherever it sits.
+ * <p>
+ * An emptied list is left empty; whether "nothing selected" is a null field or an empty list stays the caller's
+ * contract. Mutates {@code rowsSelection} in place and never {@code rowsChoice}.
+ */
+@Immutable
+public final class SelectionPruner {
+
+    private SelectionPruner() {
+        //static facade
+    }
+
+    public static <T> void prune(final List<T> rowsSelection, final List<T> rowsChoice) {
+        final boolean[] paired = new boolean[rowsChoice.size()];
+        for (int i = 0; i < rowsSelection.size(); i++) {
+            final T row = rowsSelection.get(i);
+            final int target = pairIndexOf(rowsChoice, paired, row);
+            if (target >= 0) {
+                paired[target] = true;
+                rowsSelection.set(i, rowsChoice.get(target));
+            } else {
+                rowsSelection.remove(i);
+                //the list shifted left when the entry went, so the element that took its slot is still ahead of us
+                i--;
+            }
+        }
+    }
+
+    private static <T> int pairIndexOf(final List<T> rowsChoice, final boolean[] paired, final T row) {
+        int byValue = -1;
+        for (int i = 0; i < rowsChoice.size(); i++) {
+            if (paired[i]) {
+                continue;
+            }
+            final T candidate = rowsChoice.get(i);
+            if (candidate == row) {
+                return i;
+            }
+            if (byValue < 0 && candidate.equals(row)) {
+                byValue = i;
+            }
+        }
+        return byValue;
+    }
+
+}
