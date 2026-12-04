@@ -382,13 +382,17 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
             return;
         }
 
+        // the width of the common part, as or()/xor()/andNot()/intersects() all compute it: words.size() is this
+        // set's own length (a fixed-size backing array that the zeroing below never shrinks), so looping to it read
+        // past a narrower set - the same port omission as in LongArrayPrimitiveBitSetBase.and()
+        final long wordsInCommon = Longs.min(words.size(), set.words.size());
         long wordsInUse = words.size();
-        while (wordsInUse > set.words.size()) {
+        while (wordsInUse > wordsInCommon) {
             words.set(--wordsInUse, 0);
         }
 
         // Perform logical AND on words in common
-        for (long i = 0; i < words.size(); i++) {
+        for (long i = 0; i < wordsInCommon; i++) {
             words.set(i, words.get(i) & set.words.get(i));
         }
     }
