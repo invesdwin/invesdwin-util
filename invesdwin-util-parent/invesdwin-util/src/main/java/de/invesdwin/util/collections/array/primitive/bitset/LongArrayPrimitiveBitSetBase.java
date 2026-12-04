@@ -382,13 +382,16 @@ public class LongArrayPrimitiveBitSetBase implements IPrimitiveArrayId {
             return;
         }
 
+        // the width of the common part, as or()/xor()/andNot()/intersects() all compute it: words.size() is a
+        // capacity-backed length that the zeroing below never shrinks, so looping to it read past a narrower set
+        final int wordsInCommon = Integers.min(words.size(), set.words.size());
         int wordsInUse = words.size();
-        while (wordsInUse > set.words.size()) {
+        while (wordsInUse > wordsInCommon) {
             words.set(--wordsInUse, 0);
         }
 
         // Perform logical AND on words in common
-        for (int i = 0; i < words.size(); i++) {
+        for (int i = 0; i < wordsInCommon; i++) {
             words.set(i, words.get(i) & set.words.get(i));
         }
     }
