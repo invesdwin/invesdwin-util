@@ -15,6 +15,8 @@ public class ThrowablesTest {
     public void testMessagesAndStackTraceIfDebugEnabled() {
         final RuntimeException t = new RuntimeException("outer refusal", new IOException("inner cause"));
         final boolean enabledBefore = Throwables.isDebugStackTraceEnabled();
+        //CHECKSTYLE:OFF - this test owns the switch: it asserts what both sides of the flag report, and the
+        //finally restores whatever the caller had. The style rule forbids enabling it anywhere else.
         try {
             Throwables.setDebugStackTraceEnabled(false);
             final String messages = Throwables.getMessagesAndStackTraceIfDebugEnabled(t);
@@ -30,6 +32,7 @@ public class ThrowablesTest {
         } finally {
             Throwables.setDebugStackTraceEnabled(enabledBefore);
         }
+        //CHECKSTYLE:ON
     }
 
 }
