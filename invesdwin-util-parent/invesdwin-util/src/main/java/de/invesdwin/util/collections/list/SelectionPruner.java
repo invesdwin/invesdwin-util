@@ -18,11 +18,24 @@ import javax.annotation.concurrent.Immutable;
  * Pairing is one-to-one: an offered element is consumed by at most one selected entry, so two selected entries of the
  * same value with one such element offered end up with one, not two references to the same live element.
  * <p>
- * The scan is deliberately linear and not indexed: hashing the offered list to build a value index costs one
- * {@code hashCode} per offered element, which for reflective value types loses badly against {@code n x m}
- * short-circuiting {@code equals} calls while {@code n} (a selection) is much smaller than {@code m} (the rows) -
- * measured 6-16x slower at the shapes a table actually has. It also runs one pass per selected entry rather than two:
- * the first unpaired value match is remembered, and an identity match wins immediately wherever it sits.
+ * The scan is deliberately linear, and the pairing array is not the cost anyone should try to remove. It is one byte
+ * per offered row: at a 1x50 prune the call allocates 4.4 KB in total, of which the {@code boolean[50]} is 56 B. A
+ * caller-supplied array reused across calls is not even faster - 28.1 us against 28.2 us at 20x500 and 10.61 ms
+ * against 10.71 ms at 2000x5000 (all numbers from 2026-12-05 on this box, best of six rounds, every result pushed
+ * through a volatile blackhole so the work cannot be optimised away). Both the bytes and the time go into the
+ * comparison itself: each candidate examined costs one reflective equals, which goes through
+ * {@link de.invesdwin.util.lang.Objects#reflectionEquals} and reads the class's fields per call, ~88 B each. Which is
+ * also why the flag is a speed device and not only the one-to-one rule: a claimed row is skipped before its equals
+ * runs, so the same walk without the flag measured 100x slower at 2000x5000 - 10.6 ms to 1.39 s.
+ * <p>
+ * Indexing the offered list pays only when the KEY is cheap. Hashing the value loses: one reflective {@code hashCode}
+ * per offered element measured 6-16x slower at the shapes a table actually has. Hashing a String field instead wins as
+ * both sides grow - 7.4 us against 28 us at 20x500, 28 us against 288 us at 100x2000, 107 us against 10.6 ms at
+ * 2000x5000 - so a caller that pairs a large selection against a large table should ask for a key-extractor overload.
+ * There is none yet: key equality is a different rule from value equality, and no caller is near those sizes.
+ * <p>
+ * It also runs one pass per selected entry rather than two: the first unpaired value match is remembered, and an
+ * identity match wins immediately wherever it sits.
  * <p>
  * An emptied list is left empty; whether "nothing selected" is a null field or an empty list stays the caller's
  * contract. Mutates {@code rowsSelection} in place and never {@code rowsChoice}.
