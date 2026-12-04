@@ -739,7 +739,9 @@ public class LongArrayLargeBitSetBase implements ILargeArrayId {
      * {@code this[i] |= other[i]} for every bit index in {@code [fromInclusive, toExclusive)}, every other bit left
      * as it was; bit-precise like {@link #andRange}. Because this class never grows (its backing array is fixed-size),
      * an argument with more words than this set is refused with {@link FastIndexOutOfBoundsException} rather than
-     * silently dropping the bits this set cannot hold.
+     * silently dropping the bits this set cannot hold. That raw type is deliberate (ruled 2026-12-05 00:0x): it is not
+     * re-wrapped in {@code RuntimeException} the way the older body's catch-all did, so a caller can tell a designed
+     * refusal from an unexpected failure. The two refusal cells assert exactly this type.
      */
     public void orRange(final LongArrayLargeBitSetBase other, final long fromInclusive, final long toExclusive) {
         if (this == other) {
