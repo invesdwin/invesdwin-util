@@ -128,6 +128,119 @@ public class SelectionPrunerTest {
         Assertions.assertThat(selection.get(1)).as("x1 pairs with the offered x1").isSameAs(x1);
     }
 
+    /**
+     * The marks are reused across calls, so each call must start on a fresh epoch: without that, the second prune
+     * below would find the rows the first one claimed and drop the selection.
+     */
+    @Test
+    public void aSecondPruneOnTheSameThreadDoesNotInheritTheFirstMarks() {
+        final Item liveA = new Item("a");
+        final Item liveB = new Item("b");
+        final List<Item> offered = mutableListOf(liveA, liveB);
+        for (int pass = 0; pass < 3; pass++) {
+            final List<Item> selection = mutableListOf(new Item("a"), new Item("b"));
+            SelectionPruner.prune(selection, offered);
+            Assertions.assertThat(selection).as("pass " + Integer.valueOf(pass)).hasSize(2);
+            Assertions.assertThat(selection.get(0)).isSameAs(liveA);
+            Assertions.assertThat(selection.get(1)).isSameAs(liveB);
+        }
+    }
+
+    /**
+     * Per thread, not per JVM: two threads get two mark holders. With one shared holder the cell below still passes
+     * (the epoch separates sequential calls), so what is pinned here is the identity of the state, which is the
+     * property the concurrent refresh case depends on - and a wrong answer there mis-pairs silently rather than
+     * throwing.
+     */
+    @Test
+    public void eachThreadGetsItsOwnMarks() throws Exception {
+        final SelectionPruner.Marks here = SelectionPruner.marksForCurrentThread();
+        Assertions.assertThat(here).isNotNull();
+        final java.util.concurrent.atomic.AtomicReference<SelectionPruner.Marks> other =
+                new java.util.concurrent.atomic.AtomicReference<SelectionPruner.Marks>();
+        final Thread thread = new Thread(() -> other.set(SelectionPruner.marksForCurrentThread()));
+        thread.start();
+        thread.join();
+        Assertions.assertThat(other.get())
+                .as("a shared holder would let one thread's claims hide another's rows")
+                .isNotSameAs(here);
+    }
+
+    /**
+     * The epoch is a byte advanced once per prune, so a stamp left 256 prunes ago WOULD come back around. The reset in
+     * begin() is what prevents that, and this pins it directly on the holder rather than through prune: claim every
+     * slot, then advance the epoch the way begin() does until its value repeats, and nothing may still read claimed.
+     * A reset that is missing fails here; a run through prune cannot show it, because the correct cycle is shorter
+     * than a byte's.
+     */
+    @Test
+    public void theEpochWrapClearsStaleStamps() {
+        final SelectionPruner.Marks marks = new SelectionPruner.Marks();
+        marks.begin(3);
+        final byte firstEpoch = marks.getEpoch();
+        marks.claim(0);
+        marks.claim(1);
+        marks.claim(2);
+        Assertions.assertThat(marks.isClaimed(0)).isTrue();
+
+        int advances = 0;
+        while (advances < 400) {
+            marks.begin(3);
+            advances++;
+            if (marks.getEpoch() == firstEpoch) {
+                break;
+            }
+        }
+        Assertions.assertThat(advances).as("the epoch came back to its own value within a byte cycle")
+                .isLessThan(400);
+        Assertions.assertThat(marks.isClaimed(0))
+                .as("a stamp this old must have been cleared by the wrap, not re-read as a claim")
+                .isFalse();
+        Assertions.assertThat(marks.isClaimed(1)).isFalse();
+        Assertions.assertThat(marks.isClaimed(2)).isFalse();
+    }
+
+    /**
+     * And through the real entry point: a long run of prunes keeps pairing, i.e. the reuse never leaks across calls.
+     */
+    @Test
+    public void aLongRunOfPrunesStillPairsEverything() {
+        final Item a = new Item("a");
+        final Item b = new Item("b");
+        final List<Item> offered = mutableListOf(a, b);
+        for (int pass = 0; pass < 300; pass++) {
+            final List<Item> selection = mutableListOf(new Item("a"), new Item("b"));
+            SelectionPruner.prune(selection, offered);
+            Assertions.assertThat(selection).as("pass " + Integer.valueOf(pass)).hasSize(2);
+            Assertions.assertThat(selection.get(0)).isSameAs(a);
+            Assertions.assertThat(selection.get(1)).isSameAs(b);
+        }
+    }
+
+    /**
+     * The reused array grows to the widest table this thread prunes; a wider one after it must still be marked
+     * correctly rather than run off its end.
+     */
+    @Test
+    public void aWiderTableThanTheLastOneIsStillMarkedCorrectly() {
+        final Item small = new Item("s");
+        SelectionPruner.prune(mutableListOf(new Item("s")), mutableListOf(small));
+        final Item[] wide = new Item[200];
+        for (int i = 0; i < wide.length; i++) {
+            wide[i] = new Item("w" + Integer.toString(i));
+        }
+        final List<Item> offeredWide = mutableListOf(wide);
+        final List<Item> selection = mutableListOf(new Item("w199"), new Item("w0"));
+        SelectionPruner.prune(selection, offeredWide);
+        Assertions.assertThat(selection).hasSize(2);
+        Assertions.assertThat(selection.get(0)).isSameAs(wide[199]);
+        Assertions.assertThat(selection.get(1)).isSameAs(wide[0]);
+    }
+
+    private static boolean selectionIdentity(final List<Item> offered, final Item first, final Item second) {
+        return offered.get(0) == first && offered.get(1) == second;
+    }
+
     private static List<Item> mutableListOf(final Item... rows) {
         final List<Item> out = new ArrayList<Item>();
         for (final Item row : rows) {
