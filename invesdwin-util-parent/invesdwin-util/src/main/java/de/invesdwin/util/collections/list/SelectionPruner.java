@@ -37,6 +37,14 @@ import javax.annotation.concurrent.Immutable;
  * It also runs one pass per selected entry rather than two: the first unpaired value match is remembered, and an
  * identity match wins immediately wherever it sits.
  * <p>
+ * There is no correct version of this that avoids per-call storage entirely. The one O(n+m) pairing that needs no mark is
+ * a merge walk over two lists held in the same relative order, and that precondition does not hold for the callers this
+ * exists for: the table's own row comparator orders by whether a row is closed and, among closed rows, by the day of its
+ * last update - both of which change between refreshes - so a selected row can cross another and a merge walk would drop
+ * valid pairs silently. And pooling the array (or keeping it in a thread local) is the other zero-garbage idea: measured
+ * above, it is never faster, because a fresh array arrives zeroed while a reused one has to be filled, and it only moves
+ * one byte per offered row off the heap - under 1 % of what a prune allocates.
+ * <p>
  * An emptied list is left empty; whether "nothing selected" is a null field or an empty list stays the caller's
  * contract. Mutates {@code rowsSelection} in place and never {@code rowsChoice}.
  */
