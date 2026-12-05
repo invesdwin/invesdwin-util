@@ -60,6 +60,17 @@ import javax.annotation.concurrent.Immutable;
  * The length is not a compile-time constant, {@code EliminateAllocationArraySizeLimit} is 64 (read from
  * -XX:+PrintFlagsFinal on 17.0.20.1 and 21.0.12.1 on this box), and the stores are at data-dependent indices.
  * <p>
+ * Decision, so this is not re-litigated at the next reading: none of the three variants is added, and the per-call
+ * {@code boolean[m]} stays. What the callers actually pay is 72 B of young garbage at a 50-row table and 2 KB at 2000
+ * rows, once per selection-driven action rather than per paint, and no route buys time - the stamp is slower at the
+ * caller shape, the consuming walk is parity. Each route charges more than that returns: consuming the offered list
+ * puts a destructive contract on every caller; a reused buffer means static or thread-local state, which here would
+ * mis-pair silently rather than fail (the same model is read from the view's scheduler thread and from the EDT, with
+ * asymmetric guards on the selection field); the key index changes which rows pair. A fourth idea - skipping the mark
+ * when only one row is selected, where the one-to-one rule cannot bind - was rejected for the plainest reason of all:
+ * it needs a second copy of the pairing scan, and that scan (identity beats an earlier value match, first value match
+ * wins, one claimed row per selected entry) is exactly the part of this class that must not fork.
+ * <p>
  * Indexing the offered list pays only when the KEY is cheap. Hashing the value loses: one reflective {@code hashCode}
  * per offered element measured 6-16x slower at the shapes a table actually has. Hashing a String field instead wins as
  * both sides grow - 7.4 us against 28 us at 20x500, 28 us against 288 us at 100x2000, 107 us against 10.6 ms at
