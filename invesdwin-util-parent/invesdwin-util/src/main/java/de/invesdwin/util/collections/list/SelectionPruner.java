@@ -18,37 +18,47 @@ import javax.annotation.concurrent.Immutable;
  * Pairing is one-to-one: an offered element is consumed by at most one selected entry, so two selected entries of the
  * same value with one such element offered end up with one, not two references to the same live element.
  * <p>
- * The scan is deliberately linear, and the pairing array is not where the cost is: it is one byte per offered row - at
- * a 1x50 prune the call allocates 4.4 KB in total, of which the {@code boolean[50]} is 56 B. Almost all of the rest is
- * one reflective equals per candidate examined: {@link de.invesdwin.util.bean.AValueObject#equals} goes through
- * {@link de.invesdwin.util.lang.Objects#reflectionEquals} into commons-lang3's EqualsBuilder, and on a nine-field row
- * that measured about 1 us and 4 KB per comparison (2026-12-05, this box: 10,000 comparisons = 9.99 ms and 41.4 MB).
- * The flag is also a speed device and not only the one-to-one rule: a claimed row is skipped before its equals runs, so
- * the same walk without the flag measured 100x slower at 2000x5000 - 10.6 ms to 1.39 s.
+ * The scan is deliberately linear, and what a call allocates depends on how the element compares.
  * <p>
- * What zero allocation would actually take, measured the same day (nine-field row, best of six rounds, every result put
- * through a volatile blackhole so the work cannot be optimised away, bytes from the thread allocation counter; the
- * production bracket for this helper is a handful of selected rows against a 100-2000 row table):
+ * Under the reflective equality this library hands every {@link de.invesdwin.util.bean.AValueObject} subclass, the
+ * comparison is the cost. One comparison of a nine-field value object measured about 1 us and 4 KB (2026-12-05, this
+ * box: 10,000 comparisons = 9.99 ms and 41.4 MB), because commons-lang3 3.20's EqualsBuilder copies the exclude-name
+ * set into a fresh array per call, allocates its own list, re-copies the class's {@code Field[]} and a {@code Field}
+ * object per field at every class level, and boxes every primitive it reads. So a 1x50 prune spends 4.4 KB there, and
+ * the {@code boolean[50]} inside it is 72 B - align_up(16 + 50, 8) on this JVM (17.0.20.1); an earlier revision of
+ * this comment said 56 B, which is the size of {@code boolean[40]}.
+ * <p>
+ * At the callers this helper was written for that picture inverts. Their row types override equals with a
+ * hand-written field compare, the comparison allocates nothing, and the {@code boolean[m]} is essentially the whole of
+ * what a prune puts on the heap: 72 B at m=50, 120 B at m=100, 2,016 B at m=2000, 5,016 B at m=5000.
+ * <p>
+ * Zero allocation is reachable three ways, measured against both fixtures (best of six rounds, every result pushed
+ * through a volatile blackhole so the work and its allocation cannot be optimised away, bytes from the thread
+ * allocation counter; the caller bracket is 5x100 to 100x2000, and every variant is equivalence-checked for the same
+ * survivors, order and identities before its numbers are printed):
  * <ul>
- * <li>Per-call storage IS avoidable, and it is free. A reused {@code int[]} with an epoch counter - a slot is claimed
- * iff {@code stamp[i] == epoch} - needs no clear, so it does not pay the fill that made a pooled {@code boolean[]}
- * measure flat (28.1 us against 28.2 us at 20x500). At 5x100 the stamp measured 1.4-1.7x FASTER than this shape across
- * three separate JVM invocations (5.3-5.8 us against 7.6-9.5 us), and 0.94-1.02x at 20x500 and 2000x5000. A reused
- * {@code long[]} bitset has to reset m/8 words and came in behind the stamp.
- * <li>Make the comparison allocation-free as well - an explicit equals on the row type, or the class's fields resolved
- * once with primitives read through the specialised accessor - and the whole call sits at the caller's own list copy:
- * 0 B above it, and 959 ns instead of 7.6-9.5 us at 5x100. The risky half is the semantics, not the cost. That
- * verdict depends on the mutable exclusion set {@link de.invesdwin.util.bean.AValueObject} and
- * {@code APropertyChangeSupportedBase} fill from their static initialisers - among those names is
- * {@code propertyChangeSupportLock}, a per-instance Object, so a field list resolved before those initialisers have run
- * compares it and then reads every value-equal pair as UNPAIRED (seen while measuring) - as well as on skipping static,
- * transient, synthetic and {@code this$0} fields, on double/float compare rules, and on elementwise array comparison.
- * A replacement that misses one of those silently changes which rows pair.
- * <li>Indexing the offered rows by a cheap key field, with reused epoch-stamped buckets, is both zero-allocation and
- * linear: 222 ns against 7.6-9.5 us at 5x100, 39 us against 13.0 ms at 2000x5000. Still not offered as an overload:
- * key equality is a different rule from value equality, and at these call sites the gain is single-digit microseconds
- * per user action.
+ * <li>A reused {@code int[]} with an epoch counter - a slot is claimed iff {@code stamp[i] == epoch} - allocates
+ * nothing in steady state and needs no clear, unlike the pooled {@code boolean[]} that measured flat (28.1 us against
+ * 28.2 us at 20x500). Whether it is FASTER depends on the comparison: with the reflective fixture it won by 1.4-1.7x
+ * at 5x100 across three separate JVMs (5.3-5.8 us against 7.6-9.5 us), because the array's zeroing was noise beside
+ * ~4 KB of reflection garbage; with a hand-written equals it is 15-25 % SLOWER (627 ns against 564 ns at 5x100, 218 us
+ * against 173 us at 100x2000, 9.7 ms against 7.8 ms at 2000x5000) - the extra int load and epoch compare per candidate
+ * stop being hidden. Not added: a buffer-lifetime contract at every caller, for a sign that depends on the row type.
+ * <li>No mark at all, by consuming the offered list: the matched slot is filled by the last live element (or dropped by
+ * index) and the live prefix is the bookkeeping. Measured at parity with the shipped shape (1.00-1.08x) at zero steady
+ * state allocation - but it destroys {@code rowsChoice}, which is legal only where the caller built that list itself.
+ * Two of the three desktop callers do; one passes a list that stays live. This is the shape to reach for if those
+ * bytes ever start to matter, and unlike a reused array it needs no shared state - which matters, because the same
+ * model is read from the view's scheduler thread and the EDT, so a static or thread-local mark would mis-pair
+ * silently rather than throw.
+ * <li>Indexing the offered rows by a cheap key field, with reused epoch-stamped buckets, is zero-allocation AND
+ * linear: 222 ns against 7.6-9.5 us at 5x100 on the reflective fixture, 342 ns against 564 ns at the caller shape,
+ * 39 us against 13.0 ms at 2000x5000. Still not offered: key equality is a different rule from value equality.
  * </ul>
+ * <p>
+ * The JIT will not remove the array on its own: {@code new boolean[rowsChoice.size()]} can never be scalar-replaced.
+ * The length is not a compile-time constant, {@code EliminateAllocationArraySizeLimit} is 64 (read from
+ * -XX:+PrintFlagsFinal on 17.0.20.1 and 21.0.12.1 on this box), and the stores are at data-dependent indices.
  * <p>
  * Indexing the offered list pays only when the KEY is cheap. Hashing the value loses: one reflective {@code hashCode}
  * per offered element measured 6-16x slower at the shapes a table actually has. Hashing a String field instead wins as
@@ -59,12 +69,16 @@ import javax.annotation.concurrent.Immutable;
  * It also runs one pass per selected entry rather than two: the first unpaired value match is remembered, and an
  * identity match wins immediately wherever it sits.
  * <p>
- * There is no correct pairing that avoids per-element bookkeeping altogether. The one O(n+m) pairing that needs no mark
- * is a merge walk over two lists held in the same relative order, and that precondition does not hold for the callers
- * this exists for: the table's own row comparator orders by whether a row is closed and, among closed rows, by the day
- * of its last update - both of which change between refreshes - so a selected row can cross another and a merge walk
- * would drop valid pairs silently. Per-call STORAGE, by contrast, is avoidable - the epoch stamp above - it is simply
- * not what this call spends its time or its bytes on, which is why there is no mark-free overload here.
+ * There is no correct pairing that avoids per-element bookkeeping altogether WITHOUT either ordering or mutating the
+ * offered list. The one O(n+m) pairing that needs no mark is a merge walk over two lists held in the same relative
+ * order, and that precondition does not hold for the callers this exists for: the table's own row comparator orders by
+ * whether a row is closed and, among closed rows, by the day of its last update - both of which change between
+ * refreshes - so a selected row can cross another and a merge walk would drop valid pairs silently. Compacting the
+ * offered list instead (the second bullet above) needs no mark and no order, at the price of consuming it.
+ * <p>
+ * Weighed and left out: an early {@code if (rowsSelection.isEmpty()) return;} would skip the array when nothing is
+ * selected, but at the desktop callers that state cannot be reached - their setRows() nulls an empty selection and
+ * getRows() nulls it again straight after the prune - so it would be a branch for an impossible case.
  * <p>
  * An emptied list is left empty; whether "nothing selected" is a null field or an empty list stays the caller's
  * contract. Mutates {@code rowsSelection} in place and never {@code rowsChoice}.
