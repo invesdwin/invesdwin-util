@@ -127,8 +127,9 @@ public final class AllocationAssertions {
                         + " or the probe returns no value derived from the read under test (anti-elimination barrier)");
         Assertions.checkEquals(0L, deltaBytes,
                 "alloc-gate '" + name + "': raw bytes allocated over " + iterations + " iterations must be zero");
-        //nightly grep target — printed ONLY on a successful gate run.
-        System.out.println("ALLOC-GATE executed " + name + " iterations=" + iterations); //SUPPRESS CHECKSTYLE single line
+        //nightly grep target — printed ONLY on a successful gate run. The raw delta is part of the evidence: a
+        //sub-zero-crossing C2 blip (184 B on a first window) is otherwise invisible until it becomes a failure.
+        System.out.println("ALLOC-GATE executed " + name + " iterations=" + iterations + " delta=" + deltaBytes); //SUPPRESS CHECKSTYLE single line
     }
 
     /**

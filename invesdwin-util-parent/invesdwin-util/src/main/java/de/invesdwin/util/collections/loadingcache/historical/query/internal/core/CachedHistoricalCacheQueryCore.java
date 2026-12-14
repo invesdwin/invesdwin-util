@@ -617,6 +617,11 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             } finally {
                 cachedQueryActiveLock.unlock();
             }
+        } else {
+            //Zero-wait ask: while a query window is being walked elsewhere, the clear is simply skipped, and the cache
+            //keeps exactly the values the caller asked to drop. A bare no-else made that invisible - the next reader
+            //could not tell "cleared" from "declined", and neither could a suite.
+            ClearDeclineReport.declined("CachedHistoricalCacheQueryCore");
         }
     }
 
