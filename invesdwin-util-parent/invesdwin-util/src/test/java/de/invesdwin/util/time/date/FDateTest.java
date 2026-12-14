@@ -2,6 +2,7 @@ package de.invesdwin.util.time.date;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
+import java.util.Locale;
 import java.util.TimeZone;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -266,7 +267,7 @@ public class FDateTest {
         for (int i = 13; i <= 19; i++) {
             testWeekNumberOfMonth(1998, 4, i, 3, 3);
         }
-        for (int i = 20; i <= 16; i++) {
+        for (int i = 20; i <= 26; i++) {
             testWeekNumberOfMonth(1998, 4, i, 4, 4);
         }
         for (int i = 27; i <= 30; i++) {
@@ -294,15 +295,39 @@ public class FDateTest {
         for (int i = 17; i <= 23; i++) {
             testWeekNumberOfMonth(2024, 6, i, 4, 3);
         }
-        for (int i = 26; i <= 30; i++) {
+        for (int i = 24; i <= 30; i++) {
             testWeekNumberOfMonth(2024, 6, i, 5, 4);
         }
+    }
+
+    /**
+     * The boundary days of both tables above are exactly where {@code Calendar.WEEK_OF_MONTH} and our own formula
+     * diverge, and they diverge by locale - what {@code FDate.getWeekNumberOfMonth()} guarantees is that it does not.
+     */
+    @Test
+    public void testWeekNumberOfMonthIsLocaleIndependent() {
+        final FDate apr5 = FDateBuilder.newDate(1998, 4, 5);
+        final FDate jun1 = FDateBuilder.newDate(2024, 6, 1);
+        Assertions.assertThat(weekOfMonthInCalendar(apr5, Locale.US)).isNotEqualTo(weekOfMonthInCalendar(apr5,
+                Locale.GERMANY));
+        Assertions.assertThat(weekOfMonthInCalendar(jun1, Locale.US)).isNotEqualTo(weekOfMonthInCalendar(jun1,
+                Locale.GERMANY));
+        Assertions.assertThat(apr5.getWeekNumberOfMonth()).as("%s", apr5).isEqualTo(1);
+        Assertions.assertThat(jun1.getWeekNumberOfMonth()).as("%s", jun1).isEqualTo(1);
+    }
+
+    private int weekOfMonthInCalendar(final FDate date, final Locale locale) {
+        final Calendar calendar = Calendar.getInstance(locale);
+        calendar.setTimeInMillis(date.millisValue());
+        return calendar.get(Calendar.WEEK_OF_MONTH);
     }
 
     private void testWeekNumberOfMonth(final int year, final int month, final int day, final int expectedJoda,
             final int expectedCalendar) {
         final FDate date = FDateBuilder.newDate(year, month, day);
-        Assertions.assertThat(date.calendarValue().get(Calendar.WEEK_OF_MONTH)).isEqualTo(expectedCalendar);
+        //the expected column is the European rule of the table comment above; Calendar.WEEK_OF_MONTH follows its
+        //locale's firstDayOfWeek and minimalDaysInFirstWeek, so the locale is pinned instead of left to the JVM default
+        Assertions.assertThat(weekOfMonthInCalendar(date, Locale.GERMANY)).isEqualTo(expectedCalendar);
         Assertions.assertThat(getWeekOfMonthJoda(date.jodaTimeValueZoned())).isEqualTo(expectedJoda);
         Assertions.assertThat(date.getWeekNumberOfMonth()).as("%s", date).isEqualTo(expectedJoda);
     }
