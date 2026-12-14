@@ -31,8 +31,7 @@ public class AtomicNioFileChannelContext implements Cloneable {
      * Distinguishes the staging file of one JVM from that of another; it is NOT unique per writer - see
      * {@link #newTempPath(Path)}.
      */
-    public static final String TMP_SUFFIX_BASE = "_"
-            + Files.normalizePath(HeartbeatFileChannelLockRegistry.HEARTBEAT_OWNER);
+    public static final String TMP_SUFFIX_BASE = "_" + Files.normalizePath(LockClaimOwner.OWNER);
     public static final String TMP_SUFFIX = TMP_SUFFIX_BASE + TMP_EXTENSION;
     public static final String CLEANUP_MARKER_EXTENSION = ".cleanup";
 
