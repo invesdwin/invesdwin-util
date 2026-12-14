@@ -1,7 +1,6 @@
 package de.invesdwin.util.concurrent.lock.file;
 
 import java.io.File;
-import java.lang.management.ManagementFactory;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,17 +18,16 @@ import org.slf4j.helpers.Reporter;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.concurrent.Executors;
 import de.invesdwin.util.lang.Files;
-import de.invesdwin.util.lang.UUIDs;
 import de.invesdwin.util.lang.string.Charsets;
-import de.invesdwin.util.lang.string.Strings;
 import de.invesdwin.util.time.duration.Duration;
 
 @ThreadSafe
 public final class HeartbeatFileChannelLockRegistry {
 
     // Append UUID to ensure uniqueness even if PID@Hostname (e.g. 1@localhost) matches exactly across containers
-    public static final String HEARTBEAT_OWNER = Strings.truncate(ManagementFactory.getRuntimeMXBean().getName(), 50)
-            + "_" + UUIDs.newPseudoRandomUUID();
+    //the value lives in LockClaimOwner so that AtomicNioFileChannelContext's static initialiser does not trigger this
+    //class's initialisation - see the cycle documented there
+    public static final String HEARTBEAT_OWNER = LockClaimOwner.OWNER;
     public static final String HEARTBEAT_EXTENSION = ".heartbeat";
     public static final Duration HEARTBEAT_TIMEOUT = Duration.TWO_MINUTES;
     public static final Duration HEARTBEAT_INTERVAL = Duration.THIRTY_SECONDS;
