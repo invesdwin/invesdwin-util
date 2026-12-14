@@ -6,6 +6,8 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import com.google.common.util.concurrent.ListenableScheduledFuture;
 
+import org.slf4j.helpers.Reporter;
+
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
 import de.invesdwin.util.collections.iterable.buffer.NodeBufferingIterator;
@@ -63,9 +65,23 @@ public abstract class ATimeoutObjectPool<E> implements ICloseableObjectPool<E> {
                     if (reference.isTimeoutExceeded(timeoutMillis)) {
                         iterator.remove();
                         final E element = reference.get();
-                        if (element != null) {
-                            invalidateObject(element);
-                            reference.clear();
+                        try {
+                            if (element != null) {
+                                invalidateObject(element);
+                            }
+                        } catch (final Throwable t) {
+                            //invalidateObject() is a subclass hook, and in this workspace it closes sockets, kills
+                            //gateway processes and shuts scripting runtimes - all of which can throw on something that
+                            //is already half dead. A ScheduledExecutorService cancels every later run of a repeating
+                            //task that throws and nothing reads this future, so one bad object would end the expiry
+                            //sweep for the life of the JVM and every later object would sit in the pool untimed.
+                            //The object is already out of the buffer, so the pool does not keep the poison.
+                            Reporter.error("ATimeoutObjectPool: invalidation of one expired object failed;"
+                                    + " the expiry sweep continues", t);
+                        } finally {
+                            if (element != null) {
+                                reference.clear();
+                            }
                         }
                         if (bufferingIterator.size() <= minimumSize) {
                             return;

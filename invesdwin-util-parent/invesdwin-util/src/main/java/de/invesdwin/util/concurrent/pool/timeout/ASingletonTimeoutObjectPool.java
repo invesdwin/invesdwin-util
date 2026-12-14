@@ -5,6 +5,8 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import com.google.common.util.concurrent.ListenableScheduledFuture;
 
+import org.slf4j.helpers.Reporter;
+
 import de.invesdwin.util.concurrent.WrappedScheduledExecutorService;
 import de.invesdwin.util.concurrent.pool.ICloseableObjectPool;
 import de.invesdwin.util.concurrent.pool.IObjectPool;
@@ -39,8 +41,17 @@ public abstract class ASingletonTimeoutObjectPool<E> implements ICloseableObject
         if (isTimeoutExceeded()) {
             final E element = singleton;
             if (element != null) {
-                invalidateObject(element);
-                singleton = null;
+                try {
+                    invalidateObject(element);
+                } catch (final Throwable t) {
+                    //Same law as ATimeoutObjectPool: this runs as a fixed-rate task, and a repeating task that throws
+                    //is cancelled for good with nobody reading the future. The singleton is dropped either way - a
+                    //subclass whose invalidate() fails on an already-dead resource must not leave it borrowed forever.
+                    Reporter.error("ASingletonTimeoutObjectPool: invalidation of the timed-out singleton failed;"
+                            + " the expiry sweep continues", t);
+                } finally {
+                    singleton = null;
+                }
             }
         }
     }
