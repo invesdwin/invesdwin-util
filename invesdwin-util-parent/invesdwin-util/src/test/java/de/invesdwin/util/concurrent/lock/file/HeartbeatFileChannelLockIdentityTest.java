@@ -1,6 +1,7 @@
 package de.invesdwin.util.concurrent.lock.file;
 
 import java.io.File;
+import java.nio.file.attribute.FileTime;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -136,6 +137,86 @@ public class HeartbeatFileChannelLockIdentityTest {
         }
     }
 
+    /**
+     * The other way the sweep can die: the task is scheduled with {@code scheduleAtFixedRate} (:158), and a repeating
+     * task that throws is cancelled for good - the returned future is never read, so nothing anywhere reports it. One
+     * poisoning registration would then stop the beat of EVERY lock this JVM holds, and after
+     * {@code HEARTBEAT_TIMEOUT} (two minutes, :32) another process is free to steal those still-live claims while this
+     * one still believes it holds them. So each entry is contained on its own and the sweep keeps going.
+     * <p>
+     * The entry that threw is left in place, not evicted: a beat that failed is not a claim that was given up, and the
+     * next sweep tries it again.
+     */
+    @Test
+    public void testTheHeartbeatSweepSurvivesAPoisonedEntryAndStillBeatsTheRest() throws Exception {
+        final File poisonDir = new File(tempDir, "poison");
+        final File healthyDir = new File(tempDir, "healthy");
+        Files.forceMkdir(poisonDir);
+        Files.forceMkdir(healthyDir);
+        final File poisonFile = new File(poisonDir, "poisoned.lock");
+        final File healthyFile = new File(healthyDir, "healthy.lock");
+
+        final Holder poison = startHolder(new PoisonedHeartbeatLock(poisonFile));
+        final Holder healthy = startHolder(healthyFile);
+        try {
+            Assertions.assertThat(poison.locked.get()).as("the poisoning instance must hold its lock").isTrue();
+            Assertions.assertThat(healthy.locked.get()).as("the healthy instance must hold its lock").isTrue();
+
+            //Back-date the healthy beat, so "it was beaten again" is something the cell can read off the disk.
+            final File heartbeatFile = new File(healthyDir, "healthy.heartbeat");
+            Assertions.assertThat(heartbeatFile).as("the holder must have written its heartbeat").exists();
+            java.nio.file.Files.setLastModifiedTime(heartbeatFile.toPath(),
+                    FileTime.fromMillis(FDateMillis.nowMillis() - 60000L));
+            final long beatenBefore = heartbeatFile.lastModified();
+
+            updateHeartbeatsExpectingNoThrow();
+
+            final long beatenAfter = heartbeatFile.lastModified();
+            Assertions.assertThat(beatenAfter).as("the sweep must still beat the healthy registration").isGreaterThan(
+                    beatenBefore);
+            Assertions.assertThat(FDateMillis.nowMillis() - beatenAfter)
+                    .as("and the beat must be a fresh one, not the back-dated stamp")
+                    .isLessThan(5000L);
+
+            Assertions.assertThat(HeartbeatFileChannelLockRegistry.hasLiveLocalInstance(poisonFile))
+                    .as("an entry whose beat threw must not be evicted - a failed beat is not a given-up claim")
+                    .isTrue();
+
+            //A production heartbeat loop that dies takes the whole JVM's claims down with it; the direct second call
+            //models the next scheduled run and must be answered just the same.
+            updateHeartbeatsExpectingNoThrow();
+            Assertions.assertThat(HeartbeatFileChannelLockRegistry.hasLiveLocalInstance(healthyFile))
+                    .as("a second sweep must find the healthy registration still live")
+                    .isTrue();
+        } finally {
+            poison.release();
+            healthy.release();
+        }
+    }
+
+    /** The sweep call of the cell above: the fix is that this line does not propagate. */
+    private static void updateHeartbeatsExpectingNoThrow() {
+        try {
+            HeartbeatFileChannelLockRegistry.updateHeartbeats();
+        } catch (final Throwable t) {
+            Assertions.fail("the heartbeat sweep died with [" + t + "] - in production that cancels the fixed-rate "
+                    + "task for the whole JVM, so every claim this process holds stops beating", t);
+        }
+    }
+
+    /** A registration whose beat throws: the shape the sweep has to survive, modelled directly. */
+    @NotThreadSafe
+    private static final class PoisonedHeartbeatLock extends HeartbeatFileChannelLock {
+
+        private PoisonedHeartbeatLock(final File lockFile) {
+            super(lockFile);
+        }
+
+        @Override
+        boolean touchHeartbeat() {
+            throw new IllegalStateException("poisoned heartbeat of " + getFile());
+        }
+    }
 
     /**
      * The killed-holder state, modelled directly: a claim file that is PRESENT, freshly touched, and owned by someone
@@ -224,9 +305,8 @@ public class HeartbeatFileChannelLockIdentityTest {
         private final CountDownLatch release = new CountDownLatch(1);
         private final Thread thread;
 
-        private Holder(final File lockFile) {
+        private Holder(final HeartbeatFileChannelLock lock) {
             this.thread = new Thread(() -> {
-                final HeartbeatFileChannelLock lock = new HeartbeatFileChannelLock(lockFile);
                 locked.set(lock.tryLock());
                 ready.countDown();
                 try {
@@ -254,7 +334,11 @@ public class HeartbeatFileChannelLockIdentityTest {
     }
 
     private Holder startHolder(final File lockFile) {
-        final Holder holder = new Holder(lockFile);
+        return startHolder(new HeartbeatFileChannelLock(lockFile));
+    }
+
+    private Holder startHolder(final HeartbeatFileChannelLock lock) {
+        final Holder holder = new Holder(lock);
         holder.start();
         return holder;
     }

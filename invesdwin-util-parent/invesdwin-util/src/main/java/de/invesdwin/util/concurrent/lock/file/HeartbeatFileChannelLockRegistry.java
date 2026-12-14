@@ -14,6 +14,8 @@ import java.util.concurrent.TimeUnit;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import org.slf4j.helpers.Reporter;
+
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.concurrent.Executors;
 import de.invesdwin.util.lang.Files;
@@ -178,35 +180,53 @@ public final class HeartbeatFileChannelLockRegistry {
             final Iterator<Entry<File, WeakReference<FileChannelLock>>> iterator = REGISTRY.entrySet().iterator();
             while (iterator.hasNext()) {
                 final Entry<File, WeakReference<FileChannelLock>> entry = iterator.next();
-                final WeakReference<FileChannelLock> ref = entry.getValue();
-                final FileChannelLock lock = ref != null ? ref.get() : null;
-                if (lock != null) {
-                    if (lock.touchHeartbeat()) {
-                        // Populate DIR_TO_PREFIXES directly in the first pass
-                        final File file = lock.getFile();
-                        final File parent = file.getParentFile();
-                        if (parent != null) {
-                            addDirToPrefix(file, parent);
-                        }
-                    } else if (!lock.isLocked()) {
-                        //A failed beat on an instance that STILL holds the lock is a transient I/O condition
-                        //(touchHeartbeatUnchecked() answers false for any IOException), and evicting it here would
-                        //remove the very registration that stops tryStealOrVerifyLock() from replacing this JVM's own
-                        //claim - a second thread of the same JVM could then take the same lock. That is the same
-                        //damage remove() guards against, reached through the sweep rather than through unlock().
-                        //A lock that has given up (touchHeartbeat() closes itself when the heartbeat is foreign and
-                        //stale, :309) reports isLocked() false and is reaped here, as before.
-                        iterator.remove();
-                    }
-                } else {
-                    iterator.remove();
+                try {
+                    beatEntry(entry, iterator);
+                } catch (final Throwable t) {
+                    //A ScheduledExecutorService cancels every later run of a repeating task that throws, and nothing
+                    //reads this future: one poisoning registration would stop the beat of EVERY lock this JVM holds,
+                    //and after HEARTBEAT_TIMEOUT another process is free to steal those still-live claims. So the sweep
+                    //continues past a bad entry - and says so, since a heartbeat loop that died is invisible otherwise.
+                    Reporter.error("HeartbeatFileChannelLockRegistry: heartbeat of [" + entry.getKey()
+                            + "] failed; the sweep continues with the remaining registrations", t);
                 }
             }
-            cleanupStaleTempFiles();
+            try {
+                cleanupStaleTempFiles();
+            } catch (final Throwable t) {
+                Reporter.error("HeartbeatFileChannelLockRegistry: stale temp cleanup failed; the sweep continues", t);
+            }
         } finally {
             resetDirToPrefixes();
         }
         stopHeartbeatExecutorIfNeeded();
+    }
+
+    private static void beatEntry(final Entry<File, WeakReference<FileChannelLock>> entry,
+            final Iterator<Entry<File, WeakReference<FileChannelLock>>> iterator) {
+        final WeakReference<FileChannelLock> ref = entry.getValue();
+        final FileChannelLock lock = ref != null ? ref.get() : null;
+        if (lock != null) {
+            if (lock.touchHeartbeat()) {
+                // Populate DIR_TO_PREFIXES directly in the first pass
+                final File file = lock.getFile();
+                final File parent = file.getParentFile();
+                if (parent != null) {
+                    addDirToPrefix(file, parent);
+                }
+            } else if (!lock.isLocked()) {
+                //A failed beat on an instance that STILL holds the lock is a transient I/O condition
+                //(touchHeartbeatUnchecked() answers false for any IOException), and evicting it here would
+                //remove the very registration that stops tryStealOrVerifyLock() from replacing this JVM's own
+                //claim - a second thread of the same JVM could then take the same lock. That is the same
+                //damage remove() guards against, reached through the sweep rather than through unlock().
+                //A lock that has given up (touchHeartbeat() closes itself when the heartbeat is foreign and
+                //stale, :309) reports isLocked() false and is reaped here, as before.
+                iterator.remove();
+            }
+        } else {
+            iterator.remove();
+        }
     }
 
     private static void addDirToPrefix(final File file, final File parent) {
