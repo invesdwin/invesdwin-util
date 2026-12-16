@@ -240,8 +240,6 @@ public class FileChannelLock implements Closeable, ILock {
      * Publishing the claim while this instance holds the OS lock on the same file: replace and verify, rather than
      * the create-only move that refuses when a leftover claim file already sits there. Only ever called with
      * {@code finalizer.fileLock != null}, i.e. when the OS itself has just told us nobody alive owns this file.
-     */
-    /**
      * Taking the claim when, and only when, this instance already holds the OS file lock.
      * <p>
      * The mtime rule in tryStealOrVerifyLock cannot tell a fresh claim of a LIVE writer from the leftover of a killed
@@ -254,8 +252,6 @@ public class FileChannelLock implements Closeable, ILock {
      * <p>
      * Residual, stated rather than hidden: on a shared filesystem with unreliable locking, a free LOCAL lock proves
      * nothing about a REMOTE holder - that case keeps relying on the mtime rule, unchanged.
-     */
-    /**
      * Taking over the claim (and its heartbeat sibling) of a holder that this machine's OS reports as gone.
      * <p>
      * Two conditions, and the second is what keeps this honest on shared storage:
