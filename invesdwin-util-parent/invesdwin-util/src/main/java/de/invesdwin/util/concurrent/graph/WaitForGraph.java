@@ -290,10 +290,6 @@ public final class WaitForGraph {
     }
 
     /**
-     * True when the current thread is the task/pin holder serving the given key: a nested demand for the key being
-     * rebuilt by this very task can never be satisfied before it finishes - the caller adopts the in-progress state.
-     */
-    /**
      * True when the current thread is the live HEARTBEAT PIN OWNER of the key: the genuine re-entrant case (the pin
      * holder's own pass demands the key it is serving). Distinct from isSelfServedKey, whose taskThread term also
      * matches a NEW attempt that registered as task while the PREVIOUS attempt's pin still drains - waiting for that
@@ -308,6 +304,10 @@ public final class WaitForGraph {
         return Thread.currentThread() == state.pinOwner;
     }
 
+    /**
+     * True when the current thread is the task/pin holder serving the given key: a nested demand for the key being
+     * rebuilt by this very task can never be satisfied before it finishes - the caller adopts the in-progress state.
+     */
     public static boolean isSelfServedKey(final String key) {
         final KeyState state = RESOURCES.get(key);
         if (state == null) {
