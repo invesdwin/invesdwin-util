@@ -267,13 +267,6 @@ public final class HeartbeatFileChannelLockRegistry {
     }
 
     /**
-     * Reads the claim marker written into the update lock file at tryLock time (with the same heartbeat file fallback
-     * used for Windows mandatory locks) and checks whether it was written by this JVM. The HEARTBEAT_OWNER string is
-     * unique per JVM (PID@host plus random UUID), so a match proves that some still open HeartbeatFileChannelLock
-     * instance of this JVM holds this lock file, i.e. the beating lock is a local ghost and not a remote process
-     * working on the update.
-     */
-    /**
      * Does the given owner string name a claim made by THIS machine (by any JVM on it, including one that has died)?
      * <p>
      * The owner shape is {@code <pid>@<host>_<uuid>}. The OS file lock can only be authoritative about processes on
@@ -305,6 +298,13 @@ public final class HeartbeatFileChannelLockRegistry {
         return trimmed.substring(at + 1, join);
     }
 
+    /**
+     * Reads the claim marker written into the update lock file at tryLock time (with the same heartbeat file fallback
+     * used for Windows mandatory locks) and checks whether it was written by this JVM. The HEARTBEAT_OWNER string is
+     * unique per JVM (PID@host plus random UUID), so a match proves that some still open HeartbeatFileChannelLock
+     * instance of this JVM holds this lock file, i.e. the beating lock is a local ghost and not a remote process
+     * working on the update.
+     */
     public static boolean isLockClaimedByThisJvm(final File lockPath) {
         final String lockOwner = Files.readFileToStringNoThrow(lockPath, Charsets.defaultCharset());
         if (lockOwner != null) {
