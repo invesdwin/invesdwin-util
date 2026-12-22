@@ -1,6 +1,5 @@
 package de.invesdwin.util.marshallers.serde;
 
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -60,19 +59,15 @@ public class DynamicLengthBufferingIteratorDelegateSerde<E>
         //COUNT
         buffer.putInt(curOffset, objs.size());
         curOffset += Integer.BYTES;
-        try {
-            while (true) {
-                final E obj = objs.next();
-                final IByteBuffer slice = buffer.sliceFrom(curOffset + Integer.BYTES);
-                final int objLength = delegate.toBuffer(slice, obj);
-                buffer.putInt(curOffset, objLength);
-                //OBJ_SIZE
-                curOffset += Integer.BYTES;
-                //OBJ
-                curOffset += objLength;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
+        while (objs.hasNext()) {
+            final E obj = objs.next();
+            final IByteBuffer slice = buffer.sliceFrom(curOffset + Integer.BYTES);
+            final int objLength = delegate.toBuffer(slice, obj);
+            buffer.putInt(curOffset, objLength);
+            //OBJ_SIZE
+            curOffset += Integer.BYTES;
+            //OBJ
+            curOffset += objLength;
         }
         return curOffset;
     }

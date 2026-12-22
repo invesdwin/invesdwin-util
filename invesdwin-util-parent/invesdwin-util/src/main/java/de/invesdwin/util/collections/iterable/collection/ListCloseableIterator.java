@@ -38,15 +38,12 @@ public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToL
 
     @Override
     public E next() {
-        if (!hasNext()) {
-            throw FastNoSuchElementException.getInstance("ListCloseableIterator: hasNext returned false");
+        if (offset >= size) {
+            throw FastNoSuchElementException.getInstance("ListCloseableIterator: offset reached size");
         }
-        try {
-            return list.get(offset++);
-        } catch (final IndexOutOfBoundsException e) {
-            throw FastNoSuchElementException
-                    .getInstance("ArrayCloseableIterator: next threw IndexOutOfBoundsException");
-        }
+        final E value = list.get(offset);
+        offset++;
+        return value;
     }
 
     @Override

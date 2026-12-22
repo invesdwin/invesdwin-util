@@ -1,7 +1,5 @@
 package de.invesdwin.util.concurrent.pool;
 
-import java.util.NoSuchElementException;
-
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
@@ -17,16 +15,13 @@ public abstract class ABufferingIteratorObjectPool<E> implements IObjectPool<E> 
 
     @Override
     public E borrowObject() {
-        try {
+        if (bufferingIterator.hasNext()) {
             final E element = bufferingIterator.next();
             if (element != null) {
                 return element;
-            } else {
-                return newObject();
             }
-        } catch (final NoSuchElementException e) {
-            return newObject();
         }
+        return newObject();
     }
 
     protected abstract E newObject();

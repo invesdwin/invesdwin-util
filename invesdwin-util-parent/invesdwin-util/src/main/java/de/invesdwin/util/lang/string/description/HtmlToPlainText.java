@@ -94,17 +94,21 @@ public final class HtmlToPlainText {
             if (text.length() + width > MAX_WIDTH) { // won't fit, needs to wrap
                 final String[] words = text.split("\\s+");
                 for (int i = 0; i < words.length; i++) {
-                    String word = words[i];
+                    final String word = words[i];
                     final boolean last = i == words.length - 1;
-                    if (!last) {
-                        word = word + " ";
-                    }
-                    if (word.length() + width > MAX_WIDTH) { // wrap and reset counter
+                    final int addedLength = word.length() + (last ? 0 : 1);
+                    if (addedLength + width > MAX_WIDTH) { // wrap and reset counter
                         accum.append("\n").append(word);
-                        width = word.length();
+                        if (!last) {
+                            accum.append(' ');
+                        }
+                        width = addedLength;
                     } else {
                         accum.append(word);
-                        width += word.length();
+                        if (!last) {
+                            accum.append(' ');
+                        }
+                        width += addedLength;
                     }
                 }
             } else { // fits as is, without need to wrap text

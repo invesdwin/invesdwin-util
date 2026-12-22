@@ -5,7 +5,6 @@ import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 
@@ -697,13 +696,9 @@ public class ConcurrentInt2IntMap extends APrimitiveConcurrentMap<Integer, Integ
                     try (ICloseableLock lock = readAt(bucket)) {
                         final NodeBufferingIterator<NodeImmutableInt2IntEntry> buffer = new NodeBufferingIterator<NodeImmutableInt2IntEntry>();
                         final ObjectIterator<Int2IntMap.Entry> it = delegates[bucket].iterator();
-                        try {
-                            while (true) {
-                                final Int2IntMap.Entry next = it.next();
-                                buffer.add(NodeImmutableInt2IntEntry.of(next.getIntKey(), next.getIntValue()));
-                            }
-                        } catch (final NoSuchElementException e) {
-                            //end reached
+                        while (it.hasNext()) {
+                            final Int2IntMap.Entry next = it.next();
+                            buffer.add(NodeImmutableInt2IntEntry.of(next.getIntKey(), next.getIntValue()));
                         }
                         return buffer;
                     }

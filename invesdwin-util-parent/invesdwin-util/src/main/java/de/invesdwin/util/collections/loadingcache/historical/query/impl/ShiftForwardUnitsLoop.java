@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.impl;
 
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -49,7 +48,7 @@ public class ShiftForwardUnitsLoop<V> {
              * we would return a duplicate that might produce an endless loop)
              */
             if (shiftForwardUnits == 0) {
-                while (shiftForwardRemaining == 0) {
+                while (shiftForwardRemaining == 0 && rangeValues.hasNext()) {
                     final V nextNextValue = rangeValues.next();
                     final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
                     if (!nextNextValueKey.isBeforeNotNullSafe(date)) {
@@ -58,7 +57,7 @@ public class ShiftForwardUnitsLoop<V> {
                     }
                 }
             } else if (shiftForwardUnits == 1) {
-                while (shiftForwardRemaining >= 0) {
+                while (shiftForwardRemaining >= 0 && rangeValues.hasNext()) {
                     final V nextNextValue = rangeValues.next();
                     final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
                     if (shiftForwardRemaining == 1 || date.isBeforeNotNullSafe(nextNextValueKey)) {
@@ -67,14 +66,12 @@ public class ShiftForwardUnitsLoop<V> {
                     }
                 }
             } else {
-                while (shiftForwardRemaining >= 0) {
+                while (shiftForwardRemaining >= 0 && rangeValues.hasNext()) {
                     final V nextNextValue = rangeValues.next();
                     nextValue = nextNextValue;
                     shiftForwardRemaining--;
                 }
             }
-        } catch (final NoSuchElementException e) {
-            //end reached
         }
     }
 

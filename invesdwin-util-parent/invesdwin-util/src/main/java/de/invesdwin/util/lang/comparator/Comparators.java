@@ -8,6 +8,7 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.Collections;
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 
 @Immutable
 public final class Comparators {
@@ -354,10 +355,10 @@ public final class Comparators {
             throw new IllegalArgumentException("fromIndex(" + fromIndex + ") > toIndex(" + toIndex + ")");
         }
         if (fromIndex < 0) {
-            throw new ArrayIndexOutOfBoundsException(fromIndex);
+            throw FastIndexOutOfBoundsException.getInstance("fromIndex out of bounds: %s", fromIndex);
         }
         if (toIndex > arrayLength) {
-            throw new ArrayIndexOutOfBoundsException(toIndex);
+            throw FastIndexOutOfBoundsException.getInstance("toIndex out of bounds: %s", toIndex);
         }
     }
 

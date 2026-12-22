@@ -2,7 +2,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import javax.annotation.concurrent.GuardedBy;
@@ -288,15 +287,11 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
             }
             FDate curRecursionKey = null;
             V value = null;
-            try {
-                while (true) {
-                    //fill up the missing values
-                    curRecursionKey = recursionKeysIterator.next();
-                    value = parentQuery.computeValue(curRecursionKey);
-                    cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
-                }
-            } catch (final NoSuchElementException e) {
-                //ignore
+            while (recursionKeysIterator.hasNext()) {
+                //fill up the missing values
+                curRecursionKey = recursionKeysIterator.next();
+                value = parentQuery.computeValue(curRecursionKey);
+                cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
             }
             if (!lastRecursionKey.equalsNotNullSafe(curRecursionKey)) {
                 throw new ResetCacheRuntimeException("lastRecursionKey[" + lastRecursionKey
@@ -324,13 +319,12 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
             return null;
         }
         final PeekingIterator<FDate> peekingIterator = Iterators.peekingIterator(iterator);
-        try {
-            firstRecursionKey = peekingIterator.peek();
-            return peekingIterator;
-        } catch (final NoSuchElementException e) {
+        if (!peekingIterator.hasNext()) {
             firstRecursionKey = null;
             return null;
         }
+        firstRecursionKey = peekingIterator.peek();
+        return peekingIterator;
     }
 
     protected Iterator<FDate> newFullRecursionKeysIterator(final FDate from) {

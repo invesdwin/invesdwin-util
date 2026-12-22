@@ -2,6 +2,7 @@ package de.invesdwin.util.math.expression.function;
 
 import javax.annotation.concurrent.Immutable;
 
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.math.expression.ExpressionReturnType;
 import de.invesdwin.util.math.expression.IExpression;
@@ -32,7 +33,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -104,7 +105,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -177,7 +178,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -249,7 +250,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -322,7 +323,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -394,7 +395,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -468,7 +469,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -541,7 +542,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -613,7 +614,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -685,7 +686,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -834,7 +835,7 @@ public final class MathFunctions {
                     }
                 };
             default:
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
         }
 
@@ -870,7 +871,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -942,7 +943,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1015,7 +1016,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1165,7 +1166,7 @@ public final class MathFunctions {
                     }
                 };
             default:
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
         }
 
@@ -1200,7 +1201,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1273,7 +1274,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1346,7 +1347,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1418,7 +1419,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1490,7 +1491,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1562,7 +1563,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1635,7 +1636,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1708,7 +1709,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -1814,7 +1815,7 @@ public final class MathFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -2001,7 +2002,7 @@ public final class MathFunctions {
                     }
                 };
             default:
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
         }
 
@@ -2035,7 +2036,7 @@ public final class MathFunctions {
             @Override
             public IFunctionParameterInfo getParameterInfo(final int index) {
                 if (index != 0) {
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
                 return new IFunctionParameterInfo() {
 
@@ -2236,7 +2237,7 @@ public final class MathFunctions {
                         }
                     };
                 default:
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
             }
 
@@ -2401,7 +2402,7 @@ public final class MathFunctions {
                         }
                     };
                 default:
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
             }
 
@@ -2608,7 +2609,7 @@ public final class MathFunctions {
                         }
                     };
                 default:
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
             }
 

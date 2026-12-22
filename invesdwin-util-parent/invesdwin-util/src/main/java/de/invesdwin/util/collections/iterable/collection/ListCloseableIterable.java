@@ -1,11 +1,14 @@
 package de.invesdwin.util.collections.iterable.collection;
 
 import java.util.List;
+import java.util.ListIterator;
+import java.util.RandomAccess;
 
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
+import de.invesdwin.util.error.FastNoSuchElementException;
 
 @Immutable
 public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
@@ -18,46 +21,58 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
 
     @Override
     public ICloseableIterator<E> iterator() {
-        /*
-         * try to save us the effort for checking the mod count and bounds all the time by trying to directly go to the
-         * underlying array
-         */
-        return new ListCloseableIterator<E>(list);
+        if (list instanceof RandomAccess) {
+            return new ListCloseableIterator<E>(list);
+        } else {
+            return new CollectionCloseableIterator<E>(list);
+        }
     }
 
     @Override
     public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
-        return new ListCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1) {
-            @Override
-            public List<E> toList() {
-                return ListCloseableIterable.this.toList(lowIndex, highIndex);
-            }
+        if (list instanceof RandomAccess) {
+            return new ListCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1) {
+                @Override
+                public List<E> toList() {
+                    return ListCloseableIterable.this.toList(lowIndex, highIndex);
+                }
 
-            @Override
-            public List<E> toList(final List<E> list) {
-                return ListCloseableIterable.this.toList(lowIndex, highIndex);
-            }
-        };
+                @Override
+                public List<E> toList(final List<E> list) {
+                    return ListCloseableIterable.this.toList(lowIndex, highIndex);
+                }
+            };
+        } else {
+            return new CollectionCloseableIterator<E>(list.subList(lowIndex, highIndex + 1));
+        }
     }
 
     @Override
     public ICloseableIterator<E> reverseIterator() {
-        return new ReverseListCloseableIterator<E>(list);
+        if (list instanceof RandomAccess) {
+            return new ReverseListCloseableIterator<E>(list);
+        } else {
+            return new ReverseListIteratorCloseableIterator<E>(list, list.size() - 1, list.size());
+        }
     }
 
     @Override
     public ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
-        return new ReverseListCloseableIterator<E>(list, highIndex, highIndex - lowIndex + 1) {
-            @Override
-            public List<E> toList() {
-                return Lists.reverse(ListCloseableIterable.this.toList(lowIndex, highIndex));
-            }
+        if (list instanceof RandomAccess) {
+            return new ReverseListCloseableIterator<E>(list, highIndex, highIndex - lowIndex + 1) {
+                @Override
+                public List<E> toList() {
+                    return Lists.reverse(ListCloseableIterable.this.toList(lowIndex, highIndex));
+                }
 
-            @Override
-            public List<E> toList(final List<E> list) {
-                return Lists.reverse(ListCloseableIterable.this.toList(lowIndex, highIndex));
-            }
-        };
+                @Override
+                public List<E> toList(final List<E> list) {
+                    return Lists.reverse(ListCloseableIterable.this.toList(lowIndex, highIndex));
+                }
+            };
+        } else {
+            return new ReverseListIteratorCloseableIterator<E>(list, highIndex, highIndex - lowIndex + 1);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -80,6 +95,38 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     @Override
     public List<? extends E> getList() {
         return list;
+    }
+
+    private static final class ReverseListIteratorCloseableIterator<E> implements ICloseableIterator<E> {
+
+        private final ListIterator<? extends E> iterator;
+        private int remaining;
+
+        private ReverseListIteratorCloseableIterator(final List<? extends E> list, final int highIndex,
+                final int count) {
+            this.iterator = list.listIterator(highIndex + 1);
+            this.remaining = count;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return remaining > 0 && iterator.hasPrevious();
+        }
+
+        @Override
+        public E next() {
+            if (!hasNext()) {
+                throw FastNoSuchElementException.getInstance("ReverseListIteratorCloseableIterator: hasNext is false");
+            }
+            remaining--;
+            return iterator.previous();
+        }
+
+        @Override
+        public void close() {
+            remaining = 0;
+        }
+
     }
 
 }

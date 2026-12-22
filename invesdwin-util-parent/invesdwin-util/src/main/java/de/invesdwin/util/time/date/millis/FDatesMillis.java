@@ -1,6 +1,5 @@
 package de.invesdwin.util.time.date.millis;
 
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -232,15 +231,11 @@ public final class FDatesMillis {
             return false;
         }
         final LongIterator iterator = iterable(from, to, FTimeUnit.DAYS, 1).iterator();
-        try {
-            while (true) {
-                final long day = iterator.nextLong();
-                if (FDateMillis.getFWeekday(day) == weekday) {
-                    return true;
-                }
+        while (iterator.hasNext()) {
+            final long day = iterator.nextLong();
+            if (FDateMillis.getFWeekday(day) == weekday) {
+                return true;
             }
-        } catch (final NoSuchElementException e) {
-            //end reached
         }
         return false;
     }

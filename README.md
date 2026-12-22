@@ -46,7 +46,9 @@ Similar to `java.util.concurrent.Executors`, just with the convention to name ea
 #### `Futures`
 This makes working with lots of tasks in thread pools easier by providing methods for bulk-handling those futures.
 #### `ICloseableIterable` and `ICloseableIterator`
-Provides a way to create a pipes and filters work chain with steps to parallelize on. Chaining of tasks can make complex workloads far easier to implement. For example loading a financial data cache from a rest service and transforming that into a binary local cache format in a parallel fashion becomes easy with this design.
+Provides a way to create a pipes and filters work chain with steps to parallelize on. Chaining of tasks can make complex workloads far easier to implement. For example loading a financial data cache from a rest service and transforming that into a binary local cache format in a parallel fashion becomes easy with this design. `ACloseableIterator` keeps the debug/finalizer path only for debug and unclosed-resource diagnostics, while the production path iterates directly with non-blocking checks; guarded `hasNext()`/`next()` loops are the measured fastest form on its stackless descendants. The closeable array/list iterators and `WrapperCloseableIterable` use indexed access only for `RandomAccess` lists, route other lists through a non-consuming iterator instead of quadratic `get(index)`, and never cache the ArrayList backing array, so `trimToSize()` cannot serve stale elements.
+#### `FastNoSuchElementException` and `FastIndexOutOfBoundsException`
+Stackless singleton exceptions for hot iteration and bounds-check failures. They skip stack-trace generation by default; `Throwables.setDebugStackTraceEnabled(true)` enables diagnostics. `FastIndexOutOfBoundsException` is catch-compatible with both `IndexOutOfBoundsException` and `ArrayIndexOutOfBoundsException`.
 #### `@ParallelSuite`
 Use this annotation instead of `@Suite` from JUnit to parallelize test suites/classes/methods. The annotation provides parameters to configure parallelization needs and control inheritance.
 #### `Locks`

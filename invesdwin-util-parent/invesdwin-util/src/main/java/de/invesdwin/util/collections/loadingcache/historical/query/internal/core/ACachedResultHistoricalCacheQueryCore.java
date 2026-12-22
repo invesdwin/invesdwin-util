@@ -10,13 +10,11 @@ import java.util.Spliterator;
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
 
-import org.agrona.UnsafeApi;
 import org.apache.commons.lang3.mutable.MutableInt;
 
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
-import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
-import de.invesdwin.util.collections.iterable.collection.arraylist.ArrayListCloseableIterable;
+import de.invesdwin.util.collections.iterable.collection.ListCloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
@@ -227,16 +225,10 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             throw new UnsupportedOperationException("read only");
         }
 
-        @SuppressWarnings({ "rawtypes", "unchecked" })
         @Override
         public ICloseableIterator<IHistoricalEntry<_V>> iterator() {
-            try {
-                final Object[] array = (Object[]) UnsafeApi.getReference(list,
-                        ArrayListCloseableIterable.ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);
-                return new ArrayCloseableIterator(array, offset + modIncrementIndex.intValue(), size);
-            } catch (final Throwable e) {
-                throw new RuntimeException(e);
-            }
+            return new ListCloseableIterator<IHistoricalEntry<_V>>(list, offset + modIncrementIndex.intValue(),
+                    size);
         }
 
         @Override

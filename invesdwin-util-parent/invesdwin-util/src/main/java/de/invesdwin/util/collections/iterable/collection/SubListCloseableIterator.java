@@ -39,16 +39,12 @@ public class SubListCloseableIterator<E> implements ICloseableIterator<E>, IFast
 
     @Override
     public E next() {
-        if (!hasNext()) {
-            throw FastNoSuchElementException.getInstance("ArrayListCloseableIterator: hasNext returned false");
+        if (offset >= size) {
+            throw FastNoSuchElementException.getInstance("SubListCloseableIterator: offset reached size");
         }
-        try {
-            final E value = array.get(offset++);
-            return value;
-        } catch (final IndexOutOfBoundsException e) {
-            throw FastNoSuchElementException
-                    .getInstance("ArrayListCloseableIterator: next threw IndexOutOfBoundsException");
-        }
+        final E value = array.get(offset);
+        offset++;
+        return value;
     }
 
     @Override

@@ -2,6 +2,7 @@ package de.invesdwin.util.math.expression.function;
 
 import javax.annotation.concurrent.Immutable;
 
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.ExpressionReturnType;
@@ -203,7 +204,7 @@ public final class LogicalFunctions {
                     }
                 };
             default:
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
         }
 
@@ -271,7 +272,7 @@ public final class LogicalFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -367,7 +368,7 @@ public final class LogicalFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -472,7 +473,7 @@ public final class LogicalFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -591,7 +592,7 @@ public final class LogicalFunctions {
         @Override
         public IFunctionParameterInfo getParameterInfo(final int index) {
             if (index != 0) {
-                throw new ArrayIndexOutOfBoundsException(index);
+                throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
             }
             return new IFunctionParameterInfo() {
 
@@ -827,7 +828,7 @@ public final class LogicalFunctions {
                         }
                     };
                 default:
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
             }
 
@@ -1052,7 +1053,7 @@ public final class LogicalFunctions {
                         }
                     };
                 default:
-                    throw new ArrayIndexOutOfBoundsException(index);
+                    throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                 }
             }
 

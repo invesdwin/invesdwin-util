@@ -5,7 +5,6 @@ import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
@@ -641,13 +640,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
                     try (ICloseableLock lock = readAt(bucket)) {
                         final NodeBufferingIterator<NodeImmutableLong2ObjectEntry<V>> buffer = new NodeBufferingIterator<NodeImmutableLong2ObjectEntry<V>>();
                         final ObjectIterator<Long2ObjectMap.Entry<V>> it = delegates[bucket].iterator();
-                        try {
-                            while (true) {
-                                final Long2ObjectMap.Entry<V> next = it.next();
-                                buffer.add(NodeImmutableLong2ObjectEntry.of(next.getLongKey(), next.getValue()));
-                            }
-                        } catch (final NoSuchElementException e) {
-                            //end reached
+                        while (it.hasNext()) {
+                            final Long2ObjectMap.Entry<V> next = it.next();
+                            buffer.add(NodeImmutableLong2ObjectEntry.of(next.getLongKey(), next.getValue()));
                         }
                         return buffer;
                     }
