@@ -1,5 +1,7 @@
 package de.invesdwin.util.lang.string.description;
 
+import java.util.regex.Pattern;
+
 import javax.annotation.concurrent.Immutable;
 
 import org.jsoup.Jsoup;
@@ -52,6 +54,7 @@ public final class HtmlToPlainText {
     // the formatting rules, implemented in a breadth-first DOM traverse
     private static final class FormattingVisitor implements NodeVisitor {
         private static final int MAX_WIDTH = 80;
+        private static final Pattern WHITESPACE = Pattern.compile("\\s+");
         private int width = 0;
         private final StringBuilder accum = new StringBuilder(); // holds the accumulated text
 
@@ -92,7 +95,7 @@ public final class HtmlToPlainText {
             }
 
             if (text.length() + width > MAX_WIDTH) { // won't fit, needs to wrap
-                final String[] words = text.split("\\s+");
+                final String[] words = WHITESPACE.split(text);
                 for (int i = 0; i < words.length; i++) {
                     final String word = words[i];
                     final boolean last = i == words.length - 1;
