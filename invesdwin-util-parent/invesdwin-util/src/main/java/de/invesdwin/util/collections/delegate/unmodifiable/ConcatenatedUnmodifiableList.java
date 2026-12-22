@@ -7,7 +7,7 @@ import java.util.List;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.collection.ListCloseableIterator;
+import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
 public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
@@ -47,7 +47,35 @@ public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
 
     @Override
     public Iterator<E> iterator() {
-        return new ListCloseableIterator<>(this);
+        return new Iterator<E>() {
+            private final Iterator<? extends E> first = l1.iterator();
+            private final Iterator<? extends E> second = l2.iterator();
+            private boolean onFirst = true;
+            private Iterator<? extends E> current = first;
+
+            @Override
+            public boolean hasNext() {
+                if (onFirst && !current.hasNext()) {
+                    onFirst = false;
+                    current = second;
+                }
+                return current.hasNext();
+            }
+
+            @Override
+            public E next() {
+                if (!hasNext()) {
+                    throw FastNoSuchElementException.getInstance(
+                            "ConcatenatedUnmodifiableList: iterator end reached");
+                }
+                return current.next();
+            }
+
+            @Override
+            public void remove() {
+                throw new UnsupportedOperationException();
+            }
+        };
     }
 
     @Override

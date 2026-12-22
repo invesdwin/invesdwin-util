@@ -1,5 +1,8 @@
 package de.invesdwin.util.collections.delegate.unmodifiable;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -53,6 +56,34 @@ public class ConcatenatedUnmodifiableListTest {
                 Arrays.<Integer>asList());
         Assertions.assertThat(a.equals(b)).isFalse();
         Assertions.assertThat(b.equals(a)).isFalse();
+    }
+
+
+    @Test
+    public void testIteratorTraversesLinkedChildrenSequentially() {
+        final LinkedList<Integer> first = new LinkedList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                throw new AssertionError("indexed get must not be used for linked children");
+            }
+        };
+        first.add(1);
+        first.add(2);
+        final LinkedList<Integer> second = new LinkedList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                throw new AssertionError("indexed get must not be used for linked children");
+            }
+        };
+        second.add(3);
+        final ConcatenatedUnmodifiableList<Integer> list = new ConcatenatedUnmodifiableList<Integer>(first, second);
+        final Iterator<Integer> iterator = list.iterator();
+        final List<Integer> iterated = new ArrayList<Integer>();
+        while (iterator.hasNext()) {
+            iterated.add(iterator.next());
+        }
+        Assertions.assertThat(iterated).isEqualTo(Arrays.asList(1, 2, 3));
+        Assertions.assertThat(iterator.hasNext()).isFalse();
     }
 
 }
