@@ -27,16 +27,30 @@ public class ArrayListCloseableIterableTest {
     }
 
     @Test
-    public void testTrimToSizeDoesNotServeStaleBackingArray() {
+    public void testSnapshotBackingArrayWhileListGrows() {
+        final ArrayList<Integer> list = new ArrayList<Integer>(4);
+        for (int i = 0; i < 4; i++) {
+            list.add(i);
+        }
+        final ArrayListCloseableIterable<Integer> iterable = new ArrayListCloseableIterable<Integer>(list);
+        final ICloseableIterator<Integer> snapshot = iterable.iterator();
+        list.add(4);
+        list.set(0, 99);
+        Assertions.assertThat(collect(snapshot)).isEqualTo(Arrays.asList(0, 1, 2, 3));
+        Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList(99, 1, 2, 3, 4));
+    }
+
+    @Test
+    public void testResetRefreshesAfterSizePreservingTrimToSize() {
         final ArrayList<Integer> list = new ArrayList<Integer>(20);
-        final List<Integer> values = Arrays.asList(0, 1, 2, 3, 4, 5, 6);
-        for (int i = 0; i < values.size(); i++) {
-            list.add(values.get(i));
+        for (int i = 0; i < 7; i++) {
+            list.add(i);
         }
         final ArrayListCloseableIterable<Integer> iterable = new ArrayListCloseableIterable<Integer>(list);
         Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList(0, 1, 2, 3, 4, 5, 6));
         list.trimToSize();
         list.set(5, 99);
+        iterable.reset();
         Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList(0, 1, 2, 3, 4, 99, 6));
         Assertions.assertThat(collect(iterable.reverseIterator())).isEqualTo(Arrays.asList(6, 99, 4, 3, 2, 1, 0));
     }

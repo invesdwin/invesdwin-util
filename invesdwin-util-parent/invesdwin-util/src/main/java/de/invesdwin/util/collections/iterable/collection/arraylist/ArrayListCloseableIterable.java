@@ -1,32 +1,80 @@
 package de.invesdwin.util.collections.iterable.collection.arraylist;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
+import org.agrona.UnsafeApi;
+
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
-import de.invesdwin.util.collections.iterable.collection.ListCloseableIterator;
-import de.invesdwin.util.collections.iterable.collection.ReverseListCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.ReverseArrayCloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
+import de.invesdwin.util.lang.Objects;
+import de.invesdwin.util.lang.reflection.Reflections;
 
 @NotThreadSafe
 public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterable<E> {
 
+    public static final long ARRAYLIST_ELEMENTDATA_FIELD_OFFSET;
+
+    static {
+        final Field arraylistElementDataField = Reflections.findField(ArrayList.class, "elementData");
+        ARRAYLIST_ELEMENTDATA_FIELD_OFFSET = UnsafeApi.objectFieldOffset(arraylistElementDataField);
+    }
+
     private final ArrayList<? extends E> arrayList;
+    private int cachedSize = 0;
+    @SuppressWarnings("unchecked")
+    private E[] cachedArray = (E[]) Objects.EMPTY_ARRAY;
 
     public ArrayListCloseableIterable(final ArrayList<? extends E> arrayList) {
         this.arrayList = arrayList;
     }
 
+    /**
+     * Redo the reflection only when the array might have been replaced internally because of a growing size. This will
+     * not recognize array replacements that did not come with a size change, so be careful. You can alternatively
+     * override this method to always do a refresh.
+     */
+    @SuppressWarnings("unchecked")
     @Override
     public ICloseableIterator<E> iterator() {
-        return new ListCloseableIterator<E>(arrayList);
+        if (cachedSize != arrayList.size()) {
+            cachedSize = arrayList.size();
+            try {
+                cachedArray = (E[]) UnsafeApi.getReference(arrayList, ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);
+            } catch (final Throwable e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return new ArrayCloseableIterator<E>(cachedArray, 0, cachedSize) {
+            @Override
+            public List<E> toList() {
+                return ArrayListCloseableIterable.this.toList();
+            }
+
+            @Override
+            public List<E> toList(final List<E> list) {
+                return ArrayListCloseableIterable.this.toList(list);
+            }
+        };
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
-        return new ListCloseableIterator<E>(arrayList, lowIndex, highIndex - lowIndex + 1) {
+        if (cachedSize != arrayList.size()) {
+            cachedSize = arrayList.size();
+            try {
+                cachedArray = (E[]) UnsafeApi.getReference(arrayList, ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);
+            } catch (final Throwable e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return new ArrayCloseableIterator<E>(cachedArray, lowIndex, highIndex - lowIndex + 1) {
             @Override
             public List<E> toList() {
                 return ArrayListCloseableIterable.this.toList(lowIndex, highIndex);
@@ -39,9 +87,18 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
         };
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public ICloseableIterator<E> reverseIterator() {
-        return new ReverseListCloseableIterator<E>(arrayList, arrayList.size() - 1, arrayList.size()) {
+        if (cachedSize != arrayList.size()) {
+            cachedSize = arrayList.size();
+            try {
+                cachedArray = (E[]) UnsafeApi.getReference(arrayList, ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);
+            } catch (final Throwable e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return new ReverseArrayCloseableIterator<E>(cachedArray, cachedSize - 1, cachedSize) {
             @Override
             public List<E> toList() {
                 return Lists.reverse(ArrayListCloseableIterable.this.toList());
@@ -54,9 +111,18 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
         };
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
-        return new ReverseListCloseableIterator<E>(arrayList, highIndex, highIndex - lowIndex + 1) {
+        if (cachedSize != arrayList.size()) {
+            cachedSize = arrayList.size();
+            try {
+                cachedArray = (E[]) UnsafeApi.getReference(arrayList, ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);
+            } catch (final Throwable e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return new ReverseArrayCloseableIterator<E>(cachedArray, highIndex, highIndex - lowIndex + 1) {
             @Override
             public List<E> toList() {
                 return Lists.reverse(ArrayListCloseableIterable.this.toList(lowIndex, highIndex));
@@ -70,7 +136,11 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
     }
 
     @Override
-    public void reset() {}
+    @SuppressWarnings("unchecked")
+    public void reset() {
+        cachedSize = 0;
+        cachedArray = (E[]) Objects.EMPTY_ARRAY;
+    }
 
     @SuppressWarnings("unchecked")
     @Override

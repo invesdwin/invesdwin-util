@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.iterable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.RandomAccess;
@@ -8,8 +9,10 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.delegate.ADelegateList;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterable;
+import de.invesdwin.util.collections.iterable.collection.ArraySubListCloseableIterable;
 import de.invesdwin.util.collections.iterable.collection.CollectionCloseableIterable;
 import de.invesdwin.util.collections.iterable.collection.ListCloseableIterable;
+import de.invesdwin.util.collections.iterable.collection.arraylist.ArrayListCloseableIterable;
 
 @NotThreadSafe
 public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> {
@@ -68,6 +71,10 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
         final List<? extends T> unwrappedList = ADelegateList.maybeUnwrapToRoot(iterable);
         if (unwrappedList instanceof ICloseableIterable) {
             return (ICloseableIterable<T>) unwrappedList;
+        } else if (unwrappedList instanceof ArrayList) {
+            return new ArrayListCloseableIterable<T>((ArrayList<T>) unwrappedList);
+        } else if (unwrappedList.getClass().equals(ArraySubListCloseableIterable.SUBLIST_CLASS)) {
+            return new ArraySubListCloseableIterable<T>(unwrappedList);
         } else if (unwrappedList instanceof RandomAccess) {
             return new ListCloseableIterable<T>(unwrappedList);
         } else {
