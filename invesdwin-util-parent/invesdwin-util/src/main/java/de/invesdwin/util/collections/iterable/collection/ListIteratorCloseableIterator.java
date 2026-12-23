@@ -2,12 +2,14 @@ package de.invesdwin.util.collections.iterable.collection;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 /**
@@ -19,7 +21,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
  * applicable to both children.
  */
 @NotThreadSafe
-public class ListIteratorCloseableIterator<E> implements ICloseableIterator<E> {
+public class ListIteratorCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
 
     private final Iterator<? extends E> firstIterator;
     private final Iterator<? extends E> secondIterator;
@@ -96,6 +98,31 @@ public class ListIteratorCloseableIterator<E> implements ICloseableIterator<E> {
         closeQuietly(firstIterator);
         if (secondIterator != null && secondIterator != firstIterator) {
             closeQuietly(secondIterator);
+        }
+    }
+
+    @Override
+    public List<E> toList() {
+        final ArrayList<E> result = new ArrayList<E>(remaining > 0 ? remaining : 0);
+        try {
+            while (hasNext()) {
+                result.add(next());
+            }
+            return result;
+        } finally {
+            close();
+        }
+    }
+
+    @Override
+    public List<E> toList(final List<E> list) {
+        try {
+            while (hasNext()) {
+                list.add(next());
+            }
+            return list;
+        } finally {
+            close();
         }
     }
 

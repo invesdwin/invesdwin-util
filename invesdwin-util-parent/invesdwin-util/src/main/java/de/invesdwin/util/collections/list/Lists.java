@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.Function;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -225,6 +226,16 @@ public final class Lists extends AListsStaticFacade {
             return new ArrayList<E>((Collection<E>) c);
         }
         return toList(c.iterator());
+    }
+
+    public static <T, R> List<R> toList(final Iterable<? extends T> c,
+            final Function<? super T, ? extends R> mapper) {
+        final ArrayList<R> result = new ArrayList<R>(
+                c instanceof Collection ? ((Collection<?>) c).size() : 0);
+        for (final T value : c) {
+            result.add(mapper.apply(value));
+        }
+        return result;
     }
 
     @SuppressWarnings("unchecked")

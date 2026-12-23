@@ -8,6 +8,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.Arrays;
 
 @NotThreadSafe
 public class ListsTest {
@@ -35,6 +36,17 @@ public class ListsTest {
         Assertions.checkEquals(80, integers.size());
         Assertions.checkEquals(Lists.removeRange(integers, 10, 20), 10);
         Assertions.checkEquals(70, integers.size());
+    }
+
+    @Test
+    public void toListWithMapperPreservesOrderAndNulls() {
+        final List<Integer> source = new ArrayList<Integer>();
+        source.add(1);
+        source.add(null);
+        source.add(3);
+        final List<String> mapped = Lists.toList(source, value -> value == null ? null : String.valueOf(value));
+        Assertions.assertThat(mapped).isEqualTo(Arrays.asList("1", null, "3"));
+        Assertions.assertThat(Lists.toList(source, value -> value)).isEqualTo(source);
     }
 
 }

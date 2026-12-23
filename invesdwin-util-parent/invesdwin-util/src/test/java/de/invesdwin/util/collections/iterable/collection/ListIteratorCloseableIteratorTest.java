@@ -148,6 +148,26 @@ public class ListIteratorCloseableIteratorTest {
     }
 
     @Test
+    public void toListMaterializesBoundedAndRemainingElementsAndCloses() {
+        final LinkedList<Integer> linked = linkedWithoutIndexedGet(1, 2, 3, 4);
+        final ListIteratorCloseableIterator<Integer> bounded = new ListIteratorCloseableIterator<Integer>(linked, 1,
+                2);
+        Assertions.assertThat(bounded.toList()).isEqualTo(Arrays.asList(2, 3));
+        Assertions.assertThat(bounded.hasNext()).isFalse();
+
+        final ListIteratorCloseableIterator<Integer> unbounded = new ListIteratorCloseableIterator<Integer>(linked);
+        Assertions.assertThat(unbounded.next()).isEqualTo(1);
+        final List<Integer> target = new ArrayList<Integer>(Arrays.asList(0));
+        Assertions.assertThat(unbounded.toList(target)).isEqualTo(Arrays.asList(0, 2, 3, 4));
+        Assertions.assertThat(unbounded.hasNext()).isFalse();
+
+        final ListIteratorCloseableIterator<Integer> concatenated = new ListIteratorCloseableIterator<Integer>(
+                Arrays.asList(1, 2).iterator(), Arrays.asList(3).iterator());
+        Assertions.assertThat(concatenated.toList()).isEqualTo(Arrays.asList(1, 2, 3));
+        Assertions.assertThat(concatenated.hasNext()).isFalse();
+    }
+
+    @Test
     public void invalidBoundedRangeFailsLoudly() {
         final List<Integer> list = new ArrayList<Integer>(Arrays.asList(1, 2));
         Assertions.assertThatThrownBy(() -> new ListIteratorCloseableIterator<Integer>(list, -1, 1))
