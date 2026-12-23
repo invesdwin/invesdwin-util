@@ -8,7 +8,7 @@ import java.util.RandomAccess;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ConcatenatedCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.ListIteratorCloseableIterator;
 import de.invesdwin.util.collections.iterable.collection.RandomAccessListCloseableIterator;
 
 @NotThreadSafe
@@ -52,7 +52,7 @@ public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
         if (l1 instanceof RandomAccess && l2 instanceof RandomAccess) {
             return new RandomAccessListCloseableIterator<E>(this);
         } else {
-            return new ConcatenatedCloseableIterator<E>(l1.iterator(), l2.iterator());
+            return new ListIteratorCloseableIterator<E>(l1.iterator(), l2.iterator());
         }
     }
 

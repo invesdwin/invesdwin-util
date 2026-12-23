@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ConcatenatedCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.ListIteratorCloseableIterator;
 import de.invesdwin.util.collections.iterable.collection.RandomAccessListCloseableIterator;
 
 /**
@@ -80,7 +80,7 @@ public class ConcatenatedUnmodifiableListTest {
         second.add(3);
         final ConcatenatedUnmodifiableList<Integer> list = new ConcatenatedUnmodifiableList<Integer>(first, second);
         final Iterator<Integer> iterator = list.iterator();
-        Assertions.assertThat(iterator).isInstanceOf(ConcatenatedCloseableIterator.class);
+        Assertions.assertThat(iterator).isInstanceOf(ListIteratorCloseableIterator.class);
         final List<Integer> iterated = new ArrayList<Integer>();
         while (iterator.hasNext()) {
             iterated.add(iterator.next());
@@ -114,7 +114,7 @@ public class ConcatenatedUnmodifiableListTest {
         final ConcatenatedUnmodifiableList<Integer> mixedList = new ConcatenatedUnmodifiableList<Integer>(first,
                 linked);
         final Iterator<Integer> sequentialIterator = mixedList.iterator();
-        Assertions.assertThat(sequentialIterator).isInstanceOf(ConcatenatedCloseableIterator.class);
+        Assertions.assertThat(sequentialIterator).isInstanceOf(ListIteratorCloseableIterator.class);
         final List<Integer> sequentialValues = new ArrayList<Integer>();
         while (sequentialIterator.hasNext()) {
             sequentialValues.add(sequentialIterator.next());

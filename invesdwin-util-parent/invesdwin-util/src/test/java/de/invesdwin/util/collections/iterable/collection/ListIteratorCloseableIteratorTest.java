@@ -1,6 +1,7 @@
 package de.invesdwin.util.collections.iterable.collection;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -10,10 +11,42 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
+import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
 public class ListIteratorCloseableIteratorTest {
+
+    private static final class RecordingIterator implements ICloseableIterator<Integer> {
+
+        private final Iterator<Integer> delegate;
+        private int closeCount;
+
+        private RecordingIterator(final Iterator<Integer> delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return delegate.hasNext();
+        }
+
+        @Override
+        public Integer next() {
+            return delegate.next();
+        }
+
+        @Override
+        public void remove() {
+            delegate.remove();
+        }
+
+        @Override
+        public void close() {
+            closeCount++;
+        }
+
+    }
 
     private static LinkedList<Integer> linkedWithoutIndexedGet(final Integer... values) {
         final LinkedList<Integer> linked = new LinkedList<Integer>() {
@@ -72,6 +105,46 @@ public class ListIteratorCloseableIteratorTest {
         }
         Assertions.assertThat(caught).isNotNull();
         Assertions.assertThat(caught.getStackTrace().length).isEqualTo(0);
+    }
+
+    @Test
+    public void concatenatedChildIteratorsTraverseInOrder() {
+        final ListIteratorCloseableIterator<Integer> iterator = new ListIteratorCloseableIterator<Integer>(
+                Arrays.asList(1, 2).iterator(), Arrays.asList(3, 4).iterator());
+        Assertions.assertThat(drain(iterator)).isEqualTo(Arrays.asList(1, 2, 3, 4));
+        Assertions.assertThat(iterator.hasNext()).isFalse();
+        Assertions.assertThatThrownBy(() -> iterator.remove()).isInstanceOf(UnsupportedOperationException.class);
+        Assertions.assertThat(drain(new ListIteratorCloseableIterator<Integer>(Arrays.<Integer>asList().iterator(),
+                Arrays.asList(1).iterator()))).isEqualTo(Arrays.asList(1));
+    }
+
+    @Test
+    public void concatenatedEmptyChildrenStillTraverseAndTerminalNextIsStackless() {
+        final ListIteratorCloseableIterator<Integer> exhausted = new ListIteratorCloseableIterator<Integer>(
+                Arrays.<Integer>asList().iterator(), Arrays.<Integer>asList().iterator());
+        Assertions.assertThat(exhausted.hasNext()).isFalse();
+        FastNoSuchElementException caught = null;
+        try {
+            exhausted.next();
+        } catch (final FastNoSuchElementException e) {
+            caught = e;
+        }
+        Assertions.assertThat(caught).isNotNull();
+        Assertions.assertThat(caught.getStackTrace().length).isEqualTo(0);
+    }
+
+    @Test
+    public void concatenatedCloseStopsTraversalAndClosesCloseableChildrenOnce() {
+        final RecordingIterator first = new RecordingIterator(Arrays.asList(1, 2).iterator());
+        final RecordingIterator second = new RecordingIterator(Arrays.asList(3).iterator());
+        final ListIteratorCloseableIterator<Integer> iterator = new ListIteratorCloseableIterator<Integer>(first, second);
+        Assertions.assertThat(iterator.next()).isEqualTo(1);
+        iterator.close();
+        iterator.close();
+        Assertions.assertThat(iterator.hasNext()).isFalse();
+        Assertions.assertThat(first.closeCount).isEqualTo(1);
+        Assertions.assertThat(second.closeCount).isEqualTo(1);
+        Assertions.assertThatThrownBy(() -> iterator.next()).isInstanceOf(FastNoSuchElementException.class);
     }
 
     @Test
