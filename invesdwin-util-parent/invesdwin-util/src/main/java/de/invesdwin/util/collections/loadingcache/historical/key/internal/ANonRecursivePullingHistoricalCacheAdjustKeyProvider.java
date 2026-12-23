@@ -102,7 +102,8 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
                     historicalCachesForClear);
             //remove references to prevent memory leaks
             historicalCachesForClear.clear();
-            for (final HistoricalCacheForClear c : historicalCachesForClearCopy) {
+            for (int elementIndex = 0; elementIndex < historicalCachesForClearCopy.size(); elementIndex++) {
+                final HistoricalCacheForClear c = historicalCachesForClearCopy.get(elementIndex);
                 c.clear();
             }
         }

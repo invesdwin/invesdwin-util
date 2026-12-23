@@ -347,7 +347,8 @@ public class DirtyTracker implements Serializable {
     private synchronized boolean directMarkClean(final boolean absoluteBeanPath, final String... beanPathPrefixes) {
         boolean changed = false;
         final List<String> changedBeanPathsCopy = new ArrayList<String>(changedBeanPaths);
-        for (final String beanPath : changedBeanPathsCopy) {
+        for (int elementIndex = 0; elementIndex < changedBeanPathsCopy.size(); elementIndex++) {
+            final String beanPath = changedBeanPathsCopy.get(elementIndex);
             if (beanPath == null) {
                 continue;
             }

@@ -201,7 +201,8 @@ public final class WaitForGraph {
             return false;
         }
         String max = key;
-        for (final String cycleKey : cyclePath) {
+        for (int elementIndex = 0; elementIndex < cyclePath.size(); elementIndex++) {
+            final String cycleKey = cyclePath.get(elementIndex);
             if (cycleKey.compareTo(max) > 0) {
                 max = cycleKey;
             }

@@ -216,7 +216,8 @@ public class DecimalAggregateInterpolations<E extends ADecimal<E>> implements ID
         if (config.isPunishEdges() && values.size() >= 5) {
             Double minValue = null;
             Double maxValue = null;
-            for (final double y : yval) {
+            for (int elementIndex = 0; elementIndex < yval.size(); elementIndex++) {
+                final double y = yval.get(elementIndex);
                 minValue = Doubles.min(minValue, y);
                 maxValue = Doubles.max(maxValue, y);
             }
