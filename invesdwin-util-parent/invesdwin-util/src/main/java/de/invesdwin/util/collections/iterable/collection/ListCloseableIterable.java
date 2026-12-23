@@ -10,6 +10,10 @@ import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
+/**
+ * List closeable-iterable facade: selects {@link RandomAccessListCloseableIterator} for random-access lists and
+ * {@link ListIteratorCloseableIterator} for all other list implementations.
+ */
 @Immutable
 public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
 
@@ -22,16 +26,16 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     @Override
     public ICloseableIterator<E> iterator() {
         if (list instanceof RandomAccess) {
-            return new ListCloseableIterator<E>(list);
+            return new RandomAccessListCloseableIterator<E>(list);
         } else {
-            return new CollectionCloseableIterator<E>(list);
+            return new ListIteratorCloseableIterator<E>(list);
         }
     }
 
     @Override
     public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
         if (list instanceof RandomAccess) {
-            return new ListCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1) {
+            return new RandomAccessListCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1) {
                 @Override
                 public List<E> toList() {
                     return ListCloseableIterable.this.toList(lowIndex, highIndex);
@@ -43,7 +47,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
                 }
             };
         } else {
-            return new CollectionCloseableIterator<E>(list.subList(lowIndex, highIndex + 1));
+            return new ListIteratorCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1);
         }
     }
 

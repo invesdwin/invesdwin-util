@@ -1,6 +1,7 @@
 package de.invesdwin.util.collections.iterable.collection;
 
 import java.util.List;
+import java.util.RandomAccess;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -9,14 +10,23 @@ import de.invesdwin.util.collections.iterable.collection.arraylist.SynchronizedA
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
+/**
+ * Indexed forward iterator for {@link RandomAccess} lists; captures the end offset at construction. The
+ * {@link ListCloseableIterable} facade selects this iterator for random-access lists and a child-iterator
+ * implementation otherwise.
+ */
 @NotThreadSafe
-public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
+public class RandomAccessListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
 
     private final List<? extends E> list;
     private final int size;
     private int offset = 0;
 
-    public ListCloseableIterator(final List<? extends E> list, final int offset, final int count) {
+    public RandomAccessListCloseableIterator(final List<? extends E> list, final int offset, final int count) {
+        if (!(list instanceof RandomAccess)) {
+            throw new IllegalArgumentException("RandomAccessListCloseableIterator requires a RandomAccess list: "
+                    + (list == null ? "null" : list.getClass().getName()));
+        }
         this.list = list;
         this.offset = offset;
         this.size = count + offset;
@@ -27,7 +37,7 @@ public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToL
         }
     }
 
-    public ListCloseableIterator(final List<? extends E> list) {
+    public RandomAccessListCloseableIterator(final List<? extends E> list) {
         this(list, 0, list.size());
     }
 
@@ -39,7 +49,8 @@ public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToL
     @Override
     public E next() {
         if (offset >= size) {
-            throw FastNoSuchElementException.getInstance("ListCloseableIterator: offset reached size");
+            throw FastNoSuchElementException
+                    .getInstance("RandomAccessListCloseableIterator: offset reached size");
         }
         final E value = list.get(offset);
         offset++;

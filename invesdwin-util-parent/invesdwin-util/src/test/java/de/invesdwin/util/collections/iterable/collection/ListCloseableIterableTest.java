@@ -33,6 +33,8 @@ public class ListCloseableIterableTest {
     public void testForwardAndReverseRanges() {
         final List<String> list = new ArrayList<String>(Arrays.asList("a", "b", "c", "d"));
         final ListCloseableIterable<String> iterable = new ListCloseableIterable<String>(list);
+        Assertions.assertThat(iterable.iterator()).isInstanceOf(RandomAccessListCloseableIterator.class);
+        Assertions.assertThat(iterable.iterator(1, 2)).isInstanceOf(RandomAccessListCloseableIterator.class);
         Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList("a", "b", "c", "d"));
         Assertions.assertThat(collect(iterable.iterator(1, 2))).isEqualTo(Arrays.asList("b", "c"));
         Assertions.assertThat(collect(iterable.reverseIterator())).isEqualTo(Arrays.asList("d", "c", "b", "a"));
@@ -78,6 +80,8 @@ public class ListCloseableIterableTest {
         linked.add(3);
 
         final ListCloseableIterable<Integer> iterable = new ListCloseableIterable<Integer>(linked);
+        Assertions.assertThat(iterable.iterator()).isInstanceOf(ListIteratorCloseableIterator.class);
+        Assertions.assertThat(iterable.iterator(0, 1)).isInstanceOf(ListIteratorCloseableIterator.class);
         Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList(1, 2, 3));
         Assertions.assertThat(collect(iterable.reverseIterator())).isEqualTo(Arrays.asList(3, 2, 1));
         Assertions.assertThat(collect(iterable.iterator(0, 1))).isEqualTo(Arrays.asList(1, 2));
@@ -88,7 +92,8 @@ public class ListCloseableIterableTest {
 
     @Test
     public void testTerminalNextIsStackless() {
-        final ListCloseableIterator<String> empty = new ListCloseableIterator<String>(new ArrayList<String>(0));
+        final RandomAccessListCloseableIterator<String> empty = new RandomAccessListCloseableIterator<String>(
+                new ArrayList<String>(0));
         Assertions.assertThat(empty.hasNext()).isFalse();
         FastNoSuchElementException caught = null;
         try {
@@ -101,9 +106,19 @@ public class ListCloseableIterableTest {
     }
 
     @Test
+    public void testRandomAccessIteratorRejectsLinkedLists() {
+        final List<String> linked = new LinkedList<String>(Arrays.asList("a"));
+        Assertions.assertThatThrownBy(() -> new RandomAccessListCloseableIterator<String>(linked))
+                .isInstanceOf(IllegalArgumentException.class);
+        Assertions.assertThatThrownBy(() -> new RandomAccessListCloseableIterator<String>(linked, 0, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     public void testShrunkListFailsLoudlyInsteadOfReturningPartialEnd() {
         final ArrayList<String> list = new ArrayList<String>(Arrays.asList("a", "b", "c"));
-        final ListCloseableIterator<String> iterator = new ListCloseableIterator<String>(list);
+        final RandomAccessListCloseableIterator<String> iterator = new RandomAccessListCloseableIterator<String>(
+                list);
         list.remove(2);
         Assertions.assertThat(iterator.next()).isEqualTo("a");
         Assertions.assertThat(iterator.next()).isEqualTo("b");
