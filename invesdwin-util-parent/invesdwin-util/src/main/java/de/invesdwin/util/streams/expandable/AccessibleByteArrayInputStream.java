@@ -15,6 +15,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.jspecify.annotations.Nullable;
 
 import de.invesdwin.util.collections.primitive.util.DirectByteArrayAccess;
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.Longs;
 import de.invesdwin.util.streams.closeable.ISafeCloseable;
@@ -227,7 +228,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public short readShort() {
         if (count < pos + 2) {
-            throw new ArrayIndexOutOfBoundsException("readShort, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readShort, but %s", available());// EOF
         }
         final short v = DirectByteArrayAccess.getShort(buf, pos);
         pos += 2;
@@ -237,7 +238,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public int readUnsignedShort() {
         if (count < pos + 2) {
-            throw new ArrayIndexOutOfBoundsException("readUnsignedShort, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readUnsignedShort, but %s", available());// EOF
         }
         final int v = DirectByteArrayAccess.getUnsignedShort(buf, pos);
         pos += 2;
@@ -247,7 +248,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public char readChar() {
         if (count < pos + 2) {
-            throw new ArrayIndexOutOfBoundsException("readChar, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readChar, but %s", available());// EOF
         }
         final char v = DirectByteArrayAccess.getChar(buf, pos);
         pos += 2;
@@ -257,7 +258,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public int readInt() {
         if (count < pos + 4) {
-            throw new ArrayIndexOutOfBoundsException("readInt, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readInt, but %s", available());// EOF
         }
         //return read() << 24 | ((read() & 0xFF) << 16) | ((read() & 0xFF) << 8) | (read() & 0xFF);
         final int v = DirectByteArrayAccess.getInt(buf, pos);
@@ -273,7 +274,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     /// @see UUID#fromString(String)
     public UUID readUUID() {
         if (count < pos + 16) {
-            throw new ArrayIndexOutOfBoundsException("readUUID, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readUUID, but %s", available());// EOF
         }
         //val bb = ByteBuffer.wrap(bytes); long mostSigBits = bb.getLong(); long leastSigBits = bb.getLong();  быстрее за счёт VarHandle
         final UUID uuid = DirectByteArrayAccess.getUUID(buf, pos);
@@ -284,7 +285,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public long readLong() {
         if (count < pos + 8) {
-            throw new ArrayIndexOutOfBoundsException("readLong, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readLong, but %s", available());// EOF
         }
         //return (long) readInt() << 32 | (readInt() & 0xFFFF_FFFFL);
         final long v = DirectByteArrayAccess.getLong(buf, pos);
@@ -295,7 +296,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public float readFloat() {
         if (count < pos + 4) {
-            throw new ArrayIndexOutOfBoundsException("readFloat, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readFloat, but %s", available());// EOF
         }
         final float v = DirectByteArrayAccess.getFloat(buf, pos);
         pos += 4;
@@ -305,7 +306,7 @@ public class AccessibleByteArrayInputStream extends java.io.ByteArrayInputStream
     @Override
     public double readDouble() {
         if (count < pos + 8) {
-            throw new ArrayIndexOutOfBoundsException("readDouble, but " + available());// EOF
+            throw FastIndexOutOfBoundsException.getInstance("readDouble, but %s", available());// EOF
         }
         final double v = DirectByteArrayAccess.getDouble(buf, pos);
         pos += 8;

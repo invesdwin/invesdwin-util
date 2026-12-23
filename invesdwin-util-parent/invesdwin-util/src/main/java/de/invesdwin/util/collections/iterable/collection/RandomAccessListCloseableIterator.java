@@ -9,14 +9,19 @@ import de.invesdwin.util.collections.iterable.collection.arraylist.SynchronizedA
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
+/**
+ * Indexed forward iterator selected only for lists whose get(index) is O(1), such as a RandomAccess list or
+ * concatenated view over two RandomAccess children; captures the end offset at construction. Callers select the
+ * sequential iterator otherwise.
+ */
 @NotThreadSafe
-public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
+public class RandomAccessListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
 
     private final List<? extends E> list;
     private final int size;
     private int offset = 0;
 
-    public ListCloseableIterator(final List<? extends E> list, final int offset, final int count) {
+    public RandomAccessListCloseableIterator(final List<? extends E> list, final int offset, final int count) {
         this.list = list;
         this.offset = offset;
         this.size = count + offset;
@@ -27,7 +32,7 @@ public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToL
         }
     }
 
-    public ListCloseableIterator(final List<? extends E> list) {
+    public RandomAccessListCloseableIterator(final List<? extends E> list) {
         this(list, 0, list.size());
     }
 
@@ -38,15 +43,13 @@ public class ListCloseableIterator<E> implements ICloseableIterator<E>, IFastToL
 
     @Override
     public E next() {
-        if (!hasNext()) {
-            throw FastNoSuchElementException.getInstance("ListCloseableIterator: hasNext returned false");
-        }
-        try {
-            return list.get(offset++);
-        } catch (final IndexOutOfBoundsException e) {
+        if (offset >= size) {
             throw FastNoSuchElementException
-                    .getInstance("ArrayCloseableIterator: next threw IndexOutOfBoundsException");
+                    .getInstance("RandomAccessListCloseableIterator: offset reached size");
         }
+        final E value = list.get(offset);
+        offset++;
+        return value;
     }
 
     @Override

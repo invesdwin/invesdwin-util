@@ -24,41 +24,36 @@ public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, I
     }
 
     public ReverseListCloseableIterator(final List<? extends E> list) {
-        this(list, 0, list.size());
+        this(list, list.size() - 1, list.size());
     }
 
     @Override
     public boolean hasNext() {
-        return offset >= 0 && lowIndex <= offset;
+        return offset >= 0 && lowIndex < offset;
     }
 
     @Override
     public E next() {
-        if (!hasNext()) {
-            throw FastNoSuchElementException.getInstance("ReverseListCloseableIterator: hasNext returned false");
+        if (offset < 0 || lowIndex >= offset) {
+            throw FastNoSuchElementException.getInstance("ReverseListCloseableIterator: hasNext is false");
         }
-        try {
-            final E value = values.get(offset);
-            offset--;
-            return value;
-        } catch (final IndexOutOfBoundsException e) {
-            throw FastNoSuchElementException
-                    .getInstance("ReverseListCloseableIterator: next threw IndexOutOfBoundsException");
-        }
+        final E value = values.get(offset);
+        offset--;
+        return value;
     }
 
     @Override
     public void close() {
-        offset = lowIndex - 1;
+        offset = lowIndex;
     }
 
     @Override
     public List<E> toList() {
         try {
-            if (lowIndex == 0 && offset == values.size()) {
+            if (lowIndex == -1 && offset == values.size() - 1) {
                 return Lists.reverse(new ArrayList<E>(values));
             } else {
-                final ArrayList<E> list = new ArrayList<E>(offset);
+                final ArrayList<E> list = new ArrayList<E>(offset - lowIndex);
                 addAllTo(list);
                 return list;
             }
@@ -70,11 +65,7 @@ public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, I
     @Override
     public List<E> toList(final List<E> list) {
         try {
-            if (lowIndex == 0 && offset == values.size()) {
-                list.addAll(values);
-            } else {
-                addAllTo(list);
-            }
+            addAllTo(list);
             return list;
         } finally {
             close();
@@ -82,8 +73,8 @@ public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, I
     }
 
     protected void addAllTo(final List<E> list) {
-        for (int i = offset; i >= lowIndex; i--) {
-            list.add(0, values.get(i));
+        for (int i = offset; i > lowIndex && i >= 0; i--) {
+            list.add(values.get(i));
         }
     }
 
@@ -95,7 +86,7 @@ public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, I
      */
     public static <T> ReverseListCloseableIterator<T> fromToInclusive(final List<T> list, final int from,
             final int to) {
-        return new ReverseListCloseableIterator<>(list, from, to - from + 1);
+        return new ReverseListCloseableIterator<>(list, to, to - from + 1);
     }
 
     /**
@@ -106,7 +97,7 @@ public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, I
      */
     public static <T> ReverseListCloseableIterator<T> fromToExclusive(final List<T> list, final int from,
             final int to) {
-        return new ReverseListCloseableIterator<>(list, from, to - from);
+        return new ReverseListCloseableIterator<>(list, to - 1, to - from);
     }
 
 }

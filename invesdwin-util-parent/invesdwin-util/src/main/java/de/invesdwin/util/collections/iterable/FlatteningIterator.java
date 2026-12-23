@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.iterable;
 
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -25,27 +24,22 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
     @SuppressWarnings("deprecation")
     @Override
     public boolean hasNext() {
-        if (curIterator == null && delegate.hasNext()) {
-            curIterator = WrapperCloseableIterator.maybeWrap(delegate.next());
+        if (curIterator == null) {
+            if (!delegate.hasNext()) {
+                return false;
+            }
+            curIterator = delegateNext();
         }
         while (true) {
             final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
-            if (curIteratorCopy == null) {
-                break;
-            } else if (curIteratorCopy.hasNext()) {
+            if (curIteratorCopy != null && curIteratorCopy.hasNext()) {
                 return true;
             } else if (delegate.hasNext()) {
-                try {
-                    nextIterator();
-                } catch (final NoSuchElementException e) {
-                    //might happen on null value
-                    return false;
-                }
+                nextIterator();
             } else {
-                break;
+                return false;
             }
         }
-        return false;
     }
 
     private void nextIterator() {
@@ -54,31 +48,28 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
             curIteratorCopy.close();
             curIterator = null;
         }
-        //might throw another final NoSuchElement exception
         curIterator = delegateNext();
     }
 
     @Override
     public E next() {
         if (curIterator == null) {
-            //might throw a NoSuchElement exception
-            curIterator = delegateNext();
-            if (curIterator == null) {
-                throw new NullPointerException();
+            if (!delegate.hasNext()) {
+                throw FastNoSuchElementException.getInstance("FlatteningIterator: delegate has no next");
             }
+            curIterator = delegateNext();
         }
         while (true) {
             final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
-            if (curIteratorCopy == null) {
-                break;
-            }
-            try {
+            if (curIteratorCopy != null && curIteratorCopy.hasNext()) {
                 final E next = curIteratorCopy.next();
                 if (next == null) {
                     throw new NullPointerException("FlatteningIterator: next() curIterator.next() returned null");
                 }
                 return next;
-            } catch (final NoSuchElementException e) {
+            } else if (!delegate.hasNext()) {
+                break;
+            } else {
                 nextIterator();
             }
         }

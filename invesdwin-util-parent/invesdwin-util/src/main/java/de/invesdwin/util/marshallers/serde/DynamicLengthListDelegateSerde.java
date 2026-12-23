@@ -2,7 +2,6 @@ package de.invesdwin.util.marshallers.serde;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -58,21 +57,18 @@ public class DynamicLengthListDelegateSerde<E>
     public int toBuffer(final IByteBuffer buffer, final List<? extends E> objs) {
         int curOffset = 0;
         //COUNT
-        buffer.putInt(curOffset, objs.size());
+        final int objsSize = objs.size();
+        buffer.putInt(curOffset, objsSize);
         curOffset += Integer.BYTES;
-        try {
-            for (int i = 0; i < objs.size(); i++) {
-                final E obj = objs.get(i);
-                final IByteBuffer slice = buffer.sliceFrom(curOffset + Integer.BYTES);
-                final int objLength = delegate.toBuffer(slice, obj);
-                buffer.putInt(curOffset, objLength);
-                //OBJ_SIZE
-                curOffset += Integer.BYTES;
-                //OBJ
-                curOffset += objLength;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
+        for (int i = 0; i < objsSize; i++) {
+            final E obj = objs.get(i);
+            final IByteBuffer slice = buffer.sliceFrom(curOffset + Integer.BYTES);
+            final int objLength = delegate.toBuffer(slice, obj);
+            buffer.putInt(curOffset, objLength);
+            //OBJ_SIZE
+            curOffset += Integer.BYTES;
+            //OBJ
+            curOffset += objLength;
         }
         return curOffset;
     }

@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.Function;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -105,18 +106,17 @@ public final class Lists extends AListsStaticFacade {
             return cIterator.toList(list);
         } else {
             try {
-                while (true) {
+                while (iterator.hasNext()) {
                     final E next = iterator.next();
                     if (next == null) {
                         throw new NullPointerException("null");
                     }
                     list.add(next);
                 }
-            } catch (final NoSuchElementException e) {
-                return list;
             } finally {
                 iterator.close();
             }
+            return list;
         }
     }
 
@@ -228,6 +228,16 @@ public final class Lists extends AListsStaticFacade {
         return toList(c.iterator());
     }
 
+    public static <T, R> List<R> toList(final Iterable<? extends T> c,
+            final Function<? super T, ? extends R> mapper) {
+        final ArrayList<R> result = new ArrayList<R>(
+                c instanceof Collection ? ((Collection<?>) c).size() : 0);
+        for (final T value : c) {
+            result.add(mapper.apply(value));
+        }
+        return result;
+    }
+
     @SuppressWarnings("unchecked")
     public static <E> List<E> toList(final Iterable<? extends E> c, final List<E> list) {
         if (c instanceof ICloseableIterable) {
@@ -298,17 +308,14 @@ public final class Lists extends AListsStaticFacade {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) iterator;
             return cUnwrapped.toList(list);
         } else {
-            try {
-                while (true) {
-                    final E next = iterator.next();
-                    if (next == null) {
-                        throw new IllegalArgumentException("null");
-                    }
-                    list.add(next);
+            while (iterator.hasNext()) {
+                final E next = iterator.next();
+                if (next == null) {
+                    throw new IllegalArgumentException("null");
                 }
-            } catch (final NoSuchElementException e) {
-                return list;
+                list.add(next);
             }
+            return list;
         }
     }
 

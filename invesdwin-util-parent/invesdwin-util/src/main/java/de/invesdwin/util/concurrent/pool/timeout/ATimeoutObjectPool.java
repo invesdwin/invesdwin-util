@@ -1,7 +1,5 @@
 package de.invesdwin.util.concurrent.pool.timeout;
 
-import java.util.NoSuchElementException;
-
 import javax.annotation.concurrent.ThreadSafe;
 
 import com.google.common.util.concurrent.ListenableScheduledFuture;
@@ -59,44 +57,40 @@ public abstract class ATimeoutObjectPool<E> implements ICloseableObjectPool<E> {
         final int minimumSize = getMinimumSize();
         if (bufferingIterator.size() > minimumSize) {
             final ICloseableIterator<TimeoutReference<E>> iterator = bufferingIterator.iterator();
-            try {
-                while (true) {
-                    final TimeoutReference<E> reference = iterator.next();
-                    if (reference.isTimeoutExceeded(timeoutMillis)) {
-                        iterator.remove();
-                        final E element = reference.get();
-                        try {
-                            if (element != null) {
-                                invalidateObject(element);
-                            }
-                        } catch (final Throwable t) {
-                            //invalidateObject() is a subclass hook, and in this workspace it closes sockets, kills
-                            //gateway processes and shuts scripting runtimes - all of which can throw on something that
-                            //is already half dead. A ScheduledExecutorService cancels every later run of a repeating
-                            //task that throws and nothing reads this future, so one bad object would end the expiry
-                            //sweep for the life of the JVM and every later object would sit in the pool untimed.
-                            //The object is already out of the buffer, so the pool does not keep the poison.
-                            Reporter.error("ATimeoutObjectPool: invalidation of one expired object failed;"
-                                    + " the expiry sweep continues", t);
-                        } finally {
-                            if (element != null) {
-                                reference.clear();
-                            }
+            while (iterator.hasNext()) {
+                final TimeoutReference<E> reference = iterator.next();
+                if (reference.isTimeoutExceeded(timeoutMillis)) {
+                    iterator.remove();
+                    final E element = reference.get();
+                    try {
+                        if (element != null) {
+                            invalidateObject(element);
                         }
-                        if (bufferingIterator.size() <= minimumSize) {
-                            return;
+                    } catch (final Throwable t) {
+                        //invalidateObject() is a subclass hook, and in this workspace it closes sockets, kills
+                        //gateway processes and shuts scripting runtimes - all of which can throw on something that
+                        //is already half dead. A ScheduledExecutorService cancels every later run of a repeating
+                        //task that throws and nothing reads this future, so one bad object would end the expiry
+                        //sweep for the life of the JVM and every later object would sit in the pool untimed.
+                        //The object is already out of the buffer, so the pool does not keep the poison.
+                        Reporter.error("ATimeoutObjectPool: invalidation of one expired object failed;"
+                                + " the expiry sweep continues", t);
+                    } finally {
+                        if (element != null) {
+                            reference.clear();
                         }
                     }
+                    if (bufferingIterator.size() <= minimumSize) {
+                        return;
+                    }
                 }
-            } catch (final NoSuchElementException e) {
-                //end reached
             }
         }
     }
 
     @Override
     public synchronized E borrowObject() {
-        try {
+        if (bufferingIterator.hasNext()) {
             final TimeoutReference<E> reference = bufferingIterator.next();
             if (reference != null) {
                 final E element = reference.get();
@@ -106,12 +100,9 @@ public abstract class ATimeoutObjectPool<E> implements ICloseableObjectPool<E> {
                     reference.clear();
                     return element;
                 }
-            } else {
-                return newObject();
             }
-        } catch (final NoSuchElementException e) {
-            return newObject();
         }
+        return newObject();
     }
 
     protected abstract E newObject();
@@ -134,17 +125,13 @@ public abstract class ATimeoutObjectPool<E> implements ICloseableObjectPool<E> {
 
     @Override
     public synchronized void clear() {
-        try {
-            while (true) {
-                final TimeoutReference<E> reference = bufferingIterator.next();
-                final E element = reference.get();
-                if (element != null) {
-                    invalidateObject(element);
-                    reference.clear();
-                }
+        while (bufferingIterator.hasNext()) {
+            final TimeoutReference<E> reference = bufferingIterator.next();
+            final E element = reference.get();
+            if (element != null) {
+                invalidateObject(element);
+                reference.clear();
             }
-        } catch (final NoSuchElementException e) {
-            //end reached
         }
     }
 

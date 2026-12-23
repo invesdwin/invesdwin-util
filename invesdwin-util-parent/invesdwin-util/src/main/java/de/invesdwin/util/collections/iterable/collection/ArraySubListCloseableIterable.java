@@ -86,7 +86,7 @@ public class ArraySubListCloseableIterable<E> implements ICloseableIterable<E>, 
 
             @Override
             public List<E> toList(final List<E> list) {
-                return ArraySubListCloseableIterable.this.toList();
+                return ArraySubListCloseableIterable.this.toList(list);
             }
         };
     }

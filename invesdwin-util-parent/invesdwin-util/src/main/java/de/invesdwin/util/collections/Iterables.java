@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections;
 
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -42,13 +41,11 @@ public final class Iterables extends AIterablesStaticFacade {
     public static <T> String toStringPrefixed(final String prefix, final Iterable<T> iterable) {
         final StringBuilder sb = new StringBuilder();
         try (ICloseableIterator<T> it = WrapperCloseableIterable.maybeWrap(iterable).iterator()) {
-            while (true) {
+            while (it.hasNext()) {
                 final T next = it.next();
                 sb.append(prefix);
                 sb.append(next);
             }
-        } catch (final NoSuchElementException e) {
-            //end reached
         }
         return sb.toString();
     }
@@ -59,12 +56,8 @@ public final class Iterables extends AIterablesStaticFacade {
 
     public static <T> long sizeLong(final ILog log, final TextDescription name, final ICloseableIterator<T> iterator) {
         try (CountingCloseableIterator<T> it = new CountingCloseableIterator<T>(log, name, iterator)) {
-            try {
-                while (true) {
-                    it.next();
-                }
-            } catch (final NoSuchElementException e) {
-                //end reached
+            while (it.hasNext()) {
+                it.next();
             }
             return it.getCount();
         }

@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.iterable.sort;
 
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -22,6 +21,8 @@ public class SortedBufferingIterator<E> implements ICloseableIterator<E> {
     private final int bufferSize;
     private final int halfBufferSize;
     private boolean reading = false;
+    private E prefetchedNext;
+    private boolean prefetched = false;
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
     public SortedBufferingIterator(final ICloseableIterator<? extends E> delegate, final IComparator<E> comparator,
@@ -35,49 +36,53 @@ public class SortedBufferingIterator<E> implements ICloseableIterator<E> {
 
     @Override
     public boolean hasNext() {
-        return readNext() != null;
+        return readNextCached() != null;
     }
 
     @Override
     public E next() {
-        final E readNext = readNext();
+        final E readNext = readNextCached();
         if (readNext == null) {
             throw FastNoSuchElementException.getInstance("ASkippingIterator: readNext is null");
         }
+        prefetched = false;
+        prefetchedNext = null;
         return readNext;
     }
 
-    private E readNext() {
-        if (buffer.size() < halfBufferSize) {
-            fillBuffer();
+    private E readNextCached() {
+        if (!prefetched) {
+            if (buffer.size() < halfBufferSize) {
+                fillBuffer();
+            }
+            reading = true;
+            if (buffer.isEmpty()) {
+                prefetchedNext = null;
+            } else {
+                prefetchedNext = buffer.remove(0);
+            }
+            prefetched = true;
         }
-        reading = true;
-        if (buffer.isEmpty()) {
-            return null;
-        } else {
-            return buffer.remove(0);
-        }
+        return prefetchedNext;
     }
 
     private void fillBuffer() {
         if (delegate == null) {
             return;
         }
-        try {
-            while (buffer.size() < bufferSize) {
-                final E next = delegate.next();
-                if (next == null) {
-                    delegate.close();
-                    throw new NullPointerException("ASkippingIterator: fullBuffer() delegate.next() returned null");
-                } else if (!skip(next)) {
-                    buffer.add(next);
-                }
+        while (buffer.size() < bufferSize) {
+            if (!delegate.hasNext()) {
+                delegate.close();
+                delegate = null;
+                return;
             }
-            //catching nosuchelement might be faster sometimes than checking hasNext(), e.g. for LevelDB
-        } catch (final NoSuchElementException e) {
-            delegate.close();
-            delegate = null;
-            //end reached
+            final E next = delegate.next();
+            if (next == null) {
+                delegate.close();
+                throw new NullPointerException("ASkippingIterator: fullBuffer() delegate.next() returned null");
+            } else if (!skip(next)) {
+                buffer.add(next);
+            }
         }
     }
 
@@ -113,6 +118,8 @@ public class SortedBufferingIterator<E> implements ICloseableIterator<E> {
             delegate.close();
             delegate = null;
         }
+        prefetched = false;
+        prefetchedNext = null;
         buffer.clear();
     }
 

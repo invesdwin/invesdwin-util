@@ -815,11 +815,13 @@ public final class Futures extends AFuturesStaticFacade {
                 + " futures failed"
                 + (cancelledAfterFailure > 0 ? " (" + cancelledAfterFailure
                         + " were still running when the post-failure grace expired and were cancelled)" : ""));
-        for (final Throwable failure : failures) {
+        for (int elementIndex = 0; elementIndex < failures.size(); elementIndex++) {
+            final Throwable failure = failures.get(elementIndex);
             builder.append("\n  - ").append(Throwables.getMessagesAndStackTraceIfDebugEnabled(failure));
         }
         final RuntimeException aggregate = new RuntimeException(builder.toString());
-        for (final Throwable failure : failures) {
+        for (int elementIndex = 0; elementIndex < failures.size(); elementIndex++) {
+            final Throwable failure = failures.get(elementIndex);
             Throwables.addSuppressed(aggregate, failure);
         }
         throw aggregate;

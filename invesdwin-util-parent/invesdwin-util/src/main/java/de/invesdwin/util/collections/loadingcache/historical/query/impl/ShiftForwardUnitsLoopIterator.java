@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.impl;
 
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -59,41 +58,39 @@ public class ShiftForwardUnitsLoopIterator<V> implements ICloseableIterator<V> {
                 //end reached
                 return null;
             }
-            try {
-                /*
-                 * workaround for determining next key with multiple values at the same millisecond (without this
-                 * workaround we would return a duplicate that might produce an endless loop)
-                 */
-                if (shiftForwardUnits == 0) {
-                    while (shiftForwardRemaining == 0) {
-                        final V nextNextValue = delegate.next();
-                        final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
-                        if (!nextNextValueKey.isBeforeNotNullSafe(date)) {
-                            cachedReadNext = nextNextValue;
-                            shiftForwardRemaining--;
-                            break;
-                        }
-                    }
-                } else if (shiftForwardUnits == 1) {
-                    while (shiftForwardRemaining >= 0) {
-                        final V nextNextValue = delegate.next();
-                        final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
-                        if (shiftForwardRemaining == 1 || date.isBeforeNotNullSafe(nextNextValueKey)) {
-                            cachedReadNext = nextNextValue;
-                            shiftForwardRemaining--;
-                            break;
-                        }
-                    }
-                } else {
-                    while (shiftForwardRemaining >= 0) {
-                        final V nextNextValue = delegate.next();
+            /*
+             * workaround for determining next key with multiple values at the same millisecond (without this
+             * workaround we would return a duplicate that might produce an endless loop)
+             */
+            if (shiftForwardUnits == 0) {
+                while (shiftForwardRemaining == 0 && delegate.hasNext()) {
+                    final V nextNextValue = delegate.next();
+                    final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
+                    if (!nextNextValueKey.isBeforeNotNullSafe(date)) {
                         cachedReadNext = nextNextValue;
                         shiftForwardRemaining--;
                         break;
                     }
                 }
-                //catching nosuchelement might be faster sometimes than checking hasNext(), e.g. for LevelDB
-            } catch (final NoSuchElementException e) {
+            } else if (shiftForwardUnits == 1) {
+                while (shiftForwardRemaining >= 0 && delegate.hasNext()) {
+                    final V nextNextValue = delegate.next();
+                    final FDate nextNextValueKey = extractEndTimeF.apply(nextNextValue);
+                    if (shiftForwardRemaining == 1 || date.isBeforeNotNullSafe(nextNextValueKey)) {
+                        cachedReadNext = nextNextValue;
+                        shiftForwardRemaining--;
+                        break;
+                    }
+                }
+            } else {
+                while (shiftForwardRemaining >= 0 && delegate.hasNext()) {
+                    final V nextNextValue = delegate.next();
+                    cachedReadNext = nextNextValue;
+                    shiftForwardRemaining--;
+                    break;
+                }
+            }
+            if (cachedReadNext == null) {
                 close();
                 return null;
             }

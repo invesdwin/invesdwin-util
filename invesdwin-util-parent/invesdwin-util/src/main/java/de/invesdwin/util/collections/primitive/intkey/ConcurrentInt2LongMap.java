@@ -5,7 +5,6 @@ import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.function.IntToLongFunction;
 
@@ -700,13 +699,9 @@ public class ConcurrentInt2LongMap extends APrimitiveConcurrentMap<Integer, Long
                     try (ICloseableLock lock = readAt(bucket)) {
                         final NodeBufferingIterator<NodeImmutableInt2LongEntry> buffer = new NodeBufferingIterator<NodeImmutableInt2LongEntry>();
                         final ObjectIterator<Int2LongMap.Entry> it = delegates[bucket].iterator();
-                        try {
-                            while (true) {
-                                final Int2LongMap.Entry next = it.next();
-                                buffer.add(NodeImmutableInt2LongEntry.of(next.getIntKey(), next.getLongValue()));
-                            }
-                        } catch (final NoSuchElementException e) {
-                            //end reached
+                        while (it.hasNext()) {
+                            final Int2LongMap.Entry next = it.next();
+                            buffer.add(NodeImmutableInt2LongEntry.of(next.getIntKey(), next.getLongValue()));
                         }
                         return buffer;
                     }

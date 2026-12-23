@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
 import java.util.NavigableMap;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import javax.annotation.concurrent.GuardedBy;
@@ -339,16 +338,12 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
             }
             FDate curRecursionKey = null;
             V value = null;
-            try {
-                while (true) {
-                    //fill up the missing values
-                    curRecursionKey = recursionKeysIterator.next();
-                    value = parentQuery.getValue(curRecursionKey);
-                    appendHighestRecursionResult(curRecursionKey, value);
-                    cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
-                }
-            } catch (final NoSuchElementException e) {
-                //ignore
+            while (recursionKeysIterator.hasNext()) {
+                //fill up the missing values
+                curRecursionKey = recursionKeysIterator.next();
+                value = parentQuery.getValue(curRecursionKey);
+                appendHighestRecursionResult(curRecursionKey, value);
+                cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
             }
             if (!lastRecursionKey.equals(curRecursionKey)) {
                 throw new ResetCacheRuntimeException("lastRecursionKey[" + lastRecursionKey
@@ -441,30 +436,7 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
             firstRecursionKey = null;
             return null;
         }
-        try {
-            firstRecursionKey = iterator.getHead();
-            final FDate outerFirstRecursionKey = OUTER_FIRST_RECURSION_KEY.get();
-            if (outerFirstRecursionKey == null) {
-                OUTER_FIRST_RECURSION_KEY.set(firstRecursionKey);
-                outerFirstRecursionKeySet = true;
-            } else if (outerFirstRecursionKey.isAfterNotNullSafe(firstRecursionKey)) {
-                //don't exceed outer first recursion key, instead use initial value
-                firstRecursionKey = null;
-                return null;
-            }
-            final TimeRange timeRange = new TimeRange(firstRecursionKey, from);
-            if (timeRange.getDuration().intValue(FTimeUnit.YEARS) > 1) {
-                largeRecalculationsCount++;
-                if (largeRecalculationsCount % LARGE_RECALCULATION_WARNING_THRESHOLD == 0) {
-                    //CHECKSTYLE:OFF
-                    LOG.warn(
-                            "{}: Recalculating recursively for the {}. time over more than a year [{}]. If this happens too often this might have a negative impact on performance.",
-                            parent, timeRange, largeRecalculationsCount);
-                    //CHECKSTYLE:ON
-                }
-            }
-            return iterator;
-        } catch (final NoSuchElementException e) {
+        if (!iterator.hasNext()) {
             firstRecursionKey = null;
             if (outerFirstRecursionKeySet) {
                 OUTER_FIRST_RECURSION_KEY.remove();
@@ -472,6 +444,28 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
             }
             return null;
         }
+        firstRecursionKey = iterator.getHead();
+        final FDate outerFirstRecursionKey = OUTER_FIRST_RECURSION_KEY.get();
+        if (outerFirstRecursionKey == null) {
+            OUTER_FIRST_RECURSION_KEY.set(firstRecursionKey);
+            outerFirstRecursionKeySet = true;
+        } else if (outerFirstRecursionKey.isAfterNotNullSafe(firstRecursionKey)) {
+            //don't exceed outer first recursion key, instead use initial value
+            firstRecursionKey = null;
+            return null;
+        }
+        final TimeRange timeRange = new TimeRange(firstRecursionKey, from);
+        if (timeRange.getDuration().intValue(FTimeUnit.YEARS) > 1) {
+            largeRecalculationsCount++;
+            if (largeRecalculationsCount % LARGE_RECALCULATION_WARNING_THRESHOLD == 0) {
+                //CHECKSTYLE:OFF
+                LOG.warn(
+                        "{}: Recalculating recursively for the {}. time over more than a year [{}]. If this happens too often this might have a negative impact on performance.",
+                        parent, timeRange, largeRecalculationsCount);
+                //CHECKSTYLE:ON
+            }
+        }
+        return iterator;
     }
 
     protected BufferingIterator<FDate> newFullRecursionKeysIterator(final FDate from) {

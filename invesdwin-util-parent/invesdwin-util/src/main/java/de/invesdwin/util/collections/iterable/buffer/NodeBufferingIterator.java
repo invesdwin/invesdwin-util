@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.iterable.buffer;
 
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -203,23 +202,23 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
             E prev = tail;
             final int sizeBefore = size;
             try {
-                if (tail == null) {
-                    prev = iterator.next();
-                    size++;
+                if (iterator.hasNext()) {
+                    if (tail == null) {
+                        prev = iterator.next();
+                        size++;
+                    }
+                    if (head == null) {
+                        head = prev;
+                    }
+                    while (iterator.hasNext()) {
+                        final E next = iterator.next();
+                        next.setPrev(prev);
+                        next.setNext(null);
+                        prev.setNext(next);
+                        prev = next;
+                        size++;
+                    }
                 }
-                if (head == null) {
-                    head = prev;
-                }
-                while (true) {
-                    final E next = iterator.next();
-                    next.setPrev(prev);
-                    next.setNext(null);
-                    prev.setNext(next);
-                    prev = next;
-                    size++;
-                }
-            } catch (final NoSuchElementException e) {
-                //end reached
             } finally {
                 iterator.close();
             }
