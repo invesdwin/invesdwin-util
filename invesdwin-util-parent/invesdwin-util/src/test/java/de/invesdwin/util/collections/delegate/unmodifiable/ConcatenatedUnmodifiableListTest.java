@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
+import de.invesdwin.util.collections.iterable.ConcatenatedCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.RandomAccessListCloseableIterator;
 
 /**
  * Pins the equals/hashCode contract of ConcatenatedUnmodifiableList: equals is JDK List content
@@ -78,12 +80,46 @@ public class ConcatenatedUnmodifiableListTest {
         second.add(3);
         final ConcatenatedUnmodifiableList<Integer> list = new ConcatenatedUnmodifiableList<Integer>(first, second);
         final Iterator<Integer> iterator = list.iterator();
+        Assertions.assertThat(iterator).isInstanceOf(ConcatenatedCloseableIterator.class);
         final List<Integer> iterated = new ArrayList<Integer>();
         while (iterator.hasNext()) {
             iterated.add(iterator.next());
         }
         Assertions.assertThat(iterated).isEqualTo(Arrays.asList(1, 2, 3));
         Assertions.assertThat(iterator.hasNext()).isFalse();
+    }
+
+    @Test
+    public void testIteratorSelectsIndexVariantOnlyWhenBothChildrenAreRandomAccess() {
+        final List<Integer> first = new ArrayList<Integer>(Arrays.asList(1, 2));
+        final List<Integer> second = new ArrayList<Integer>(Arrays.asList(3, 4));
+        final ConcatenatedUnmodifiableList<Integer> randomAccessList = new ConcatenatedUnmodifiableList<Integer>(first,
+                second);
+        final Iterator<Integer> indexedIterator = randomAccessList.iterator();
+        Assertions.assertThat(indexedIterator).isInstanceOf(RandomAccessListCloseableIterator.class);
+        final List<Integer> indexedValues = new ArrayList<Integer>();
+        while (indexedIterator.hasNext()) {
+            indexedValues.add(indexedIterator.next());
+        }
+        Assertions.assertThat(indexedValues).isEqualTo(Arrays.asList(1, 2, 3, 4));
+
+        final List<Integer> linked = new LinkedList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                throw new AssertionError("indexed get must not be used for linked children");
+            }
+        };
+        linked.add(5);
+        linked.add(6);
+        final ConcatenatedUnmodifiableList<Integer> mixedList = new ConcatenatedUnmodifiableList<Integer>(first,
+                linked);
+        final Iterator<Integer> sequentialIterator = mixedList.iterator();
+        Assertions.assertThat(sequentialIterator).isInstanceOf(ConcatenatedCloseableIterator.class);
+        final List<Integer> sequentialValues = new ArrayList<Integer>();
+        while (sequentialIterator.hasNext()) {
+            sequentialValues.add(sequentialIterator.next());
+        }
+        Assertions.assertThat(sequentialValues).isEqualTo(Arrays.asList(1, 2, 5, 6));
     }
 
 }

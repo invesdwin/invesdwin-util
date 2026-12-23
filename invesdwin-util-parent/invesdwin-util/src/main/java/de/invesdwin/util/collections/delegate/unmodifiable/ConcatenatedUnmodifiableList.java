@@ -3,11 +3,13 @@ package de.invesdwin.util.collections.delegate.unmodifiable;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.RandomAccess;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.error.FastNoSuchElementException;
+import de.invesdwin.util.collections.iterable.ConcatenatedCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.RandomAccessListCloseableIterator;
 
 @NotThreadSafe
 public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
@@ -47,35 +49,11 @@ public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
 
     @Override
     public Iterator<E> iterator() {
-        return new Iterator<E>() {
-            private final Iterator<? extends E> first = l1.iterator();
-            private final Iterator<? extends E> second = l2.iterator();
-            private boolean onFirst = true;
-            private Iterator<? extends E> current = first;
-
-            @Override
-            public boolean hasNext() {
-                if (onFirst && !current.hasNext()) {
-                    onFirst = false;
-                    current = second;
-                }
-                return current.hasNext();
-            }
-
-            @Override
-            public E next() {
-                if (!hasNext()) {
-                    throw FastNoSuchElementException.getInstance(
-                            "ConcatenatedUnmodifiableList: iterator end reached");
-                }
-                return current.next();
-            }
-
-            @Override
-            public void remove() {
-                throw new UnsupportedOperationException();
-            }
-        };
+        if (l1 instanceof RandomAccess && l2 instanceof RandomAccess) {
+            return new RandomAccessListCloseableIterator<E>(this);
+        } else {
+            return new ConcatenatedCloseableIterator<E>(l1.iterator(), l2.iterator());
+        }
     }
 
     @Override

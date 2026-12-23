@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.iterable.collection;
 
 import java.util.List;
-import java.util.RandomAccess;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -11,9 +10,9 @@ import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 /**
- * Indexed forward iterator for {@link RandomAccess} lists; captures the end offset at construction. The
- * {@link ListCloseableIterable} facade selects this iterator for random-access lists and a child-iterator
- * implementation otherwise.
+ * Indexed forward iterator selected only for lists whose get(index) is O(1), such as a RandomAccess list or
+ * concatenated view over two RandomAccess children; captures the end offset at construction. Callers select the
+ * sequential iterator otherwise.
  */
 @NotThreadSafe
 public class RandomAccessListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
@@ -23,10 +22,6 @@ public class RandomAccessListCloseableIterator<E> implements ICloseableIterator<
     private int offset = 0;
 
     public RandomAccessListCloseableIterator(final List<? extends E> list, final int offset, final int count) {
-        if (!(list instanceof RandomAccess)) {
-            throw new IllegalArgumentException("RandomAccessListCloseableIterator requires a RandomAccess list: "
-                    + (list == null ? "null" : list.getClass().getName()));
-        }
         this.list = list;
         this.offset = offset;
         this.size = count + offset;

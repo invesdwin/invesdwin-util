@@ -135,15 +135,6 @@ public class ListCloseableIterableTest {
     }
 
     @Test
-    public void testRandomAccessIteratorRejectsLinkedLists() {
-        final List<String> linked = new LinkedList<String>(Arrays.asList("a"));
-        Assertions.assertThatThrownBy(() -> new RandomAccessListCloseableIterator<String>(linked))
-                .isInstanceOf(IllegalArgumentException.class);
-        Assertions.assertThatThrownBy(() -> new RandomAccessListCloseableIterator<String>(linked, 0, 1))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
     public void testShrunkListFailsLoudlyInsteadOfReturningPartialEnd() {
         final ArrayList<String> list = new ArrayList<String>(Arrays.asList("a", "b", "c"));
         final RandomAccessListCloseableIterator<String> iterator = new RandomAccessListCloseableIterator<String>(
