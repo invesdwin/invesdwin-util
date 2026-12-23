@@ -10,6 +10,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.delegate.unmodifiable.ConcatenatedUnmodifiableList;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.error.FastNoSuchElementException;
@@ -88,6 +89,34 @@ public class ListCloseableIterableTest {
         Assertions.assertThat(collect(iterable.reverseIterator(2, 1))).isEqualTo(Arrays.asList(3, 2));
         Assertions.assertThat(collect(WrapperCloseableIterable.maybeWrap(linked).iterator()))
                 .isEqualTo(Arrays.asList(1, 2, 3));
+    }
+
+    @Test
+    public void testConcatenatedUnmodifiableListDelegatesThroughChildIterators() {
+        final List<Integer> first = new LinkedList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                throw new AssertionError("indexed get called on first linked child");
+            }
+        };
+        first.add(1);
+        first.add(2);
+        final List<Integer> second = new LinkedList<Integer>() {
+            @Override
+            public Integer get(final int index) {
+                throw new AssertionError("indexed get called on second linked child");
+            }
+        };
+        second.add(3);
+        second.add(4);
+        final ConcatenatedUnmodifiableList<Integer> concatenated = new ConcatenatedUnmodifiableList<Integer>(first,
+                second);
+        final ListCloseableIterable<Integer> iterable = new ListCloseableIterable<Integer>(concatenated);
+        Assertions.assertThat(iterable.iterator()).isInstanceOf(ListIteratorCloseableIterator.class);
+        Assertions.assertThat(collect(iterable.iterator())).isEqualTo(Arrays.asList(1, 2, 3, 4));
+        Assertions.assertThat(collect(iterable.iterator(1, 2))).isEqualTo(Arrays.asList(2, 3));
+        Assertions.assertThat(collect(WrapperCloseableIterable.maybeWrap(concatenated).iterator()))
+                .isEqualTo(Arrays.asList(1, 2, 3, 4));
     }
 
     @Test
