@@ -2,6 +2,7 @@ package de.invesdwin.util.math.expression.function;
 
 import javax.annotation.concurrent.Immutable;
 
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 import de.invesdwin.util.math.expression.ExpressionReturnType;
 import de.invesdwin.util.math.expression.IExpression;
 import de.invesdwin.util.math.expression.IFunctionParameterInfo;
@@ -126,7 +127,7 @@ public final class IndexOfFunctions {
                             };
 
                         default:
-                            throw new ArrayIndexOutOfBoundsException(index);
+                            throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                         }
                     }
 
@@ -314,7 +315,7 @@ public final class IndexOfFunctions {
                                 }
                             };
                         default:
-                            throw new ArrayIndexOutOfBoundsException(index);
+                            throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                         }
                     }
 
@@ -537,7 +538,7 @@ public final class IndexOfFunctions {
                                 }
                             };
                         default:
-                            throw new ArrayIndexOutOfBoundsException(index);
+                            throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                         }
                     }
 
@@ -805,7 +806,7 @@ public final class IndexOfFunctions {
                                 }
                             };
                         default:
-                            throw new ArrayIndexOutOfBoundsException(index);
+                            throw FastIndexOutOfBoundsException.getInstance("index out of bounds: %s", index);
                         }
                     }
 

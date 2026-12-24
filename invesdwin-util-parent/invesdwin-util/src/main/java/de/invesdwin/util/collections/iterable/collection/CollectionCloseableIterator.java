@@ -2,7 +2,6 @@ package de.invesdwin.util.collections.iterable.collection;
 
 import java.util.Collection;
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -30,12 +29,11 @@ public class CollectionCloseableIterator<E> implements ICloseableIterator<E> {
 
     @Override
     public E next() {
-        try {
-            return delegate.next();
-        } catch (final NoSuchElementException e) {
+        if (!delegate.hasNext()) {
             close();
-            throw FastNoSuchElementException.maybeReplace(e, "CollectionCloseableIterator: next threw");
+            throw FastNoSuchElementException.getInstance("CollectionCloseableIterator: hasNext returned false");
         }
+        return delegate.next();
     }
 
     @Override

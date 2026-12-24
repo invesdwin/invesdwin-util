@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.internal.core;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
@@ -65,9 +64,9 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
             final int incrementedShiftBackUnits = shiftBackUnits + 1;
             try (ICloseableIterator<IHistoricalEntry<V>> previousEntries = getPreviousEntriesList(query, key,
                     incrementedShiftBackUnits).iterator()) {
-                final IHistoricalEntry<V> next = previousEntries.next();
-                return next;
-            } catch (final NoSuchElementException e) {
+                if (previousEntries.hasNext()) {
+                    return previousEntries.next();
+                }
                 return null;
             }
         }

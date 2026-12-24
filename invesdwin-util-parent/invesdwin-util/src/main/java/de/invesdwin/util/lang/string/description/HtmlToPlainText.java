@@ -92,25 +92,67 @@ public final class HtmlToPlainText {
             }
 
             if (text.length() + width > MAX_WIDTH) { // won't fit, needs to wrap
-                final String[] words = text.split("\\s+");
-                for (int i = 0; i < words.length; i++) {
-                    String word = words[i];
-                    final boolean last = i == words.length - 1;
-                    if (!last) {
-                        word = word + " ";
-                    }
-                    if (word.length() + width > MAX_WIDTH) { // wrap and reset counter
-                        accum.append("\n").append(word);
-                        width = word.length();
-                    } else {
-                        accum.append(word);
-                        width += word.length();
-                    }
-                }
+                appendWrapped(text);
             } else { // fits as is, without need to wrap text
                 accum.append(text);
                 width += text.length();
             }
+        }
+
+        // Direct whitespace scan reproduces WHITESPACE.split("\\s+") tokens (leading empty kept, trailing empties dropped)
+        // while appending string slices without regex machinery or token-array/substring allocations.
+        private void appendWrapped(final String text) {
+            final int length = text.length();
+            if (length == 0) {
+                appendWrappedToken(text, 0, 0, true);
+                return;
+            }
+            int firstNonWhitespace = 0;
+            while (firstNonWhitespace < length && isWhitespaceChar(text.charAt(firstNonWhitespace))) {
+                firstNonWhitespace++;
+            }
+            if (firstNonWhitespace == length) {
+                return; // all whitespace splits into no tokens
+            }
+            if (firstNonWhitespace > 0) {
+                appendWrappedToken(text, 0, 0, false); // leading empty token survives; trailing empties are dropped
+            }
+            int tokenStart = firstNonWhitespace;
+            while (tokenStart < length) {
+                int tokenEnd = tokenStart + 1;
+                while (tokenEnd < length && !isWhitespaceChar(text.charAt(tokenEnd))) {
+                    tokenEnd++;
+                }
+                int nextTokenStart = tokenEnd;
+                while (nextTokenStart < length && isWhitespaceChar(text.charAt(nextTokenStart))) {
+                    nextTokenStart++;
+                }
+                final boolean last = nextTokenStart >= length;
+                appendWrappedToken(text, tokenStart, tokenEnd, last);
+                tokenStart = nextTokenStart;
+            }
+        }
+
+        private void appendWrappedToken(final String text, final int start, final int end, final boolean last) {
+            final int wordLength = end - start;
+            final int addedLength = wordLength + (last ? 0 : 1);
+            if (addedLength + width > MAX_WIDTH) { // wrap and reset counter
+                accum.append('\n').append(text, start, end);
+                if (!last) {
+                    accum.append(' ');
+                }
+                width = addedLength;
+            } else {
+                accum.append(text, start, end);
+                if (!last) {
+                    accum.append(' ');
+                }
+                width += addedLength;
+            }
+        }
+
+        private static boolean isWhitespaceChar(final char c) {
+            return c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\r' || c == '\f';
         }
 
         @Override

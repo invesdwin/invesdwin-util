@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.ThreadSafe;
 
@@ -48,13 +47,11 @@ final class FullRecursionKeysResult
     protected BufferingIterator<FDate> initData() {
         final BufferingIterator<FDate> data = new BufferingIterator<>();
         try (ICloseableIterator<FDate> values = parentQuery.getPreviousKeys(key, fullRecursionCount).iterator()) {
-            while (true) {
+            while (values.hasNext()) {
                 final FDate next = values.next();
                 final IndexedFDate indexedTime = adjustKey(parent, next);
                 data.add(indexedTime);
             }
-        } catch (final NoSuchElementException e) {
-            //ignore
         }
         return data;
     }

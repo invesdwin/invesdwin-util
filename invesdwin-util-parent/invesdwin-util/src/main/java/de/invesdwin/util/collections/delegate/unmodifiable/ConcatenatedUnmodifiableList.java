@@ -3,11 +3,13 @@ package de.invesdwin.util.collections.delegate.unmodifiable;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.RandomAccess;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.collection.ListCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.ListIteratorCloseableIterator;
+import de.invesdwin.util.collections.iterable.collection.RandomAccessListCloseableIterator;
 
 @NotThreadSafe
 public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
@@ -47,7 +49,11 @@ public class ConcatenatedUnmodifiableList<E> extends AUnmodifiableList<E> {
 
     @Override
     public Iterator<E> iterator() {
-        return new ListCloseableIterator<>(this);
+        if (l1 instanceof RandomAccess && l2 instanceof RandomAccess) {
+            return new RandomAccessListCloseableIterator<E>(this);
+        } else {
+            return new ListIteratorCloseableIterator<E>(l1.iterator(), l2.iterator());
+        }
     }
 
     @Override

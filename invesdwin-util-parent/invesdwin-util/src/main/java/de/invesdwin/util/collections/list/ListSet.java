@@ -10,6 +10,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.delegate.ADelegateList;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.error.FastIndexOutOfBoundsException;
 
 @NotThreadSafe
 public class ListSet<E> extends ADelegateList<E> implements Set<E> {
@@ -98,8 +99,25 @@ public class ListSet<E> extends ADelegateList<E> implements Set<E> {
      * 
      * @see java.util.List#remove(int)
      */
+    public int removeRange(final int fromIndexInclusive, final int toIndexExclusive) {
+        if (fromIndexInclusive == toIndexExclusive) {
+            return 0;
+        }
+        final int size = size();
+        if (fromIndexInclusive < 0 || toIndexExclusive > size || fromIndexInclusive > toIndexExclusive) {
+            throw FastIndexOutOfBoundsException.getInstance("range [%s -> %s] out of bounds for size %s",
+                    fromIndexInclusive, toIndexExclusive, size);
+        }
+        final List<E> delegate = getDelegate();
+        for (int i = fromIndexInclusive; i < toIndexExclusive; i++) {
+            set.remove(delegate.get(i));
+        }
+        return Lists.removeRange(delegate, fromIndexInclusive, toIndexExclusive);
+    }
+
     @Override
     public E remove(final int index) {
+
         final E element = this.getDelegate().remove(index);
         if (element != null) {
             this.set.remove(element);

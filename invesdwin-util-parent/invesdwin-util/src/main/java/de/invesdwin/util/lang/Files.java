@@ -16,7 +16,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.concurrent.TimeoutException;
 
 import javax.annotation.concurrent.Immutable;
@@ -584,38 +583,34 @@ public final class Files extends AFilesStaticFacade {
             final InputStream referenceSource, final int maxReferenceLength) {
         try (ICloseableIterator<String> references = Strings.splitByMaxLength(referenceSource, maxReferenceLength)) {
             int i = 0;
-            try {
-                while (true) {
-                    final String ref = references.next();
-                    final File indexedReferenceFile = getReferenceChunkFile(referenceFile, i);
-                    if (createReferenceFile) {
-                        Files.writeStringToFileIfDifferent(indexedReferenceFile, ref);
-                    } else {
-                        try {
-                            final String existingRef = Files.readFileToString(indexedReferenceFile,
-                                    Charset.defaultCharset());
-                            if (!Objects.equals(existingRef, ref)) {
-                                //recorded before the failure is raised, so that it is there to be opened from it
-                                final File actualReferenceFile = getReferenceActualFile(referenceFile, i);
-                                Files.writeStringToFileIfDifferent(actualReferenceFile, ref);
-                                //the path first: the platform truncates the message, and it truncates from the end
-                                Assertions.checkEquals(existingRef, ref,
-                                        "[" + actualReferenceFile + "] now holds the side that differed from ["
-                                                + indexedReferenceFile + "]");
-                            } else {
-                                //deleted here rather than after the loop: a later chunk may still fail and throw, and
-                                //then this chunk's recorded side from an earlier run would survive as if it belonged
-                                //to this comparison. What is on disk after a run is exactly the chunks that differ now.
-                                Files.deleteQuietly(getReferenceActualFile(referenceFile, i));
-                            }
-                        } catch (final IOException e) {
-                            throw new RuntimeException(e);
+            while (references.hasNext()) {
+                final String ref = references.next();
+                final File indexedReferenceFile = getReferenceChunkFile(referenceFile, i);
+                if (createReferenceFile) {
+                    Files.writeStringToFileIfDifferent(indexedReferenceFile, ref);
+                } else {
+                    try {
+                        final String existingRef = Files.readFileToString(indexedReferenceFile,
+                                Charset.defaultCharset());
+                        if (!Objects.equals(existingRef, ref)) {
+                            //recorded before the failure is raised, so that it is there to be opened from it
+                            final File actualReferenceFile = getReferenceActualFile(referenceFile, i);
+                            Files.writeStringToFileIfDifferent(actualReferenceFile, ref);
+                            //the path first: the platform truncates the message, and it truncates from the end
+                            Assertions.checkEquals(existingRef, ref,
+                                    "[" + actualReferenceFile + "] now holds the side that differed from ["
+                                            + indexedReferenceFile + "]");
+                        } else {
+                            //deleted here rather than after the loop: a later chunk may still fail and throw, and
+                            //then this chunk's recorded side from an earlier run would survive as if it belonged
+                            //to this comparison. What is on disk after a run is exactly the chunks that differ now.
+                            Files.deleteQuietly(getReferenceActualFile(referenceFile, i));
                         }
+                    } catch (final IOException e) {
+                        throw new RuntimeException(e);
                     }
-                    i++;
                 }
-            } catch (final NoSuchElementException e) {
-                //end reached
+                i++;
             }
             //Also swept here, not only per chunk: in create mode the whole set is rewritten, and a reference that now
             //has fewer chunks than an earlier failing run recorded must not keep those extras either.
@@ -680,15 +675,11 @@ public final class Files extends AFilesStaticFacade {
             final int maxReferenceLength) {
         try (ICloseableIterator<String> references = Strings.splitByMaxLength(newReference, maxReferenceLength)) {
             int i = 0;
-            try {
-                while (true) {
-                    final String ref = references.next();
-                    final File indexedReferenceFile = getReferenceChunkFile(referenceFile, i);
-                    Files.writeStringToFileIfDifferent(indexedReferenceFile, ref);
-                    i++;
-                }
-            } catch (final NoSuchElementException e) {
-                //end reached
+            while (references.hasNext()) {
+                final String ref = references.next();
+                final File indexedReferenceFile = getReferenceChunkFile(referenceFile, i);
+                Files.writeStringToFileIfDifferent(indexedReferenceFile, ref);
+                i++;
             }
             //first: the recorded differences are sparse, so they are bounded by the chunk set below
             deleteReferenceActualFiles(referenceFile);

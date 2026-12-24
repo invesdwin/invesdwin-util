@@ -2,8 +2,6 @@ package de.invesdwin.util.error;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import org.agrona.DirectBuffer;
-
 import de.invesdwin.util.lang.string.description.TextDescription;
 
 /**
@@ -16,7 +14,7 @@ import de.invesdwin.util.lang.string.description.TextDescription;
  * 
  */
 @NotThreadSafe
-public final class FastIndexOutOfBoundsException extends IndexOutOfBoundsException {
+public final class FastIndexOutOfBoundsException extends ArrayIndexOutOfBoundsException {
 
     private static final FastIndexOutOfBoundsException INSTANCE = new FastIndexOutOfBoundsException(
             "Index out of bounds (Throwables.setDebugStackTraceEnabled(true) for more details)");
@@ -156,7 +154,7 @@ public final class FastIndexOutOfBoundsException extends IndexOutOfBoundsExcepti
     }
 
     private static boolean isDebugStackTraceEnabled() {
-        return DirectBuffer.SHOULD_BOUNDS_CHECK || Throwables.isDebugStackTraceEnabled();
+        return Throwables.isDebugStackTraceEnabled();
     }
 
 }

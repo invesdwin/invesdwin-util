@@ -40,16 +40,12 @@ public class ArrayCloseableIterator<E> implements ICloseableIterator<E>, IFastTo
 
     @Override
     public E next() {
-        if (!hasNext()) {
-            throw FastNoSuchElementException.getInstance("ArrayCloseableIterator: hasNext returned false");
+        if (offset >= size) {
+            throw FastNoSuchElementException.getInstance("ArrayCloseableIterator: offset reached size");
         }
-        try {
-            final E value = array[offset++];
-            return value;
-        } catch (final IndexOutOfBoundsException e) {
-            throw FastNoSuchElementException
-                    .getInstance("ArrayCloseableIterator: next threw IndexOutOfBoundsException");
-        }
+        final E value = array[offset];
+        offset++;
+        return value;
     }
 
     @Override

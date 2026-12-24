@@ -1,7 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical;
 
-import java.util.NoSuchElementException;
-
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
@@ -41,7 +39,7 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
     protected V readLatestValueFor(final FDate key) {
         V previousE = null;
         try (ICloseableIterator<V> delegate = getDelegate().iterator()) {
-            while (true) {
+            while (delegate.hasNext()) {
                 final V e = delegate.next();
                 if (previousE == null) {
                     previousE = e;
@@ -55,15 +53,13 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
                 }
             }
             return previousE;
-        } catch (final NoSuchElementException e) {
-            return previousE;
         }
     }
 
     @Override
     protected FDate innerCalculateNextKey(final FDate key) {
         try (ICloseableIterator<V> delegate = getDelegate().iterator()) {
-            while (true) {
+            while (delegate.hasNext()) {
                 final V value = delegate.next();
                 final FDate valueKey = extractKey(null, value);
 
@@ -71,9 +67,8 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
                     return valueKey;
                 }
             }
-        } catch (final NoSuchElementException e) {
-            return key;
         }
+        return key;
     }
 
     @Override

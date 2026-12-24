@@ -2,7 +2,6 @@ package de.invesdwin.util.collections.iterable.sort;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -49,19 +48,19 @@ public class SortedFeedsIterator<E> implements ICloseableIterator<E> {
         int maxFeedIndex = -1;
         for (int i = 0; i < peekingFeeds.size(); i++) {
             final PeekingCloseableIterator<? extends E> peekingFeed = peekingFeeds.get(i);
-            try {
-                final E peek = peekingFeed.peek();
-                if (peek == null) {
-                    throw new NullPointerException("ASortedFeedsIterator: next() peekingFeed.peek() returned null");
-                }
-                if (max == null || comparator.compareTyped(max, peek) > 0) {
-                    max = peek;
-                    maxFeed = peekingFeed;
-                    maxFeedIndex = i;
-                }
-            } catch (final NoSuchElementException e) {
+            if (!peekingFeed.hasNext()) {
                 peekingFeeds.remove(i);
                 i--;
+                continue;
+            }
+            final E peek = peekingFeed.peek();
+            if (peek == null) {
+                throw new NullPointerException("ASortedFeedsIterator: next() peekingFeed.peek() returned null");
+            }
+            if (max == null || comparator.compareTyped(max, peek) > 0) {
+                max = peek;
+                maxFeed = peekingFeed;
+                maxFeedIndex = i;
             }
         }
         if (max == null) {

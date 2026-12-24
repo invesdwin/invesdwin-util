@@ -5,7 +5,6 @@ import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.function.IntToDoubleFunction;
 
@@ -700,13 +699,9 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
                     try (ICloseableLock lock = readAt(bucket)) {
                         final NodeBufferingIterator<NodeImmutableInt2FloatEntry> buffer = new NodeBufferingIterator<NodeImmutableInt2FloatEntry>();
                         final ObjectIterator<Int2FloatMap.Entry> it = delegates[bucket].iterator();
-                        try {
-                            while (true) {
-                                final Int2FloatMap.Entry next = it.next();
-                                buffer.add(NodeImmutableInt2FloatEntry.of(next.getIntKey(), next.getFloatValue()));
-                            }
-                        } catch (final NoSuchElementException e) {
-                            //end reached
+                        while (it.hasNext()) {
+                            final Int2FloatMap.Entry next = it.next();
+                            buffer.add(NodeImmutableInt2FloatEntry.of(next.getIntKey(), next.getFloatValue()));
                         }
                         return buffer;
                     }
