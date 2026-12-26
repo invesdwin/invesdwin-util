@@ -37,7 +37,6 @@ import io.netty.util.concurrent.FastThreadLocal;
 @ThreadSafe
 public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRecursiveHistoricalCacheQuery<V> {
 
-    public static final int COUNT_RESETS_BEFORE_WARNING = 100;
     public static final Duration RETRY_SLEEP = Duration.ONE_SECOND;
     public static final int MAX_TRIES = 10;
     /**
@@ -175,7 +174,7 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         }
     }
 
-    private void resetForRetry() {
+    protected void resetForRetry() {
         cachedRecursionResults.clear();
         highestRecursionResultsAsc.clear();
         firstAvailableKey = null;
@@ -226,6 +225,10 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
     }
 
     private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
+        if (key != null && previousKey != null && previousKey.isAfterNotNullSafe(key)) {
+            throw new IllegalArgumentException(
+                    parent + ": previousKey [" + previousKey + "] cannot be after key [" + key + "]");
+        }
         try {
             synchronized (parent) {
                 final FDate firstAvailableKey = getFirstAvailableKey();
@@ -266,9 +269,8 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         } catch (final ResetCacheException e) {
             final int newTries = tries + 1;
             if (newTries <= MAX_TRIES) {
-                incrementResets(e);
                 //CHECKSTYLE:OFF
-                LOG.warn("{}: Trying " + newTries + ". recovery from: {}", parent.toString(), e.toString());
+                LOG.warn("{}: Trying {}. recovery from: {}", parent.toString(), newTries, e.toString());
                 //CHECKSTYLE:ON
                 try {
                     //give it some time, might be initializing
@@ -286,15 +288,11 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
 
     private void incrementResets(final Throwable e) {
         countResets++;
-        if (countResets % COUNT_RESETS_BEFORE_WARNING == 0 || AHistoricalCache.isDebugAutomaticReoptimization()) {
-            if (LOG.isWarnEnabled()) {
-                //CHECKSTYLE:OFF
-                LOG.warn(
-                        "{}: resetting {} for the {}. time now and retrying after exception [{}: {}], if this happens too often we might encounter bad performance due to inefficient caching",
-                        parent, getClass().getSimpleName(), countResets, e.getClass().getSimpleName(), e.getMessage());
-                //CHECKSTYLE:ON
-            }
-        }
+        //CHECKSTYLE:OFF
+        LOG.warn(
+                "{}: resetting {} for the {}. time now and retrying after exception [{}: {}], if this happens too often we might encounter bad performance due to inefficient caching",
+                parent, getClass().getSimpleName(), countResets, e.getClass().getSimpleName(), e.getMessage());
+        //CHECKSTYLE:ON
     }
 
     private V retryGetPreviousValueByRecursion(final FDate previousKey) throws ResetCacheException {

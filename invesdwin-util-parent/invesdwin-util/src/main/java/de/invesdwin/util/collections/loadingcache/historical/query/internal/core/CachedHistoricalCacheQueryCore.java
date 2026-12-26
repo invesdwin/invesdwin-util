@@ -16,7 +16,6 @@ import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.SingleValueIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.list.Lists;
-import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheException;
@@ -40,7 +39,6 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager
             .getLogger(CachedHistoricalCacheQueryCore.class);
     private static final int REQUIRED_SIZE_MULTIPLICATOR = 2;
-    private static final int COUNT_RESETS_BEFORE_WARNING = 100;
 
     private final DefaultHistoricalCacheQueryCore<V> delegate;
     @GuardedBy("cachedQueryActiveLock")
@@ -143,22 +141,24 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             return result;
         } catch (final ResetCacheException e) {
             countResets++;
-            if (countResets % COUNT_RESETS_BEFORE_WARNING == 0 || AHistoricalCache.isDebugAutomaticReoptimization()) {
-                if (LOG.isWarnEnabled()) {
-                    //CHECKSTYLE:OFF
-                    LOG.warn(
-                            "{}: resetting {} for the {}. time now and retrying after exception [{}: {}], if this happens too often we might encounter bad performance due to inefficient caching",
-                            delegate.getParent(), getClass().getSimpleName(), countResets, e.getClass().getSimpleName(),
-                            e.getMessage());
-                    //CHECKSTYLE:ON
-                }
-            }
+            //CHECKSTYLE:OFF
+            LOG.warn(
+                    "{}: resetting {} for the {}. time now and retrying after exception [{}: {}], if this happens too often we might encounter bad performance due to inefficient caching",
+                    delegate.getParent(), getClass().getSimpleName(), countResets, e.getClass().getSimpleName(),
+                    e.getMessage());
+            //CHECKSTYLE:ON
             resetForRetry();
             try {
                 final List<IHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query, key,
                         shiftBackUnits);
                 return result;
             } catch (final ResetCacheException e1) {
+                //CHECKSTYLE:OFF
+                LOG.warn(
+                        "{}: retry after {} failed with a follow-up [{}: {}] after the first [{}: {}], giving up",
+                        delegate.getParent(), ResetCacheException.class.getSimpleName(), e1.getClass().getSimpleName(),
+                        e1.getMessage(), e.getClass().getSimpleName(), e.getMessage());
+                //CHECKSTYLE:ON
                 throw new RuntimeException(
                         "Follow up " + ResetCacheException.class.getSimpleName() + " on retry after:" + e.toString(),
                         e1);
@@ -169,6 +169,10 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
     private List<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits)
             throws ResetCacheException {
+        if (!isQueryCacheCompatible(query)) {
+            final List<IHistoricalEntry<V>> trailing = newEntriesList(shiftBackUnits);
+            return queryPreviousEntries(query, key, shiftBackUnits, trailing);
+        }
         final List<IHistoricalEntry<V>> result;
         if (!cachedPreviousEntries.isEmpty()) {
             result = cachedGetPreviousEntries(query, key, shiftBackUnits);
