@@ -115,6 +115,11 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private ICloseableIterable<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
+        if (!isQueryCacheCompatible(query)) {
+            final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key,
+                    shiftBackUnits);
+            return WrapperCloseableIterable.maybeWrap(result);
+        }
         final ICloseableIterable<IHistoricalEntry<V>> result;
         if (!cachedPreviousEntries.isEmpty()) {
             result = cachedGetPreviousEntries(query, key, shiftBackUnits);
