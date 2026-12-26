@@ -3,6 +3,7 @@ package de.invesdwin.util.collections.loadingcache.historical.query.internal.cor
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.IndexedHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheAssertValue;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryInternalMethods;
@@ -14,7 +15,7 @@ public class GetNextEntryQueryLoop<V> {
 
     private final IHistoricalCacheQueryCore<V> core;
     private final FDate key;
-    private final FDate to;
+    private FDate to;
     private FDate nextKey = null;
     private IHistoricalEntry<V> nextEntry = null;
     private int iterations = 0;
@@ -29,7 +30,20 @@ public class GetNextEntryQueryLoop<V> {
         this.key = key;
         this.nextKey = key;
         this.shiftForwardUnits = shiftForwardUnits;
-        this.to = FDates.min(FDates.MAX_DATE, core.getParent().getHighestAllowedKey(true));
+        this.iterations = query.getNextEntryInitialIterations();
+        this.nextEntry = query.getNextEntryInitialEntry();
+    }
+
+    private FDate getTo() {
+        if (to == null) {
+            final FDate snapshot = query.getNextEntryHighestAllowedKeySnapshot();
+            if (snapshot != null) {
+                to = snapshot;
+            } else {
+                to = FDates.min(FDates.MAX_DATE, core.getParent().getHighestAllowedKey(true));
+            }
+        }
+        return to;
     }
 
     public boolean iterationFinished() {
@@ -43,14 +57,22 @@ public class GetNextEntryQueryLoop<V> {
                 final FDate nextNextKey;
                 if (iterations == 0) {
                     nextNextKey = nextKey;
-                } else if (nextKey.isAfterOrEqualToNotNullSafe(to)) {
+                } else if (nextKey.isAfterOrEqualToNotNullSafe(getTo())) {
                     /*
                      * limit reached, though this will produce wrong results when duplicate keys are available which
                      * should be prevented in the data provider by adjusting keys by the lowest increment (1 ms)
                      */
                     return true;
                 } else {
-                    nextNextKey = core.getParent().calculateNextKey(nextKey);
+                    final FDate memoizedNextKey = nextEntry instanceof IndexedHistoricalEntry
+                            && nextKey.equalsNotNullSafe(nextEntry.getKey())
+                                    ? ((IndexedHistoricalEntry<V>) nextEntry).getMemoizedNextKey()
+                                    : null;
+                    if (memoizedNextKey != null) {
+                        nextNextKey = memoizedNextKey;
+                    } else {
+                        nextNextKey = core.getParent().calculateNextKey(nextKey);
+                    }
                 }
                 if (nextNextKey == null) {
                     return true;

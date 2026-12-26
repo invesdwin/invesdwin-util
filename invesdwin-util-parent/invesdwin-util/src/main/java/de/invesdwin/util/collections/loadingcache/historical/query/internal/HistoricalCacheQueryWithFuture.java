@@ -276,4 +276,13 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
         return this;
     }
 
+    @Override
+    protected HistoricalCacheQueryWithFuture<V> newFutureEnabledQuery(final FDate highestAllowedKeySnapshot) {
+        //the range iterator carries its own snapshot state so a caller-owned future query is never mutated
+        final HistoricalCacheQueryWithFuture<V> query = new HistoricalCacheQueryWithFuture<V>(internalMethods);
+        query.copyQuerySettings(this);
+        query.setNextEntryWalkState(highestAllowedKeySnapshot, 0, null);
+        return query;
+    }
+
 }

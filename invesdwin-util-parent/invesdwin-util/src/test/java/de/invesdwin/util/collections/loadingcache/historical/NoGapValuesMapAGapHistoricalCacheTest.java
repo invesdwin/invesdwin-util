@@ -1014,6 +1014,18 @@ public class NoGapValuesMapAGapHistoricalCacheTest extends ABaseHistoricalCacheT
         Assertions.assertThat(countAdjustKey).isEqualTo(0);
     }
 
+    @Test
+    public void testLoadedFurtherValuesExtendMaxKeyInDB() {
+        Assertions.assertThat(cache.query().getValue(entities.get(entities.size() - 1)))
+                .isEqualTo(entities.get(entities.size() - 1));
+        final FDate newerEntity = FDateBuilder.newDate(1996, 1, 1);
+        entities.add(newerEntity);
+        //drain furtherValues and reload from before the cached max so the new tail lands in furtherValues
+        Assertions.assertThat(cache.query().getValue(entities.get(4))).isEqualTo(entities.get(4));
+        //the cached old max must not shadow the newly loaded tail
+        Assertions.assertThat(cache.query().getValue(newerEntity)).isEqualTo(newerEntity);
+    }
+
     private final class TestGapHistoricalCacheNoGapDefault extends ATestGapHistoricalCache {
 
         {

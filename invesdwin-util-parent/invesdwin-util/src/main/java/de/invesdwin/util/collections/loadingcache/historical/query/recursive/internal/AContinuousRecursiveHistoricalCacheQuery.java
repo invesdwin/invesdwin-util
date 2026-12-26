@@ -194,8 +194,9 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
 
     @Override
     public V getPreviousValue(final FDate key, final FDate previousKey) {
-        if (parent.containsKey(previousKey)) {
-            final IHistoricalEntry<V> entry = parentQuery.getEntry(previousKey);
+        validatePreviousKey(key, previousKey);
+        if (previousKey != null) {
+            final IHistoricalEntry<V> entry = parentQuery.getEntryIfPresent(previousKey);
             if (entry != null) {
                 final V value = entry.getValueIfPresent();
                 if (value != null) {
@@ -208,8 +209,9 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
 
     @Override
     public V getPreviousValueIfPresent(final FDate key, final FDate previousKey) {
-        if (parent.containsKey(previousKey)) {
-            final IHistoricalEntry<V> entry = parentQuery.getEntry(previousKey);
+        validatePreviousKey(key, previousKey);
+        if (previousKey != null) {
+            final IHistoricalEntry<V> entry = parentQuery.getEntryIfPresent(previousKey);
             if (entry != null) {
                 final V value = entry.getValueIfPresent();
                 if (value != null) {
@@ -224,11 +226,14 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         return getPreviousValueByRecusionTry(key, previousKey, 0);
     }
 
-    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
+    private void validatePreviousKey(final FDate key, final FDate previousKey) {
         if (key != null && previousKey != null && previousKey.isAfterNotNullSafe(key)) {
             throw new IllegalArgumentException(
                     parent + ": previousKey [" + previousKey + "] cannot be after key [" + key + "]");
         }
+    }
+
+    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
         try {
             synchronized (parent) {
                 final FDate firstAvailableKey = getFirstAvailableKey();

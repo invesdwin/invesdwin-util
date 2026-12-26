@@ -1,0 +1,198 @@
+package de.invesdwin.util.collections.loadingcache.historical;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import javax.annotation.concurrent.NotThreadSafe;
+
+import org.junit.jupiter.api.Test;
+
+import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.Arrays;
+import de.invesdwin.util.collections.list.Lists;
+import de.invesdwin.util.collections.loadingcache.historical.query.internal.FilterDuplicateKeysList;
+import de.invesdwin.util.collections.loadingcache.historical.interceptor.AHistoricalCachePreviousKeysQueryInterceptor;
+import de.invesdwin.util.collections.loadingcache.historical.interceptor.IHistoricalCachePreviousKeysQueryInterceptor;
+import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheIncreaseMaximumSizeListener;
+import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
+import de.invesdwin.util.time.date.FDate;
+import de.invesdwin.util.time.date.FDateBuilder;
+
+//CHECKSTYLE:OFF
+@NotThreadSafe
+public class HistoricalCacheLookupOptimizationTest {
+    //CHECKSTYLE:ON
+
+    @Test
+    public void previousKeysInterceptorEmptyOptionalFallsBackToGenericQuery() {
+        final List<FDate> timeline = timeline();
+        final EmptyOptionalInterceptorCache cache = new EmptyOptionalInterceptorCache(timeline);
+        final List<FDate> actual = Lists.toListWithoutHasNext(cache.query().getPreviousKeys(timeline.get(2), 2));
+        Assertions.assertThat(actual).isEqualTo(timeline.subList(1, 3));
+    }
+
+    @Test
+    public void registeringNullMaxListenerOnUnlimitedCacheDoesNotThrow() {
+        final UnlimitedCache cache = new UnlimitedCache(timeline());
+        final IHistoricalCacheIncreaseMaximumSizeListener listener = new IHistoricalCacheIncreaseMaximumSizeListener() {
+            @Override
+            public void increaseMaximumSize(final int maximumSize, final String reason) {}
+
+            @Override
+            public Integer getMaximumSize() {
+                return null;
+            }
+
+            @Override
+            public int getMaximumSizeLimit() {
+                return AHistoricalCache.DEFAULT_MAXIMUM_SIZE_LIMIT;
+            }
+
+            @Override
+            public boolean isCachingEnabled() {
+                return true;
+            }
+        };
+        Assertions.assertThat(cache.registerIncreaseMaximumSizeListener(listener)).isTrue();
+    }
+
+    @Test
+    public void removeRangeRemovesFromDetachedRootListOfDelegateList() {
+        final List<FDate> dates = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            dates.add(FDateBuilder.newDate(2000, 1, 1).addDays(i));
+        }
+        final FilterDuplicateKeysList<FDate> delegateList = new FilterDuplicateKeysList<>(10);
+        for (final FDate date : dates) {
+            delegateList.add(ImmutableHistoricalEntry.of(date, date));
+        }
+        Assertions.checkEquals(4, Lists.removeRange(delegateList, 2, 6));
+        Assertions.assertThat(delegateList).hasSize(6);
+        Assertions.assertThat(delegateList.get(2).getKey()).isEqualTo(dates.get(6));
+        Assertions.assertThat(delegateList.get(5).getKey()).isEqualTo(dates.get(9));
+    }
+
+    @Test
+    public void iterableKeyQueriesSkipNullEntriesAndValues() {
+        final EmptyValueCache cache = new EmptyValueCache();
+        final Iterable<FDate> keys = Arrays.asList(FDateBuilder.newDate(2000, 1, 1),
+                FDateBuilder.newDate(2000, 1, 2), FDateBuilder.newDate(2000, 1, 3));
+        final List<IHistoricalEntry<FDate>> entries = Lists
+                .toListWithoutHasNext(cache.query().setFutureNullEnabled().getEntries(keys));
+        Assertions.assertThat(entries).isEmpty();
+        final List<FDate> values = Lists.toListWithoutHasNext(cache.query().setFutureNullEnabled().getValues(keys));
+        Assertions.assertThat(values).isEmpty();
+    }
+
+    private static List<FDate> timeline() {
+        final List<FDate> timeline = new ArrayList<>();
+        timeline.add(FDateBuilder.newDate(2000, 1, 1));
+        timeline.add(FDateBuilder.newDate(2000, 1, 2));
+        timeline.add(FDateBuilder.newDate(2000, 1, 3));
+        timeline.add(FDateBuilder.newDate(2000, 1, 4));
+        return timeline;
+    }
+
+    private static class TimelineCache extends AGapHistoricalCache<FDate> {
+        private final List<FDate> timeline;
+
+        TimelineCache(final List<FDate> timeline) {
+            this.timeline = timeline;
+        }
+
+        @Override
+        protected Iterable<FDate> readAllValuesAscendingFrom(final FDate key) {
+            final List<FDate> result = new ArrayList<>();
+            for (final FDate date : timeline) {
+                if (!date.isBeforeNotNullSafe(key)) {
+                    result.add(date);
+                }
+            }
+            return result;
+        }
+
+        @Override
+        protected FDate readLatestValueFor(final FDate key) {
+            FDate previous = null;
+            for (final FDate date : timeline) {
+                if (previous == null) {
+                    previous = date;
+                } else if (key.isAfterNotNullSafe(date)) {
+                    previous = date;
+                } else {
+                    break;
+                }
+            }
+            return previous;
+        }
+
+        @Override
+        protected FDate innerExtractKey(final FDate value) {
+            return value;
+        }
+
+        @Override
+        protected FDate innerCalculatePreviousKey(final FDate key) {
+            return key.addDays(-1);
+        }
+
+        @Override
+        protected FDate innerCalculateNextKey(final FDate key) {
+            return key.addDays(1);
+        }
+    }
+
+    private static class EmptyOptionalInterceptorCache extends TimelineCache {
+        EmptyOptionalInterceptorCache(final List<FDate> timeline) {
+            super(timeline);
+        }
+
+        @Override
+        protected IHistoricalCachePreviousKeysQueryInterceptor newPreviousKeysQueryInterceptor() {
+            return new AHistoricalCachePreviousKeysQueryInterceptor(query()) {
+                @Override
+                public Optional<FDate> getPreviousKey(final FDate key, final int shiftBackUnits) {
+                    return Optional.empty();
+                }
+            };
+        }
+    }
+
+    private static class UnlimitedCache extends TimelineCache {
+        UnlimitedCache(final List<FDate> timeline) {
+            super(timeline);
+        }
+
+        @Override
+        protected Integer getInitialMaximumSize() {
+            return null;
+        }
+    }
+
+    private static class EmptyValueCache extends AHistoricalCache<FDate> {
+        EmptyValueCache() {
+            super();
+        }
+
+        @Override
+        protected Integer getInitialMaximumSize() {
+            return 0;
+        }
+
+        @Override
+        protected IEvaluateGenericFDate<FDate> newLoadValue() {
+            return pKey -> null;
+        }
+
+        @Override
+        protected FDate innerCalculatePreviousKey(final FDate key) {
+            return key.addDays(-1);
+        }
+
+        @Override
+        protected FDate innerCalculateNextKey(final FDate key) {
+            return key.addDays(1);
+        }
+    }
+}

@@ -15,6 +15,7 @@ import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCa
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.error.FastNoSuchElementException;
+import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.lang.string.description.TextDescription;
 import de.invesdwin.util.log.ILog;
 import de.invesdwin.util.log.adaptor.Log4j2DelegateLog;
@@ -34,6 +35,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     private IHistoricalCacheQueryElementFilter<V> elementFilter = DisabledHistoricalCacheQueryElementFilter
             .getInstance();
     private Optional<IHistoricalCacheQuery<?>> keysQueryInterceptor;
+    private FDate nextEntryHighestAllowedKeySnapshot;
+    private IHistoricalEntry<V> nextEntryInitialEntry;
+    private int nextEntryInitialIterations;
 
     public HistoricalCacheQuery(final IHistoricalCacheInternalMethods<V> internalMethods) {
         this.internalMethods = internalMethods;
@@ -54,6 +58,28 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     @Override
     public IHistoricalCacheQueryElementFilter<V> getElementFilter() {
         return elementFilter;
+    }
+
+    @Override
+    public FDate getNextEntryHighestAllowedKeySnapshot() {
+        return nextEntryHighestAllowedKeySnapshot;
+    }
+
+    @Override
+    public IHistoricalEntry<V> getNextEntryInitialEntry() {
+        return nextEntryInitialEntry;
+    }
+
+    @Override
+    public int getNextEntryInitialIterations() {
+        return nextEntryInitialIterations;
+    }
+
+    protected void setNextEntryWalkState(final FDate highestAllowedKeySnapshot, final int initialIterations,
+            final IHistoricalEntry<V> initialEntry) {
+        this.nextEntryHighestAllowedKeySnapshot = highestAllowedKeySnapshot;
+        this.nextEntryInitialIterations = initialIterations;
+        this.nextEntryInitialEntry = initialEntry;
     }
 
     @Override
@@ -136,20 +162,39 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                 return new ICloseableIterator<IHistoricalEntry<V>>() {
                     private final ICloseableIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
                             .iterator();
+                    private IHistoricalEntry<V> pendingEntry;
 
                     @Override
                     public boolean hasNext() {
-                        return keysIterator.hasNext();
+                        if (pendingEntry != null) {
+                            return true;
+                        }
+                        while (keysIterator.hasNext()) {
+                            final FDate key = keysIterator.next();
+                            final IHistoricalEntry<V> entry = internalMethods.getQueryCore()
+                                    .getEntry(HistoricalCacheQuery.this, key, assertValue);
+                            if (entry != null) {
+                                pendingEntry = entry;
+                                return true;
+                            }
+                        }
+                        return false;
                     }
 
                     @Override
                     public IHistoricalEntry<V> next() {
-                        return internalMethods.getQueryCore()
-                                .getEntry(HistoricalCacheQuery.this, keysIterator.next(), assertValue);
+                        if (!hasNext()) {
+                            throw FastNoSuchElementException
+                                    .getInstance("HistoricalCacheQuery.getEntries iterator end reached");
+                        }
+                        final IHistoricalEntry<V> result = pendingEntry;
+                        pendingEntry = null;
+                        return result;
                     }
 
                     @Override
                     public void close() {
+                        pendingEntry = null;
                         keysIterator.close();
                     }
                 };
@@ -391,12 +436,15 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     @Override
     public ICloseableIterable<IHistoricalEntry<V>> getEntriesCached(final FDate from, final FDate to) {
         final FDate adjFrom = FDates.max(FDates.MIN_DATE, from);
-        final FDate adjTo = FDates.min(FDates.MAX_DATE, to, internalMethods.getHighestAllowedKey(true));
+        final FDate highestAllowedKey = internalMethods.getHighestAllowedKey(true);
+        final FDate adjTo = FDates.min(FDates.MAX_DATE, to, highestAllowedKey);
+        final FDate nextEntryHighestAllowedKeySnapshot = FDates.min(FDates.MAX_DATE, highestAllowedKey);
         return new ICloseableIterable<IHistoricalEntry<V>>() {
             @Override
             public ICloseableIterator<IHistoricalEntry<V>> iterator() {
                 return new ICloseableIterator<IHistoricalEntry<V>>() {
-                    private final IHistoricalCacheQueryWithFuture<V> future = newFutureEnabledQuery();
+                    private final HistoricalCacheQueryWithFuture<V> future = newFutureEnabledQuery(
+                            nextEntryHighestAllowedKeySnapshot);
                     private IHistoricalEntry<V> nextEntry;
                     private FDate nextEntryKey;
 
@@ -406,6 +454,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                             nextEntryKey = extractKey(nextEntry);
                             if (nextEntryKey.isBeforeNotNullSafe(adjFrom)) {
                                 //skip initial value if it is not inside requested range
+                                future.setNextEntryWalkState(nextEntryHighestAllowedKeySnapshot, 1, nextEntry);
                                 nextEntry = future.getNextEntryCached(nextEntryKey, 1);
                                 nextEntryKey = extractKey(nextEntry);
                             }
@@ -436,6 +485,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                                 nextEntry = null;
                                 nextEntryKey = null;
                             } else {
+                                future.setNextEntryWalkState(nextEntryHighestAllowedKeySnapshot, 1, currentEntry);
                                 nextEntry = future.getNextEntryCached(currentEntryKey, 1);
                                 nextEntryKey = extractKey(nextEntry);
                                 if (nextEntry != null && !nextEntryKey.isAfterNotNullSafe(currentEntryKey)) {
@@ -566,7 +616,6 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     @Override
     public IHistoricalEntry<V> getPreviousEntryWithSameValueBetween(final FDate from, final FDate to, final V value) {
         FDate curKey = to;
-        final Optional<V> optionalValue = Optional.ofNullable(value);
         boolean firstTry = true;
         while (true) {
             final int shiftBackUnits;
@@ -587,8 +636,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             if (curKey.isBeforeNotNullSafe(from)) {
                 return null;
             }
-            final Optional<V> optionalCurValue = Optional.ofNullable(previousEntry.getValue());
-            if (optionalValue.equals(optionalCurValue)) {
+            if (Objects.equals(value, previousEntry.getValue())) {
                 return previousEntry;
             }
             firstTry = false;
@@ -611,7 +659,6 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     public IHistoricalEntry<V> getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
             final V value) {
         FDate curKey = to;
-        final Optional<V> optionalValue = Optional.ofNullable(value);
         boolean firstTry = true;
         while (true) {
             final int shiftBackUnits;
@@ -632,8 +679,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             if (curKey.isBeforeNotNullSafe(from)) {
                 return null;
             }
-            final Optional<V> optionalCurValue = Optional.ofNullable(previousEntry.getValue());
-            if (!optionalValue.equals(optionalCurValue)) {
+            if (!Objects.equals(value, previousEntry.getValue())) {
                 return previousEntry;
             }
             firstTry = false;
@@ -656,7 +702,6 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     public IHistoricalEntry<V> getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
             final V value) {
         FDate curKey = key;
-        final Optional<V> optionalValue = Optional.ofNullable(value);
         int curTry = 0;
         while (true) {
             final int curShiftBackUnits;
@@ -674,8 +719,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                 return null;
             }
             curKey = previousKey;
-            final Optional<V> optionalCurValue = Optional.ofNullable(previousEntry.getValue());
-            if (optionalValue.equals(optionalCurValue)) {
+            if (Objects.equals(value, previousEntry.getValue())) {
                 return previousEntry;
             }
             curTry++;
@@ -701,7 +745,6 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     public IHistoricalEntry<V> getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
             final V value) {
         FDate curKey = key;
-        final Optional<V> optionalValue = Optional.ofNullable(value);
         int curTry = 0;
         while (true) {
             final int curShiftBackUnits;
@@ -719,8 +762,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                 return null;
             }
             curKey = previousKey;
-            final Optional<V> optionalCurValue = Optional.ofNullable(previousEntry.getValue());
-            if (!optionalValue.equals(optionalCurValue)) {
+            if (!Objects.equals(value, previousEntry.getValue())) {
                 return previousEntry;
             }
             curTry++;
@@ -749,6 +791,12 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     protected HistoricalCacheQueryWithFuture<V> newFutureEnabledQuery() {
         final HistoricalCacheQueryWithFuture<V> query = newFutureQuery();
         query.maybeArmFutureMode();
+        return query;
+    }
+
+    protected HistoricalCacheQueryWithFuture<V> newFutureEnabledQuery(final FDate highestAllowedKeySnapshot) {
+        final HistoricalCacheQueryWithFuture<V> query = newFutureEnabledQuery();
+        query.setNextEntryWalkState(highestAllowedKeySnapshot, 0, null);
         return query;
     }
 

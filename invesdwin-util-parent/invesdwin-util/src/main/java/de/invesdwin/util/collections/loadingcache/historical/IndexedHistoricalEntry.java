@@ -81,6 +81,8 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
         if (v instanceof IHistoricalEntry) {
             final IHistoricalEntry<V> cValue = (IHistoricalEntry<V>) v;
             unadj = cValue.getKey();
+        } else if (v instanceof FDate) {
+            unadj = (FDate) v;
         } else if (v instanceof IHistoricalValue) {
             final IHistoricalValue<V> cValue = (IHistoricalValue<V>) v;
             final IHistoricalEntry<V> ccValue = (IHistoricalEntry<V>) cValue.asHistoricalEntry();
@@ -89,6 +91,14 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
             unadj = internalMethods.extractKey(key, v);
         }
         key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
+    }
+
+    public FDate getMemoizedPrevKey() {
+        return prevKey;
+    }
+
+    public FDate getMemoizedNextKey() {
+        return nextKey;
     }
 
     public FDate getPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods) {
@@ -200,6 +210,8 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
         if (value instanceof IHistoricalEntry) {
             final IHistoricalEntry<T> cValue = (IHistoricalEntry<T>) value;
             return new IndexedHistoricalEntry<T>(internalMethods, cValue.getKey(), cValue.getValue());
+        } else if (value instanceof FDate) {
+            return new IndexedHistoricalEntry<T>(internalMethods, (FDate) value, value);
         } else if (value instanceof IHistoricalValue) {
             final IHistoricalValue<T> cValue = (IHistoricalValue<T>) value;
             final IHistoricalEntry<T> ccValue = (IHistoricalEntry<T>) cValue.asHistoricalEntry();

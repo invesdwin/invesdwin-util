@@ -71,7 +71,7 @@ public abstract class ARecursivePullingHistoricalCacheAdjustKeyProvider implemen
                 }
             } finally {
                 GLOBAL_ALREADY_ADJUSTING_KEY.set(prevGlobalAlreadyAdjustingKey);
-                alreadyAdjustingKey.remove();
+                alreadyAdjustingKey.set(false);
             }
         } else {
             rememberKeyToRemove(key);
@@ -115,7 +115,7 @@ public abstract class ARecursivePullingHistoricalCacheAdjustKeyProvider implemen
                     getHighestAllowedKeyUpdateCached();
                 } finally {
                     GLOBAL_ALREADY_ADJUSTING_KEY.set(prevGlobalAlreadyAdjustingKey);
-                    alreadyAdjustingKey.remove();
+                    alreadyAdjustingKey.set(false);
                 }
             }
         }

@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.internal.core;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.concurrent.GuardedBy;
@@ -246,21 +247,32 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private void prependCachedEntries(final FDate key, final List<IHistoricalEntry<V>> trailing,
             final int trailingCountFoundInCache) {
-        for (int i = trailing.size() - trailingCountFoundInCache - 1; i >= 0; i--) {
-            final IHistoricalEntry<V> prependEntry = trailing.get(i);
-            if (!cachedPreviousEntries.isEmpty()) {
+        final int prependLastIndex = trailing.size() - trailingCountFoundInCache - 1;
+        final int prependCount = prependLastIndex + 1;
+        final int newIncrementIndex = cachedPreviousEntries_modIncrementIndex.intValue() + prependCount;
+        if (prependCount > 0) {
+            final List<IHistoricalEntry<V>> prepared = new ArrayList<>(prependCount);
+            for (int i = 0; i < prependCount; i++) {
+                final IHistoricalEntry<V> prependEntry = trailing.get(i);
+                if (i > 0 && !prependEntry.getKey().isAfterNotNullSafe(trailing.get(i - 1).getKey())) {
+                    throw new IllegalStateException("prependEntry [" + trailing.get(i - 1).getKey()
+                            + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
+                }
+                final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
+                indexedKey.putQueryCoreIndex(this,
+                        new QueryCoreIndex(cachedPreviousEntries_modCount, i - newIncrementIndex));
+                prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
+            }
+            if (prependLastIndex >= 0 && !cachedPreviousEntries.isEmpty()) {
                 final IHistoricalEntry<V> firstCachedEntry = getFirstCachedEntry();
-                if (!prependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
-                    throw new IllegalStateException("prependEntry [" + prependEntry.getKey()
+                final IHistoricalEntry<V> lastPrependEntry = prepared.get(prepared.size() - 1);
+                if (!lastPrependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
+                    throw new IllegalStateException("prependEntry [" + lastPrependEntry.getKey()
                             + "] should be before firstCachedEntry [" + firstCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    -1 - cachedPreviousEntries_modIncrementIndex.intValue()));
-            final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue());
-            cachedPreviousEntries.add(0, indexedEntry);
-            cachedPreviousEntries_modIncrementIndex.increment();
+            cachedPreviousEntries.addAll(0, prepared);
+            cachedPreviousEntries_modIncrementIndex.setValue(newIncrementIndex);
         }
         final Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null && cachedPreviousEntries.size() > maximumSize) {

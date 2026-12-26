@@ -49,6 +49,19 @@ public class RecursiveResetFallbackTest {
         Assertions.assertThat(parent.getResetCount()).isZero();
     }
 
+    @Test
+    public void cachedPreviousKeyAfterKeyFailsFastWithoutResetLookup() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2);
+        parent.prefillTimeline(5);
+        try {
+            parent.recursiveQuery().getPreviousValue(day(2), day(3));
+            Assertions.fail("cached previousKey after key should fail immediately");
+        } catch (final IllegalArgumentException e) {
+            Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+        }
+        Assertions.assertThat(parent.getResetCount()).isZero();
+    }
+
     private static double sumPrices(final int fromDay, final int toDay) {
         double sum = 0D;
         for (int day = fromDay; day <= toDay; day++) {

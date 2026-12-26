@@ -102,7 +102,7 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
 
     private final IHistoricalCacheQuery<V> thisQueryWithFuture = query().setFutureEnabled();
 
-    private boolean clearRequested;
+    private volatile boolean clearRequested;
     private final AtomicInteger lastResetIndex = new AtomicInteger();
 
     @Override
@@ -237,14 +237,11 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         }
         //fallback to normal procedure if curHighWaterMark is not provided by provider
         if (maxKeyInDB == null || force || alreadyAdjustingKey) {
-            final V maxValue = readNewestValueFromDB(maxKey());
-            if (maxValue != null) {
-                final IHistoricalEntry<V> maxValueEntry = ImmutableHistoricalEntry.maybeExtractKey(this, null,
-                        maxValue);
+            final IHistoricalEntry<V> maxValueEntry = readNewestEntryFromDB(maxKey());
+            if (maxValueEntry != null) {
                 final FDate maxValueKey = maxValueEntry.getKey();
                 if (maxKeyInDB == null || maxValueKey.compareTo(maxKeyInDB) >= 1) {
                     maxKeyInDB = maxValueKey;
-                    getValuesMap().put(maxValueKey, maxValueEntry);
                     return true;
                 }
             }
@@ -254,15 +251,12 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
 
     private boolean eventuallyGetMinKeyInDB(final FDate key, final boolean force) {
         if (minKeyInDB == null || force) {
-            final V minValue = readNewestValueFromDB(minKey());
-            if (minValue != null) {
-                final IHistoricalEntry<V> minValueEntry = ImmutableHistoricalEntry.maybeExtractKey(this, null,
-                        minValue);
+            final IHistoricalEntry<V> minValueEntry = readNewestEntryFromDB(minKey());
+            if (minValueEntry != null) {
                 final FDate minValueKey = minValueEntry.getKey();
                 //min key must be kept intact if all values have been loaded from a later key
                 if (minKeyInDB == null || minValueKey.compareTo(minKeyInDB) <= -1) {
                     minKeyInDB = minValueKey;
-                    getValuesMap().put(minValueKey, minValueEntry);
                     return true;
                 }
             }
@@ -295,8 +289,11 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         }
 
         //maybe use max value
-        if (maxKeyInDB != null && key.compareTo(maxKeyInDB) >= 0 && containsKey(maxKeyInDB)) {
-            return thisQueryWithFuture.getEntry(maxKeyInDB).getValueIfPresent();
+        if (maxKeyInDB != null && key.compareTo(maxKeyInDB) >= 0) {
+            final IHistoricalEntry<V> maxEntry = getEntryIfPresent(maxKeyInDB);
+            if (maxEntry != null) {
+                return maxEntry.getValueIfPresent();
+            }
         }
         return null;
     }
@@ -305,13 +302,19 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         //if key < minKey; use value for minKey
         if (minKeyInDB != null) {
             final boolean afterMinKey = !newMinKey && key.compareTo(minKey) >= 0;
-            if (afterMinKey && key.compareTo(minKeyInDB) <= 0 && containsKey(minKey)) {
-                //via readNewestValueTo
-                return thisQueryWithFuture.getEntry(minKey).getValueIfPresent();
+            if (afterMinKey && key.compareTo(minKeyInDB) <= 0) {
+                final IHistoricalEntry<V> minKeyEntry = getEntryIfPresent(minKey);
+                if (minKeyEntry != null) {
+                    //via readNewestValueTo
+                    return minKeyEntry.getValueIfPresent();
+                }
             }
-            if (key.compareTo(minKeyInDB) <= 0 && containsKey(minKeyInDB)) {
-                //via searchInFurtherValues
-                return thisQueryWithFuture.getEntry(minKeyInDB).getValueIfPresent();
+            if (key.compareTo(minKeyInDB) <= 0) {
+                final IHistoricalEntry<V> minKeyInDBEntry = getEntryIfPresent(minKeyInDB);
+                if (minKeyInDBEntry != null) {
+                    //via searchInFurtherValues
+                    return minKeyInDBEntry.getValueIfPresent();
+                }
             }
         }
         return null;
@@ -365,6 +368,10 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
             return true;
         }
         return false;
+    }
+
+    private IHistoricalEntry<V> getEntryIfPresent(final FDate key) {
+        return thisQueryWithFuture.getEntryIfPresent(key);
     }
 
     private void maybeLimitOptimalReadBackStepByLoadFurtherValuesRange(final boolean furtherValuesEmpty,
@@ -437,7 +444,7 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         }
         minKeyInDBFromLoadFurtherValues = FDates.min(minKeyInDBFromLoadFurtherValues, firstKey);
         final FDate lastKey = extractKey(null, furtherValues.getTail());
-        if (maxKeyInDB == null || lastKey.compareTo(maxKeyInDB) <= -1) {
+        if (maxKeyInDB == null || lastKey.compareTo(maxKeyInDB) >= 1) {
             maxKeyInDB = FDates.max(maxKeyInDB, lastKey);
         }
         maxKeyInDBFromLoadFurtherValues = FDates.max(maxKeyInDBFromLoadFurtherValues, lastKey);
@@ -556,16 +563,19 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         }
 
         //with maxKey
-        if (newMaxKey && previousMaxKey != null && containsKey(previousMaxKey) && key.isAfterOrEqualTo(maxKeyInDB)) {
-            //use the last maxKey
-            //because this one is behind it and not a new one
-            //thus working if the db does not have further values
-            return thisQueryWithFuture.getEntry(previousMaxKey).getValueIfPresent();
+        if (newMaxKey && previousMaxKey != null && key.isAfterOrEqualTo(maxKeyInDB)) {
+            final IHistoricalEntry<V> previousMaxEntry = getEntryIfPresent(previousMaxKey);
+            if (previousMaxEntry != null) {
+                //use the last maxKey
+                //because this one is behind it and not a new one
+                //thus working if the db does not have further values
+                return previousMaxEntry.getValueIfPresent();
+            }
         }
         return null;
     }
 
-    private V readNewestValueFromDB(final FDate key) {
+    private IHistoricalEntry<V> readNewestEntryFromDB(final FDate key) {
         // we give up and use the newest value from db
         V value = readLatestValueFor(key);
 
@@ -579,10 +589,18 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
             //to use the parameter key would make the result incorrect
             final IHistoricalEntry<V> valueEntry = ImmutableHistoricalEntry.maybeExtractKey(this, null, value);
             getValuesMap().put(valueEntry.getKey(), valueEntry);
-            return value;
+            return valueEntry;
         } else {
             return null;
         }
+    }
+
+    private V readNewestValueFromDB(final FDate key) {
+        final IHistoricalEntry<V> valueEntry = readNewestEntryFromDB(key);
+        if (valueEntry != null) {
+            return valueEntry.getValue();
+        }
+        return null;
     }
 
     protected abstract Iterable<? extends V> readAllValuesAscendingFrom(FDate key);

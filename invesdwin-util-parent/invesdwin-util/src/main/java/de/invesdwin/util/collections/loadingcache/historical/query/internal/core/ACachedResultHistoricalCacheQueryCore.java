@@ -68,12 +68,14 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             //do not remember an empty result with future null (a call with future next might trip on it)
             return;
         }
+        resetCachedPreviousResult();
         if (cachedPreviousResult_shiftBackUnits != null && !cachedPreviousEntries.isEmpty() && result.size() > 1) {
             //somehow this does not happen in debugger, maybe some JVM optimization
             throw new ResetCacheException("cachedPreviousResult should have been reset by preceeding code!");
         }
         final IndexedFDate replaced = super.replaceCachedEntries(key, result);
         if (replaced != null) {
+            cachedPreviousEntriesKey = replaced;
             cachedPreviousResult_filteringDuplicates = result;
             cachedPreviousResult_shiftBackUnits = shiftBackUnits;
             cachedPreviousResult_modIncrementIndex = new MutableInt(0);

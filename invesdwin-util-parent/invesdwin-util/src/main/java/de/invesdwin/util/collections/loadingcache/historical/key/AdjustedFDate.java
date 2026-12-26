@@ -15,14 +15,24 @@ public class AdjustedFDate extends IndexedFDate {
         this.adjustKeyProviderIdentityHashCode = adjustKeyProvider.hashCode();
     }
 
+    @SuppressWarnings("deprecation")
     public static FDate newAdjustedKey(final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final FDate key) {
         if (key == null) {
             return null;
         }
+        final int adjustKeyProviderIdentityHashCode = adjustKeyProvider.hashCode();
         if (key instanceof AdjustedFDate) {
             final AdjustedFDate cKey = (AdjustedFDate) key;
-            if (cKey.adjustKeyProviderIdentityHashCode == adjustKeyProvider.hashCode()) {
+            if (cKey.adjustKeyProviderIdentityHashCode == adjustKeyProviderIdentityHashCode) {
                 return cKey;
+            }
+        } else {
+            final Object extension = key.getExtension();
+            if (extension instanceof AdjustedFDate) {
+                final AdjustedFDate cKey = (AdjustedFDate) extension;
+                if (cKey.adjustKeyProviderIdentityHashCode == adjustKeyProviderIdentityHashCode) {
+                    return cKey;
+                }
             }
         }
         return new AdjustedFDate(adjustKeyProvider, key);

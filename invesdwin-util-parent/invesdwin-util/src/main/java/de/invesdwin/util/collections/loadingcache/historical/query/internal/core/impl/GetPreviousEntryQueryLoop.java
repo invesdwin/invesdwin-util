@@ -3,6 +3,7 @@ package de.invesdwin.util.collections.loadingcache.historical.query.internal.cor
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.IndexedHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheAssertValue;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryInternalMethods;
@@ -45,7 +46,15 @@ public class GetPreviousEntryQueryLoop<V> {
                 if (iterations == 0) {
                     previousPreviousKey = previousKey;
                 } else {
-                    previousPreviousKey = core.getParent().calculatePreviousKey(previousKey);
+                    final FDate memoizedPreviousKey = previousEntry instanceof IndexedHistoricalEntry
+                            && previousKey.equalsNotNullSafe(previousEntry.getKey())
+                                    ? ((IndexedHistoricalEntry<V>) previousEntry).getMemoizedPrevKey()
+                                    : null;
+                    if (memoizedPreviousKey != null) {
+                        previousPreviousKey = memoizedPreviousKey;
+                    } else {
+                        previousPreviousKey = core.getParent().calculatePreviousKey(previousKey);
+                    }
                 }
                 if (previousPreviousKey == null) {
                     return true;
