@@ -34,8 +34,8 @@ public final class HeartbeatFileChannelLockRegistry {
 
     private static final int MAX_PREFIXES_POOL_SIZE = 100;
 
-    private static final Map<File, WeakReference<FileChannelLock>> REGISTRY = ILockCollectionFactory.getInstance(true)
-            .newConcurrentMap();
+    private static final Map<String, WeakReference<FileChannelLock>> REGISTRY = ILockCollectionFactory
+            .getInstance(true).newConcurrentMap();
 
     private static final Map<File, List<String>> DIR_TO_PREFIXES = ILockCollectionFactory.getInstance(true).newMap();
     private static final List<List<String>> PREFIXES_POOL = new ArrayList<>(MAX_PREFIXES_POOL_SIZE);
@@ -64,8 +64,12 @@ public final class HeartbeatFileChannelLockRegistry {
     private HeartbeatFileChannelLockRegistry() {}
 
     public static void register(final FileChannelLock lock) {
-        REGISTRY.put(lock.getFile(), new WeakReference<>(lock));
+        REGISTRY.put(normalizedPathKey(lock.getFile()), new WeakReference<>(lock));
         startHeartbeatExecutorIfNeeded();
+    }
+
+    private static String normalizedPathKey(final File lockFile) {
+        return lockFile.getAbsolutePath();
     }
 
     /**
@@ -73,15 +77,13 @@ public final class HeartbeatFileChannelLockRegistry {
      * and current stack (if alive) - identifies zombie heartbeat holders in the owning JVM.
      */
     public static String describeLocalClaim(final File lockPath) {
-        FileChannelLock lock = null;
-        final String wanted = lockPath.getAbsolutePath();
-        for (final Map.Entry<File, WeakReference<FileChannelLock>> entry : REGISTRY.entrySet()) {
-            if (wanted.equals(entry.getKey().getAbsolutePath())) {
-                lock = entry.getValue().get();
-                break;
-            }
-        }
+        final String wanted = normalizedPathKey(lockPath);
+        final WeakReference<FileChannelLock> ref = REGISTRY.get(wanted);
+        final FileChannelLock lock = ref != null ? ref.get() : null;
         if (lock == null) {
+            if (ref != null) {
+                REGISTRY.remove(wanted, ref);
+            }
             return "<no live registry entry>";
         }
         final StringBuilder out = new StringBuilder("acquirer=[");
@@ -104,21 +106,19 @@ public final class HeartbeatFileChannelLockRegistry {
      * with a live acquirer thread - the honest 'we already own it' test behind the owner-string match.
      */
     public static boolean hasLiveLocalInstance(final File lockFile) {
-        //compare by absolute path (map keys are constructed File objects; path equality is the identity here)
-        final String wanted = lockFile.getAbsolutePath();
-        for (final Map.Entry<File, WeakReference<FileChannelLock>> entry : REGISTRY.entrySet()) {
-            if (wanted.equals(entry.getKey().getAbsolutePath())) {
-                final FileChannelLock lock = entry.getValue().get();
-                if (lock == null) {
-                    continue;
-                }
-                final Thread acquirer = lock.getLockAcquirerThread();
-                if (lock.isLocked() && acquirer != null && acquirer.isAlive()) {
-                    return true;
-                }
-            }
+        //compare by absolute path (registry keys are normalized path strings; path equality is the identity here)
+        final String wanted = normalizedPathKey(lockFile);
+        final WeakReference<FileChannelLock> ref = REGISTRY.get(wanted);
+        if (ref == null) {
+            return false;
         }
-        return false;
+        final FileChannelLock lock = ref.get();
+        if (lock == null) {
+            REGISTRY.remove(wanted, ref);
+            return false;
+        }
+        final Thread acquirer = lock.getLockAcquirerThread();
+        return lock.isLocked() && acquirer != null && acquirer.isAlive();
     }
 
     public static void remove(final FileChannelLock lock) {
@@ -129,22 +129,15 @@ public final class HeartbeatFileChannelLockRegistry {
         //REPLACE_EXISTING - after that the holder's OS lock sits on an unlinked inode and a second thread of the SAME
         //JVM holds the same "exclusive" file lock (measured 2026-11-15: that is how two writers reached one
         //live-calculated segment file in the umbrella suite).
-        final String wanted = lock.getFile().getAbsolutePath();
-        File key = null;
-        FileChannelLock holder = null;
-        for (final Map.Entry<File, WeakReference<FileChannelLock>> entry : REGISTRY.entrySet()) {
-            if (wanted.equals(entry.getKey().getAbsolutePath())) {
-                key = entry.getKey();
-                holder = entry.getValue().get();
-                break;
-            }
-        }
-        if (key == null) {
+        final String wanted = normalizedPathKey(lock.getFile());
+        final WeakReference<FileChannelLock> ref = REGISTRY.get(wanted);
+        if (ref == null) {
             return;
         }
+        final FileChannelLock holder = ref.get();
         if (holder == null || holder == lock) {
             //a collected (null) holder is a corpse of this path's registration and must go, exactly as before
-            REGISTRY.remove(key);
+            REGISTRY.remove(wanted, ref);
         }
         //size-guarded internally, so an unlock that changed nothing cannot shut the heartbeat loop down
         stopHeartbeatExecutorIfNeeded();
@@ -175,9 +168,9 @@ public final class HeartbeatFileChannelLockRegistry {
     //test must be able to run the real sweep instead of re-deriving it
     static void updateHeartbeats() {
         try {
-            final Iterator<Entry<File, WeakReference<FileChannelLock>>> iterator = REGISTRY.entrySet().iterator();
+            final Iterator<Entry<String, WeakReference<FileChannelLock>>> iterator = REGISTRY.entrySet().iterator();
             while (iterator.hasNext()) {
-                final Entry<File, WeakReference<FileChannelLock>> entry = iterator.next();
+                final Entry<String, WeakReference<FileChannelLock>> entry = iterator.next();
                 try {
                     beatEntry(entry, iterator);
                 } catch (final Throwable t) {
@@ -200,8 +193,8 @@ public final class HeartbeatFileChannelLockRegistry {
         stopHeartbeatExecutorIfNeeded();
     }
 
-    private static void beatEntry(final Entry<File, WeakReference<FileChannelLock>> entry,
-            final Iterator<Entry<File, WeakReference<FileChannelLock>>> iterator) {
+    private static void beatEntry(final Entry<String, WeakReference<FileChannelLock>> entry,
+            final Iterator<Entry<String, WeakReference<FileChannelLock>>> iterator) {
         final WeakReference<FileChannelLock> ref = entry.getValue();
         final FileChannelLock lock = ref != null ? ref.get() : null;
         if (lock != null) {
