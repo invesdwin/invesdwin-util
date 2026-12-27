@@ -1,20 +1,33 @@
 package de.invesdwin.util.collections.loadingcache.historical.key.internal;
 
-import javax.annotation.concurrent.Immutable;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+
+import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheShiftKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
 
-@Immutable
+@ThreadSafe
 public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistoricalCacheShiftKeyProvider<V> {
 
     private final de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods<V> parent;
     private final IHistoricalCache<V> delegateCache;
     private final IHistoricalCacheShiftKeyProvider<V> delegate;
+    private final Map<FDate, Optional<FDate>> prevKeyMemo = new WeakHashMap<>();
+    private final Map<FDate, Optional<FDate>> nextKeyMemo = new WeakHashMap<>();
+    private final IHistoricalCacheOnClearListener clearListener = new IHistoricalCacheOnClearListener() {
+        @Override
+        public void onClear() {
+            clearMemoizedLinks();
+        }
+    };
 
     private DelegateHistoricalCacheShiftKeyProvider(
             final de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods<V> parent,
@@ -22,6 +35,7 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
         this.parent = parent;
         this.delegateCache = delegateCache;
         this.delegate = delegate;
+        delegateCache.registerOnClearListener(clearListener);
     }
 
     @Override
@@ -31,20 +45,52 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
 
     @Override
     public FDate calculatePreviousKey(final FDate key) {
+        final Optional<FDate> memoized = getMemoized(prevKeyMemo, key);
+        if (memoized != null) {
+            return memoized.orElse(null);
+        }
         final FDate prevKey = delegate.calculatePreviousKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
+        putMemoized(prevKeyMemo, key, adjKey);
         return adjKey;
     }
 
     @Override
     public FDate calculateNextKey(final FDate key) {
+        final Optional<FDate> memoized = getMemoized(nextKeyMemo, key);
+        if (memoized != null) {
+            return memoized.orElse(null);
+        }
         final FDate nextKey = delegate.calculateNextKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
+        putMemoized(nextKeyMemo, key, adjKey);
         return adjKey;
+    }
+
+    private static Optional<FDate> getMemoized(final Map<FDate, Optional<FDate>> memo, final FDate key) {
+        synchronized (memo) {
+            return memo.get(key);
+        }
+    }
+
+    private static void putMemoized(final Map<FDate, Optional<FDate>> memo, final FDate key, final FDate value) {
+        synchronized (memo) {
+            memo.put(key, Optional.ofNullable(value));
+        }
+    }
+
+    private void clearMemoizedLinks() {
+        synchronized (prevKeyMemo) {
+            prevKeyMemo.clear();
+        }
+        synchronized (nextKeyMemo) {
+            nextKeyMemo.clear();
+        }
     }
 
     @Override
     public void clear() {
+        clearMemoizedLinks();
         delegateCache.clear();
     }
 
