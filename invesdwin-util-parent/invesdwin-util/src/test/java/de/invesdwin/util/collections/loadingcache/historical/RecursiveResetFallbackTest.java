@@ -8,6 +8,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheRuntimeException;
+import de.invesdwin.util.collections.loadingcache.historical.query.recursive.ARecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.recursive.IRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal.AContinuousRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal.AUnstableRecursiveHistoricalCacheQuery;
@@ -27,16 +29,21 @@ public class RecursiveResetFallbackTest {
 
     @Test
     public void scratchLossDuringRecursionRecoversByResetAndRetry() {
-        final int recursionCount = 3;
-        final int unstableRecursionCount = 2;
-        final int faultDay = 98;
-        final RecursiveProbeParent parent = new RecursiveProbeParent(recursionCount, unstableRecursionCount);
-        parent.prefillTimeline(110);
-        parent.armScratchLoss(faultDay);
-        final RecValue result = parent.computeAt(day(100));
-        Assertions.assertThat(result.value).isEqualTo(INITIAL_VALUE + sumPrices(95, 100));
-        Assertions.assertThat(parent.getResetCount()).isEqualTo(1);
-        Assertions.assertThat(parent.isManualClearObserved()).isTrue();
+        for (final boolean continuous : new boolean[] { false, true }) {
+            final int recursionCount = 3;
+            final int unstableRecursionCount = 2;
+            final int faultDay = 98;
+            final RecursiveProbeParent parent = new RecursiveProbeParent(recursionCount, unstableRecursionCount,
+                    continuous);
+            parent.prefillTimeline(110);
+            parent.armScratchLoss(faultDay);
+            final RecValue result = parent.computeAt(day(100));
+            final double expected = continuous ? price(100) + price(99) + INITIAL_VALUE
+                    : INITIAL_VALUE + sumPrices(95, 100);
+            Assertions.assertThat(result.value).as("continuous=" + continuous).isEqualTo(expected);
+            Assertions.assertThat(parent.getResetCount()).as("continuous=" + continuous).isEqualTo(1);
+            Assertions.assertThat(parent.isManualClearObserved()).as("continuous=" + continuous).isTrue();
+        }
     }
 
     @Test
@@ -84,6 +91,75 @@ public class RecursiveResetFallbackTest {
     }
 
     @Test
+    public void recursiveWrapperDelegateSelectionAndForwarding() {
+        final RecursiveProbeParent continuousParent = new RecursiveProbeParent(3, true, null);
+        continuousParent.prefillTimeline(110);
+        final IRecursiveHistoricalCacheQuery<RecValue> continuousQuery = continuousParent.recursiveQuery();
+        Assertions.assertThat(continuousQuery.getUnstableRecursionCount()).isNull();
+        Assertions.assertThat(continuousQuery.getRecursionCount()).isEqualTo(100);
+        Assertions.assertThat(continuousQuery.getPreviousValueIfPresent(day(100), day(99)).value).isZero();
+        Assertions.assertThat(continuousQuery.getPreviousValue(day(100), day(99)).value).isZero();
+        Assertions.assertThat(continuousQuery.getKey(day(99))).isEqualTo(day(99));
+
+        final RecursiveProbeParent unstableParent = new RecursiveProbeParent(3, true, 2);
+        unstableParent.prefillTimeline(110);
+        final IRecursiveHistoricalCacheQuery<RecValue> unstableQuery = unstableParent.recursiveQuery();
+        Assertions.assertThat(unstableQuery.getUnstableRecursionCount()).isEqualTo(2);
+        Assertions.assertThat(unstableQuery.getRecursionCount()).isEqualTo(3);
+        Assertions.assertThat(unstableQuery.getPreviousValueIfPresent(day(100), day(99))).isNull();
+        Assertions.assertThat(unstableQuery.getPreviousValue(day(100), day(99))).isNotNull();
+    }
+
+    @Test
+    public void recursiveWrapperValidationRejectsPreviousKeyAfterKeyWithoutReset() {
+        for (final Integer unstableRecursionCount : new Integer[] { null, 2 }) {
+            final RecursiveProbeParent parent = new RecursiveProbeParent(3, true, unstableRecursionCount);
+            try {
+                parent.recursiveQuery().getPreviousValue(day(2), day(3));
+                Assertions.fail("wrapper previousKey after key should fail fast");
+            } catch (final IllegalArgumentException e) {
+                Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+            }
+            Assertions.assertThat(parent.getResetCount()).isZero();
+            Assertions.assertThat(parent.getRecoveryClearCount()).isZero();
+        }
+    }
+
+    @Test
+    public void recursiveWrapperContinuousResetFallbackClearsParentAndRetries() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, true, null);
+        parent.armRuntimeResetAtDay(3);
+        final RecValue result = parent.computeAt(day(4));
+        Assertions.assertThat(result.value).isEqualTo(price(4) + price(3) + INITIAL_VALUE);
+        Assertions.assertThat(parent.getRecoveryClearCount()).isEqualTo(1);
+    }
+
+    @Test
+    public void recursiveWrapperUnstableResetFallbackClearsParentAndRetries() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, true, 2);
+        parent.prefillTimeline(110);
+        parent.armRuntimeResetAtDay(95);
+        final RecValue result = parent.recursiveQuery().getPreviousValue(day(100), day(99));
+        Assertions.assertThat(result).isNotNull();
+        Assertions.assertThat(parent.getRecoveryClearCount()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    public void recursiveWrapperClearForwardsToUnstableDelegateCache() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, true, 2);
+        parent.prefillTimeline(110);
+        final IRecursiveHistoricalCacheQuery<RecValue> query = parent.recursiveQuery();
+        final RecValue first = query.getPreviousValue(day(100), day(99));
+        Assertions.assertThat(first).isNotNull();
+        final int loadsAfterFirst = parent.getLoadCount();
+        Assertions.assertThat(query.getPreviousValue(day(100), day(99))).isNotNull();
+        Assertions.assertThat(parent.getLoadCount()).isEqualTo(loadsAfterFirst);
+        query.clear();
+        Assertions.assertThat(query.getPreviousValue(day(100), day(99))).isNotNull();
+        Assertions.assertThat(parent.getLoadCount()).isGreaterThan(loadsAfterFirst);
+    }
+
+    @Test
     public void continuousColdRecursionHandlesUnsetRecursionWindow() {
         final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2, true);
         final RecValue result = parent.computeAt(day(4));
@@ -124,7 +200,12 @@ public class RecursiveResetFallbackTest {
     private static final class RecursiveProbeParent extends AHistoricalCache<RecValue> {
 
         private IRecursiveHistoricalCacheQuery<RecValue> recursiveQuery;
+        private final boolean continuous;
+        private final boolean wrapper;
         private int resetCount;
+        private int loadCount;
+        private int recoveryClearCount;
+        private int armedRuntimeResetDay = -1;
         private boolean manualClear;
         private boolean failUnrelatedRecoveryOnce;
         private int armedFaultDay = -1;
@@ -135,7 +216,25 @@ public class RecursiveResetFallbackTest {
         }
 
         RecursiveProbeParent(final int recursionCount, final int unstableRecursionCount, final boolean continuous) {
+            this.continuous = continuous;
+            this.wrapper = false;
             this.recursiveQuery = newRecursiveQuery(recursionCount, unstableRecursionCount, continuous);
+        }
+
+        RecursiveProbeParent(final int recursionCount, final boolean wrapper, final Integer unstableRecursionCount) {
+            this.continuous = unstableRecursionCount == null;
+            this.wrapper = wrapper;
+            this.recursiveQuery = newWrapperRecursiveQuery(recursionCount, unstableRecursionCount);
+        }
+
+        private IRecursiveHistoricalCacheQuery<RecValue> newWrapperRecursiveQuery(final int recursionCount,
+                final Integer unstableRecursionCount) {
+            return new ARecursiveHistoricalCacheQuery<RecValue>(this, recursionCount, unstableRecursionCount) {
+                @Override
+                protected RecValue getInitialValue(final FDate previousKey) {
+                    return RecursiveProbeParent.this.initialRecValue(previousKey);
+                }
+            };
         }
 
         private IRecursiveHistoricalCacheQuery<RecValue> newRecursiveQuery(final int recursionCount,
@@ -184,6 +283,9 @@ public class RecursiveResetFallbackTest {
         }
 
         void prefillTimeline(final int maxDay) {
+            if (continuous && !wrapper) {
+                return;
+            }
             final List<IHistoricalEntry<RecValue>> entries = new ArrayList<>(maxDay + 1);
             for (int day = 0; day <= maxDay; day++) {
                 final FDate key = day(day);
@@ -200,6 +302,18 @@ public class RecursiveResetFallbackTest {
 
         void armUnrelatedRecoveryFailure() {
             this.failUnrelatedRecoveryOnce = true;
+        }
+
+        void armRuntimeResetAtDay(final int day) {
+            this.armedRuntimeResetDay = day;
+        }
+
+        int getLoadCount() {
+            return loadCount;
+        }
+
+        int getRecoveryClearCount() {
+            return recoveryClearCount;
         }
 
         RecValue computeAt(final FDate key) {
@@ -220,7 +334,8 @@ public class RecursiveResetFallbackTest {
 
         @Override
         public void clear() {
-            // Keep the preloaded timeline values for the retry proof.
+            // Keep the preloaded timeline values for the retry proof, and record that recovery cleared the parent.
+            recoveryClearCount++;
         }
 
         @Override
@@ -236,12 +351,20 @@ public class RecursiveResetFallbackTest {
             } else if (day == 0) {
                 return new RecValue(key, price(day));
             }
+            loadCount++;
+            if (armedRuntimeResetDay == day) {
+                armedRuntimeResetDay = -1;
+                throw new ResetCacheRuntimeException("injected runtime reset");
+            }
             if (day == armedFaultDay) {
                 armedFaultDay = -1;
                 manualClear = true;
                 manualClearObserved = true;
                 try {
                     recursiveQuery.clear();
+                    if (continuous) {
+                        throw new ResetCacheRuntimeException("injected continuous scratch loss");
+                    }
                 } finally {
                     manualClear = false;
                 }
