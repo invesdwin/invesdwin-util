@@ -66,19 +66,32 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     private FDate getHighestAllowedKeyUpdateCached() {
         final FDate newHighestAllowedKey = innerGetHighestAllowedKey();
+        if (newHighestAllowedKey == null) {
+            return curHighestAllowedKey;
+        }
+        final List<HistoricalCacheForClear> historicalCachesForClearCopy;
         highestAllowedKeyLock.lock();
         try {
             final FDate curHighestAllowedKeyCopy = curHighestAllowedKey;
             final boolean purge = curHighestAllowedKeyCopy == null;
-            if (newHighestAllowedKey != null) {
-                if (purge) {
-                    //purge maybe already remembered keys above curHighestAllowedKey
-                    clear();
-                }
-                if (purge || curHighestAllowedKeyCopy.isBeforeNotNullSafe(newHighestAllowedKey)) {
-                    prevHighestAllowedKey = curHighestAllowedKeyCopy;
-                    curHighestAllowedKey = newHighestAllowedKey;
-                }
+            if (purge) {
+                //purge maybe already remembered keys above curHighestAllowedKey
+                historicalCachesForClearCopy = drainHistoricalCachesForClear();
+            } else {
+                historicalCachesForClearCopy = null;
+            }
+        } finally {
+            highestAllowedKeyLock.unlock();
+        }
+        if (historicalCachesForClearCopy != null) {
+            invokeHistoricalCacheClear(historicalCachesForClearCopy);
+        }
+        highestAllowedKeyLock.lock();
+        try {
+            final FDate curHighestAllowedKeyCopy = curHighestAllowedKey;
+            if (curHighestAllowedKeyCopy == null || curHighestAllowedKeyCopy.isBeforeNotNullSafe(newHighestAllowedKey)) {
+                prevHighestAllowedKey = curHighestAllowedKeyCopy;
+                curHighestAllowedKey = newHighestAllowedKey;
             }
             return curHighestAllowedKey;
         } finally {
@@ -88,15 +101,11 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     @Override
     public FDate getHighestAllowedKey(final boolean update) {
-        highestAllowedKeyLock.lock();
-        try {
-            if (curHighestAllowedKey == null || update) {
-                getHighestAllowedKeyUpdateCached();
-            }
-            return curHighestAllowedKey;
-        } finally {
-            highestAllowedKeyLock.unlock();
+        final FDate curHighestAllowedKeyCopy = curHighestAllowedKey;
+        if (curHighestAllowedKeyCopy != null && !update) {
+            return curHighestAllowedKeyCopy;
         }
+        return getHighestAllowedKeyUpdateCached();
     }
 
     @Override
@@ -112,15 +121,28 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
         final List<HistoricalCacheForClear> historicalCachesForClearCopy;
         highestAllowedKeyLock.lock();
         try {
-            if (historicalCachesForClear.isEmpty()) {
-                return;
-            }
-            //make copy to prevent recusion
-            historicalCachesForClearCopy = new ArrayList<HistoricalCacheForClear>(historicalCachesForClear);
-            //remove references to prevent memory leaks
-            historicalCachesForClear.clear();
+            historicalCachesForClearCopy = drainHistoricalCachesForClear();
         } finally {
             highestAllowedKeyLock.unlock();
+        }
+        invokeHistoricalCacheClear(historicalCachesForClearCopy);
+    }
+
+    private List<HistoricalCacheForClear> drainHistoricalCachesForClear() {
+        if (historicalCachesForClear.isEmpty()) {
+            return null;
+        }
+        //make copy to prevent recusion
+        final List<HistoricalCacheForClear> historicalCachesForClearCopy = new ArrayList<HistoricalCacheForClear>(
+                historicalCachesForClear);
+        //remove references to prevent memory leaks
+        historicalCachesForClear.clear();
+        return historicalCachesForClearCopy;
+    }
+
+    private void invokeHistoricalCacheClear(final List<HistoricalCacheForClear> historicalCachesForClearCopy) {
+        if (historicalCachesForClearCopy == null) {
+            return;
         }
         for (int elementIndex = 0; elementIndex < historicalCachesForClearCopy.size(); elementIndex++) {
             final HistoricalCacheForClear c = historicalCachesForClearCopy.get(elementIndex);

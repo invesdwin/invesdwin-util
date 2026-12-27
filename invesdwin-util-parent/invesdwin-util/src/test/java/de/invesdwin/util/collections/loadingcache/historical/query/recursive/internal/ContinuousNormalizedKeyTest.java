@@ -9,10 +9,15 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.IValuesMap;
 import de.invesdwin.util.collections.loadingcache.historical.IndexedHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.key.APullingHistoricalCacheAdjustKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheRuntimeException;
+import de.invesdwin.util.collections.loadingcache.historical.query.recursive.IRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -41,9 +46,122 @@ public class ContinuousNormalizedKeyTest {
         final RecValue slowResult = slow.recursive().getPreviousValue(day(101), day(99));
         final int slowResolutions = slow.getValuesMapGetCount(day(99));
 
-        Assertions.assertThat(slowResolutions).isEqualTo(fastResolutions + 2);
+        Assertions.assertThat(slowResolutions).isEqualTo(fastResolutions + 1);
         Assertions.assertThat(fastResult.value).isEqualTo(slowResult.value);
         Assertions.assertThat(fastResult.key).isEqualTo(slowResult.key);
+    }
+
+    @Test
+    public void rawIfPresentAbsentKeyDoesNotLoadParent() {
+        final ContinuousFixture fixture = new ContinuousFixture(day(110), -1);
+        Assertions.assertThat(fixture.recursive().getPreviousValueIfPresent(day(105), day(102))).isNull();
+        Assertions.assertThat(fixture.getLoadValueCount())
+                .as("absent raw IfPresent must not load a parent value")
+                .isZero();
+        Assertions.assertThat(fixture.getValuesMapGetCount(day(102)))
+                .as("absent raw IfPresent must not resolve through the aligned parent query")
+                .isZero();
+    }
+
+    @Test
+    public void rawIfPresentWeekendMappedKeyDoesNotReturnCachedFriday() {
+        final ContinuousFixture fixture = new ContinuousFixture(day(110), 6, 5);
+        fixture.putValueEntry(5);
+        Assertions.assertThat(fixture.recursive().getPreviousValueIfPresent(day(7), day(6)))
+                .as("raw weekend key must not resolve or return the cached Friday entry")
+                .isNull();
+        Assertions.assertThat(fixture.getLoadValueCount()).isZero();
+        Assertions.assertThat(fixture.getValuesMapGetCount(day(5))).isZero();
+        final RecValue parity = fixture.recursive().getPreviousValue(day(7), day(6));
+        Assertions.assertThat(parity).isNotNull();
+        Assertions.assertThat(parity.key).isEqualTo(day(5));
+    }
+
+    @Test
+    public void lateShiftDelegateForcesParentKeyResolutionWithParity() {
+        final ContinuousFixture fast = new ContinuousFixture(day(110), -1);
+        final FDate fastPreviousKey = fast.adjustedKey(day(99));
+        fast.putLazyEntry(fastPreviousKey);
+        final AContinuousRecursiveHistoricalCacheQuery<RecValue> query = fast.recursive();
+        final CountingDelegateCache delegate = new CountingDelegateCache();
+        fast.attachDelegate(delegate);
+        final RecValue fastResult = query.getPreviousValue(day(101), fastPreviousKey);
+        Assertions.assertThat(delegate.getLoadValueCalls())
+                .as("late-attached shift delegate interceptor must resolve the recursion key")
+                .isGreaterThan(0);
+
+        final ContinuousFixture slow = new ContinuousFixture(day(110), -1);
+        slow.putLazyEntry(day(99));
+        final IRecursiveHistoricalCacheQuery<RecValue> slowQuery = slow.recursive();
+        final CountingDelegateCache slowDelegate = new CountingDelegateCache();
+        slow.attachDelegate(slowDelegate);
+        final RecValue slowResult = slowQuery.getPreviousValue(day(101), day(99));
+        Assertions.assertThat(fastResult).isNotNull();
+        Assertions.assertThat(fastResult.value).isEqualTo(slowResult.value);
+        Assertions.assertThat(fastResult.key).isEqualTo(slowResult.key);
+    }
+
+    @Test
+    public void recursiveProviderAlreadyAdjustingShortcutMatchesRawParity() {
+        final ContinuousFixture fast = new ContinuousFixture(true);
+        final RecursiveFixtureProvider fastProvider = new RecursiveFixtureProvider(fast);
+        fastProvider.setBound(day(100));
+        fastProvider.setForcedAlreadyAdjusting(true);
+        fast.installAdjustProvider(fastProvider);
+        final FDate fastPreviousKey = fast.adjustedKey(day(105));
+        fast.putLazyEntry(fastPreviousKey);
+        final int fastResolutions = fast.getValuesMapGetCount(day(105));
+        final RecValue fastResult = fast.recursive().getPreviousValue(day(106), fastPreviousKey);
+
+        final ContinuousFixture slow = new ContinuousFixture(true);
+        final RecursiveFixtureProvider slowProvider = new RecursiveFixtureProvider(slow);
+        slowProvider.setBound(day(100));
+        slowProvider.setForcedAlreadyAdjusting(true);
+        slow.installAdjustProvider(slowProvider);
+        slow.putLazyEntry(day(105));
+        final RecValue slowResult = slow.recursive().getPreviousValue(day(106), day(105));
+        final int slowResolutions = slow.getValuesMapGetCount(day(105));
+
+        Assertions.assertThat(slowResolutions).isGreaterThan(fastResolutions);
+        Assertions.assertThat(fastResult).isNotNull();
+        Assertions.assertThat(fastResult.value).isEqualTo(slowResult.value);
+        Assertions.assertThat(fastResult.key).isEqualTo(slowResult.key);
+    }
+
+    @Test
+    public void recursiveProviderPreviousHighestBandMatchesRawParity() {
+        assertPreviousHighestBandParity(day(100), day(100));
+        assertPreviousHighestBandParity(day(105), day(100));
+    }
+
+    private static void assertPreviousHighestBandParity(final FDate previousKey, final FDate expectedResolvedKey) {
+        final ContinuousFixture fast = new ContinuousFixture(true);
+        final RecursiveFixtureProvider fastProvider = new RecursiveFixtureProvider(fast);
+        fastProvider.setBound(day(100));
+        Assertions.assertThat(fastProvider.getHighestAllowedKey(true)).isEqualTo(day(100));
+        fastProvider.setBound(day(110));
+        Assertions.assertThat(fastProvider.getHighestAllowedKey(true)).isEqualTo(day(110));
+        Assertions.assertThat(fastProvider.getPreviousHighestAllowedKey()).isEqualTo(day(100));
+        fast.installAdjustProvider(fastProvider);
+        final FDate fastPreviousKey = fast.adjustedKey(previousKey);
+        fast.putLazyEntry(fastPreviousKey);
+        final RecValue fastResult = fast.recursive().getPreviousValue(day(106), fastPreviousKey);
+
+        final ContinuousFixture slow = new ContinuousFixture(true);
+        final RecursiveFixtureProvider slowProvider = new RecursiveFixtureProvider(slow);
+        slowProvider.setBound(day(100));
+        Assertions.assertThat(slowProvider.getHighestAllowedKey(true)).isEqualTo(day(100));
+        slowProvider.setBound(day(110));
+        Assertions.assertThat(slowProvider.getHighestAllowedKey(true)).isEqualTo(day(110));
+        slow.installAdjustProvider(slowProvider);
+        slow.putLazyEntry(previousKey);
+        final RecValue slowResult = slow.recursive().getPreviousValue(day(106), previousKey);
+
+        Assertions.assertThat(fastResult).isNotNull();
+        Assertions.assertThat(fastResult.key).isEqualTo(expectedResolvedKey);
+        Assertions.assertThat(fastResult.value).isEqualTo(slowResult.value);
+        Assertions.assertThat(fastResult.key).isEqualTo(slowResult.key);
+        Assertions.assertThat(fastProvider.getResolveAdjustKeyInvocations()).isZero();
     }
 
     @Test
@@ -56,11 +174,10 @@ public class ContinuousNormalizedKeyTest {
 
         final ContinuousFixture slow = new ContinuousFixture(day(110), 6, 5);
         slow.putLazyEntry(day(5));
-        slow.putLazyEntry(day(6));
         final RecValue slowResult = slow.recursive().getPreviousValue(day(7), day(6));
         final int slowResolutions = slow.getValuesMapGetCount(day(5));
 
-        Assertions.assertThat(slowResolutions).isEqualTo(fastResolutions + 2);
+        Assertions.assertThat(slowResolutions).isEqualTo(fastResolutions + 1);
         Assertions.assertThat(slowResult.value).isEqualTo(fastResult.value);
         Assertions.assertThat(slowResult.key).isEqualTo(day(5));
     }
@@ -88,12 +205,12 @@ public class ContinuousNormalizedKeyTest {
     public void resetRecoveryReResolvesWeekendKeyAfterParentClear() {
         final ContinuousFixture fixture = new ContinuousFixture(day(110), 6, 5, 4);
         fixture.putLazyEntry(day(5));
-        fixture.putLazyEntry(day(6));
         fixture.armRuntimeResetAtDay(4);
         final RecValue result = fixture.recursive().getPreviousValue(day(7), day(6));
         Assertions.assertThat(result.key).isEqualTo(day(4));
-        Assertions.assertThat(fixture.getPostClearDay6AdjustCalls()).isEqualTo(1);
-        Assertions.assertThat(fixture.getRecoveryClearCount()).isEqualTo(1);
+        Assertions.assertThat(fixture.getPostClearDay6AdjustCalls()).isEqualTo(2);
+        Assertions.assertThat(fixture.getRecoveryClearCount()).isEqualTo(2);
+        Assertions.assertThat(fixture.getResetInvocations()).isEqualTo(2);
     }
 
     private static FDate day(final int day) {
@@ -120,11 +237,14 @@ public class ContinuousNormalizedKeyTest {
 
     private static class ContinuousFixture extends AHistoricalCache<RecValue> {
         private final WeekendProvider provider;
+        private IHistoricalCacheAdjustKeyProvider installedAdjustProvider;
         private final Map<FDate, AtomicInteger> valuesMapGets = ILockCollectionFactory.getInstance(false).newMap();
         private AContinuousRecursiveHistoricalCacheQuery<RecValue> recursiveQuery;
         private int armedRuntimeResetDay = -1;
         private int recoveryClearCount;
         private int weekendAfterClearDay = -1;
+        private int loadValueCount;
+        private int resetInvocations;
 
         ContinuousFixture(final FDate bound, final int weekendFromDay) {
             this(bound, weekendFromDay, -1, -1);
@@ -138,15 +258,45 @@ public class ContinuousNormalizedKeyTest {
                 final int weekendAfterClearDay) {
             this.weekendAfterClearDay = weekendAfterClearDay;
             this.provider = new WeekendProvider(this, bound, weekendFromDay, weekendToDay);
+            this.installedAdjustProvider = provider;
             setAdjustKeyProvider(provider);
         }
 
+        ContinuousFixture(final boolean deferredProvider) {
+            this.weekendAfterClearDay = -1;
+            this.provider = null;
+            this.installedAdjustProvider = null;
+        }
+
+        void installAdjustProvider(final IHistoricalCacheAdjustKeyProvider adjustProvider) {
+            Assertions.checkTrue(installedAdjustProvider == null);
+            setAdjustKeyProvider(adjustProvider);
+            installedAdjustProvider = adjustProvider;
+        }
+
+        void attachDelegate(final IHistoricalCache<RecValue> delegateCache) {
+            setShiftKeyDelegate(delegateCache, true);
+        }
+
         FDate adjustedKey(final FDate key) {
-            return provider.newAlreadyAdjustedKey(key);
+            return installedAdjustProvider.newAlreadyAdjustedKey(key);
         }
 
         void putLazyEntry(final FDate key) {
             getValuesMap().putDirectly(key, new IndexedHistoricalEntry<RecValue>(internalMethods, key));
+        }
+
+        void putValueEntry(final int day) {
+            final FDate key = day(day);
+            getValuesMap().put(key, ImmutableHistoricalEntry.of(key, new RecValue(key, price(day))));
+        }
+
+        int getLoadValueCount() {
+            return loadValueCount;
+        }
+
+        int getResetInvocations() {
+            return resetInvocations;
         }
 
         void armRuntimeResetAtDay(final int day) {
@@ -158,7 +308,7 @@ public class ContinuousNormalizedKeyTest {
         }
 
         int getPostClearDay6AdjustCalls() {
-            return provider.getPostClearDay6AdjustCalls();
+            return provider == null ? 0 : provider.getPostClearDay6AdjustCalls();
         }
 
         AContinuousRecursiveHistoricalCacheQuery<RecValue> recursive() {
@@ -167,6 +317,12 @@ public class ContinuousNormalizedKeyTest {
                     @Override
                     protected RecValue getInitialValue(final FDate previousKey) {
                         return new RecValue(previousKey, INITIAL_VALUE);
+                    }
+
+                    @Override
+                    protected void resetForRetry() {
+                        resetInvocations++;
+                        super.resetForRetry();
                     }
                 };
             }
@@ -189,6 +345,7 @@ public class ContinuousNormalizedKeyTest {
         }
 
         private RecValue loadValue(final IFDateProvider keyProvider) {
+            loadValueCount++;
             final FDate key = keyProvider.asFDate();
             final int day = dayIndex(key);
             if (day < 0) {
@@ -223,7 +380,7 @@ public class ContinuousNormalizedKeyTest {
         @Override
         public void clear() {
             super.clear();
-            if (weekendAfterClearDay >= 0) {
+            if (weekendAfterClearDay >= 0 && provider != null) {
                 provider.setWeekendToDay(weekendAfterClearDay);
                 weekendAfterClearDay = -1;
                 provider.startPostClearCount();
@@ -292,6 +449,94 @@ public class ContinuousNormalizedKeyTest {
         @Override
         public void clear() {
             // The fixture keeps the bound; parent.clear() clears the fixture's value map directly.
+        }
+    }
+
+    private static final class RecursiveFixtureProvider extends APullingHistoricalCacheAdjustKeyProvider {
+        private FDate bound;
+        private boolean forcedAlreadyAdjusting;
+        private int adjustKeyInvocations;
+        private int resolveAdjustKeyInvocations;
+
+        RecursiveFixtureProvider(final AHistoricalCache<?> parent) {
+            super(parent);
+        }
+
+        void setBound(final FDate bound) {
+            this.bound = bound;
+        }
+
+        void setForcedAlreadyAdjusting(final boolean forcedAlreadyAdjusting) {
+            this.forcedAlreadyAdjusting = forcedAlreadyAdjusting;
+        }
+
+        int getAdjustKeyInvocations() {
+            return adjustKeyInvocations;
+        }
+
+        int getResolveAdjustKeyInvocations() {
+            return resolveAdjustKeyInvocations;
+        }
+
+        @Override
+        public FDate adjustKey(final FDate key) {
+            adjustKeyInvocations++;
+            final StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
+            for (final StackTraceElement frame : stackTrace) {
+                if ("resolveRecursionPreviousKey".equals(frame.getMethodName())
+                        && frame.getClassName().endsWith("AContinuousRecursiveHistoricalCacheQuery")) {
+                    resolveAdjustKeyInvocations++;
+                    break;
+                }
+            }
+            return super.adjustKey(key);
+        }
+
+        @Override
+        public boolean isAlreadyAdjustingKey() {
+            return forcedAlreadyAdjusting || super.isAlreadyAdjustingKey();
+        }
+
+        @Override
+        protected boolean isPullingRecursive() {
+            return true;
+        }
+
+        @Override
+        protected FDate innerGetHighestAllowedKey() {
+            return bound;
+        }
+    }
+
+    private static final class CountingDelegateCache extends AHistoricalCache<RecValue> {
+        private int loadValueCalls;
+
+        int getLoadValueCalls() {
+            return loadValueCalls;
+        }
+
+        @Override
+        protected IEvaluateGenericFDate<RecValue> newLoadValue() {
+            return pKey -> {
+                loadValueCalls++;
+                final FDate key = pKey.asFDate();
+                return new RecValue(key, price(dayIndex(key)));
+            };
+        }
+
+        @Override
+        protected FDate innerExtractKey(final RecValue value) {
+            return value.key;
+        }
+
+        @Override
+        protected FDate innerCalculatePreviousKey(final FDate key) {
+            return key.addDays(-1);
+        }
+
+        @Override
+        protected FDate innerCalculateNextKey(final FDate key) {
+            return key.addDays(1);
         }
     }
 }

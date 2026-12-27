@@ -12,8 +12,10 @@ import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.FilterDuplicateKeysList;
+import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.AHistoricalCachePreviousKeysQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.IHistoricalCachePreviousKeysQueryInterceptor;
+import de.invesdwin.util.collections.loadingcache.historical.key.APushingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheIncreaseMaximumSizeListener;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
@@ -102,6 +104,118 @@ public class HistoricalCacheLookupOptimizationTest {
     }
 
     @Test
+    public void explicitNullLinksInvalidateMemoizedComputedLinks() {
+        final TimelineCache cache = new TimelineCache(timeline());
+        final IndexedHistoricalEntry<FDate> beforeEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                FDateBuilder.newDate(1999, 12, 30));
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        beforeEntry.setPrevKey(cache.internalMethods, null);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed())
+                .as("explicit setPrevKey(null) must invalidate instead of caching the null")
+                .isFalse();
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+
+        final FDate tail = timeline().get(timeline().size() - 1);
+        final IndexedHistoricalEntry<FDate> afterEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                tail.addDays(2));
+        Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
+        afterEntry.setNextKey(cache.internalMethods, null);
+        Assertions.assertThat(afterEntry.isNextKeyComputed())
+                .as("explicit setNextKey(null) must invalidate instead of caching the null")
+                .isFalse();
+        Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
+    }
+
+    @Test
+    public void setValueWithChangedKeyInvalidatesMemoizedLinks() {
+        final TimelineCache cache = new TimelineCache(timeline());
+        final IndexedHistoricalEntry<FDate> entry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                timeline().get(1));
+        Assertions.assertThat(entry.getPrevKey(cache.internalMethods)).isNotNull();
+        Assertions.assertThat(entry.getNextKey(cache.internalMethods)).isNotNull();
+        Assertions.assertThat(entry.isPrevKeyComputed()).isTrue();
+        Assertions.assertThat(entry.isNextKeyComputed()).isTrue();
+        entry.setValue(cache.internalMethods, timeline().get(2), timeline().get(2));
+        Assertions.assertThat(entry.isPrevKeyComputed()).as("key change discards previous link").isFalse();
+        Assertions.assertThat(entry.isNextKeyComputed()).as("key change discards next link").isFalse();
+        Assertions.assertThat(entry.getMemoizedPrevKey()).isNull();
+        Assertions.assertThat(entry.getMemoizedNextKey()).isNull();
+        Assertions.assertThat(entry.getValueIfPresent()).isEqualTo(timeline().get(2));
+    }
+
+    @Test
+    public void boundaryGrowthRefreshesNullSuccessorWithoutDuplicateTail() {
+        final List<FDate> timeline = timeline();
+        final GrowableTimelineCache cache = new GrowableTimelineCache(timeline);
+        final APushingHistoricalCacheAdjustKeyProvider provider = new APushingHistoricalCacheAdjustKeyProvider(
+                cache) {
+            @Override
+            protected FDate getInitialHighestAllowedKey() {
+                return null;
+            }
+
+            @Override
+            protected boolean isPullingRecursive() {
+                return false;
+            }
+        };
+        cache.setAdjustKeyProvider(provider);
+        provider.pushHighestAllowedKey(timeline.get(timeline.size() - 1));
+        Assertions.assertThat(cache.query().getValue(timeline.get(timeline.size() - 1)))
+                .isEqualTo(timeline.get(timeline.size() - 1));
+
+        final FDate day5 = FDateBuilder.newDate(2000, 1, 5);
+        final FDate day6 = FDateBuilder.newDate(2000, 1, 6);
+        timeline.add(day5);
+        timeline.add(day6);
+        provider.pushHighestAllowedKey(day6);
+        Assertions.assertThat(cache.query().getValue(day5))
+                .as("the reloaded successor must be the newly pushed day, never the duplicated tail")
+                .isEqualTo(day5);
+        Assertions.assertThat(cache.query().getValue(day6)).isEqualTo(day6);
+    }
+
+    @Test
+    public void computedNullBoundaryLinkLivesForEntryLifetimeAndRequiresEntryDiscard() throws InterruptedException {
+        final List<FDate> timeline = timeline();
+        final TimelineCache cache = new TimelineCache(timeline);
+        final IndexedHistoricalEntry<FDate> beforeEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                FDateBuilder.newDate(1999, 12, 30));
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+
+        final FDate addedPredecessor = FDateBuilder.newDate(1999, 12, 29);
+        timeline.add(0, addedPredecessor);
+        Thread.sleep(5L);
+        HistoricalCacheRefreshManager.forceRefresh();
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods))
+                .as("a computed-null link bypasses refresh checks for the entry lifetime")
+                .isNull();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
+
+        cache.clear();
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods))
+                .as("clearing the owning cache cannot rewrite an already-computed external entry link")
+                .isNull();
+        final IndexedHistoricalEntry<FDate> refreshedEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                FDateBuilder.newDate(1999, 12, 30));
+        Assertions.assertThat(refreshedEntry.getPrevKey(cache.internalMethods))
+                .as("discarding the entry and rebuilding it after cache clear sees the added predecessor")
+                .isEqualTo(addedPredecessor);
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(refreshedEntry.isPrevKeyComputed()).isTrue();
+    }
+
+    @Test
     public void computedNullBoundaryLinksAreMemoized() {
         final List<FDate> timeline = timeline();
         final TimelineCache cache = new TimelineCache(timeline);
@@ -126,6 +240,12 @@ public class HistoricalCacheLookupOptimizationTest {
         timeline.add(FDateBuilder.newDate(2000, 1, 3));
         timeline.add(FDateBuilder.newDate(2000, 1, 4));
         return timeline;
+    }
+
+    private static final class GrowableTimelineCache extends TimelineCache {
+        GrowableTimelineCache(final List<FDate> timeline) {
+            super(timeline);
+        }
     }
 
     private static class TimelineCache extends AGapHistoricalCache<FDate> {

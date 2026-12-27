@@ -75,8 +75,22 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     }
 
     public void setValue(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate key, final V value) {
-        this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
-        this.value = Optional.ofNullable(value);
+        lock.lock();
+        try {
+            final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
+            if (!Objects.equals(this.key, adjustedKey)) {
+                this.key = adjustedKey;
+                this.prevKey = null;
+                this.nextKey = null;
+                this.prevKeyComputed = false;
+                this.nextKeyComputed = false;
+            } else {
+                this.key = adjustedKey;
+            }
+            this.value = Optional.ofNullable(value);
+        } finally {
+            lock.unlock();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -159,7 +173,12 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     public void setPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate prev) {
         lock.lock();
         try {
-            if (prev == null || prev.isAfterNotNullSafe(key)) {
+            if (prev == null) {
+                this.prevKey = null;
+                this.prevKeyComputed = false;
+                return;
+            }
+            if (prev.isAfterNotNullSafe(key)) {
                 this.prevKey = null;
                 this.prevKeyComputed = true;
                 return;
@@ -210,7 +229,12 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     public void setNextKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate next) {
         lock.lock();
         try {
-            if (next == null || next.isBeforeOrEqualToNotNullSafe(key)) {
+            if (next == null) {
+                this.nextKey = null;
+                this.nextKeyComputed = false;
+                return;
+            }
+            if (next.isBeforeOrEqualToNotNullSafe(key)) {
                 this.nextKey = null;
                 this.nextKeyComputed = true;
                 return;

@@ -477,6 +477,13 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     }
 
     /**
+     * Internal non-loading probe for a raw or already-adjusted key without align/adjust resolution.
+     */
+    public IHistoricalEntry<V> getEntryIfPresentUnadjusted(final FDate key) {
+        return getValuesMap().getIfPresent(key);
+    }
+
+    /**
      * For internal use only. Removal is only required in very special cases.
      */
     @Deprecated
@@ -936,6 +943,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         @Override
         public IHistoricalCacheQuery<?> newKeysQueryInterceptor() {
             return null;
+        }
+
+        @Override
+        public boolean hasKeysQueryInterceptor() {
+            return false;
         }
 
         @Override

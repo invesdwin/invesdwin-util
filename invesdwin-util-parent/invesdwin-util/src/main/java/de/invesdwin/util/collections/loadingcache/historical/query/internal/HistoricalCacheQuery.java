@@ -777,6 +777,7 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     public void copyQuerySettings(final IHistoricalCacheQuery copyFrom) {
         this.assertValue = copyFrom.getAssertValue();
         this.elementFilter = copyFrom.getElementFilter();
+        this.keysQueryInterceptor = null;
     }
 
     /**

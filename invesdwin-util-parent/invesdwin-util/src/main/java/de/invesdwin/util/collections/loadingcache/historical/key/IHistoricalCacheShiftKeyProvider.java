@@ -17,6 +17,11 @@ public interface IHistoricalCacheShiftKeyProvider<V> {
 
     IHistoricalCacheQuery<?> newKeysQueryInterceptor();
 
+    /**
+     * Non-allocating capability check answering whether {@link #newKeysQueryInterceptor()} would provide a query.
+     */
+    boolean hasKeysQueryInterceptor();
+
     IHistoricalEntry<V> maybeWrap(FDate key, V value);
 
     IHistoricalEntry<V> maybeWrap(FDate key, IHistoricalEntry<V> value);

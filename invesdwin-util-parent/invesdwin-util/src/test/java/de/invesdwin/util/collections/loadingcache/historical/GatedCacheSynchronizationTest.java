@@ -1,7 +1,11 @@
 package de.invesdwin.util.collections.loadingcache.historical;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -9,10 +13,12 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.DelegateHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
 import de.invesdwin.util.concurrent.lock.ILock;
+import de.invesdwin.util.concurrent.lock.IReentrantLock;
 import de.invesdwin.util.lang.reflection.Reflections;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -88,9 +94,123 @@ public class GatedCacheSynchronizationTest {
         return (ILock) Reflections.getFieldValue(entry, "lock");
     }
 
+    @Test
+    public void indexedEntrySetValueBlocksOnEntryLock() throws InterruptedException {
+        final ThreadSafeHistoryFixture threadSafe = new ThreadSafeHistoryFixture();
+        final IndexedHistoricalEntry<FDate> entry = new IndexedHistoricalEntry<>(threadSafe.internalMethods, day(2));
+        final ILock lock = (ILock) Reflections.getFieldValue(entry, "lock");
+        Assertions.assertThat(lock.isDisabled()).isFalse();
+        lock.lock();
+        final CountDownLatch done = new CountDownLatch(1);
+        final Thread setter = new Thread(() -> {
+            entry.setValue(threadSafe.internalMethods, day(2), day(2));
+            done.countDown();
+        }, "indexed-entry-set-value");
+        setter.start();
+        try {
+            Assertions.assertThat(done.await(100L, TimeUnit.MILLISECONDS))
+                    .as("setValue must block while the entry lock is held")
+                    .isFalse();
+        } finally {
+            lock.unlock();
+        }
+        Assertions.assertThat(done.await(10L, TimeUnit.SECONDS))
+                .as("setValue must complete once the entry lock is released")
+                .isTrue();
+        setter.join();
+        Assertions.assertThat(entry.getValueIfPresent()).isEqualTo(day(2));
+    }
+
+    @Test
+    public void adjustedFDateConstructionFollowsParentThreadSafetyFlag() throws Exception {
+        final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
+        final AdjustKeyFixture provider = new AdjustKeyFixture(threadUnsafe);
+        final IndexedFDate unsafeKey = IndexedFDate.maybeWrap(day(6), false);
+        Assertions.assertThat(keyLock(unsafeKey)).isNull();
+        final FDate adjustedKey = provider.newAlreadyAdjustedKey(unsafeKey);
+        Assertions.assertThat(adjustedKey).isInstanceOf(AdjustedFDate.class);
+        Assertions.assertThat(keyLock((IndexedFDate) adjustedKey))
+                .as("thread-unsafe adjusted construction must stay lock-free")
+                .isNull();
+        Assertions.assertThat((ILock) Reflections.getFieldValue(unsafeKey, "lock"))
+                .as("copying an unsafe key must not initialize its lock")
+                .isNull();
+
+        final ILock extensionLock = extensionLock();
+        extensionLock.lock();
+        final AtomicReference<FDate> created = new AtomicReference<>();
+        final CountDownLatch done = new CountDownLatch(1);
+        final Thread creator = new Thread(() -> {
+            created.set(provider.newAlreadyAdjustedKey(day(7)));
+            done.countDown();
+        }, "adjusted-fdate-unsafe-creator");
+        creator.start();
+        try {
+            Assertions.assertThat(done.await(100L, TimeUnit.MILLISECONDS))
+                    .as("thread-unsafe raw-key adjusted creation must not acquire EXTENSION_LOCK")
+                    .isTrue();
+        } finally {
+            extensionLock.unlock();
+        }
+        Assertions.assertThat(done.await(10L, TimeUnit.SECONDS)).isTrue();
+        creator.join();
+        Assertions.assertThat(keyLock((IndexedFDate) created.get())).isNull();
+    }
+
+    @Test
+    public void adjustKeyPullCallbacksRunOutsideHighestAllowedKeyLock() throws Exception {
+        final RecordingClearHistoryFixture cache = new RecordingClearHistoryFixture();
+        final CallbackAdjustProvider provider = new CallbackAdjustProvider(cache);
+        cache.setProvider(provider);
+        provider.setBound(day(3));
+        Assertions.assertThat(provider.registerHistoricalCache(cache)).isTrue();
+        Assertions.assertThat(provider.getHighestAllowedKey(true)).isEqualTo(day(3));
+        Assertions.assertThat(provider.getMaxCallbackLockHoldCount())
+                .as("innerGetHighestAllowedKey must run without highestAllowedKeyLock")
+                .isZero();
+        Assertions.assertThat(cache.getClearLockHoldCount())
+                .as("registered cache clear must run without highestAllowedKeyLock")
+                .isZero();
+        Assertions.assertThat(provider.adjustKey(day(10))).isEqualTo(day(3));
+        Assertions.assertThat(provider.getMaxCallbackLockHoldCount())
+                .as("adjustKey pull callback must also stay lock-free")
+                .isZero();
+    }
+
+    @Test
+    public void adjustKeyPullCallbackDoesNotBlockPeerHighestAllowedLookup() throws Exception {
+        final ThreadSafeHistoryFixture cache = new ThreadSafeHistoryFixture();
+        final CallbackAdjustProvider provider = new CallbackAdjustProvider(cache);
+        provider.setBound(day(2));
+        provider.armPeerCompletionBarrier();
+
+        final Thread first = new Thread(() -> provider.getHighestAllowedKey(true), "adjust-pull-first");
+        first.start();
+        Assertions.assertThat(provider.getEntered().await(10L, TimeUnit.SECONDS)).isTrue();
+        final Thread peer = new Thread(() -> {
+            provider.getHighestAllowedKey(false);
+            provider.getPeerDone().countDown();
+        }, "adjust-pull-peer");
+        peer.start();
+        first.join(10L * 1000L);
+        Assertions.assertThat(first.isAlive()).as("first pull must finish after its peer").isFalse();
+        Assertions.assertThat(provider.isPeerCompleted())
+                .as("concurrent getHighestAllowedKey(false) must finish while the first pull callback awaits")
+                .isTrue();
+        Assertions.assertThat(provider.getMaxCallbackLockHoldCount()).isZero();
+        peer.join(10L * 1000L);
+        Assertions.assertThat(provider.getInvocationCount()).isEqualTo(2);
+    }
+
+    private static ILock extensionLock() throws Exception {
+        final Field field = Reflections.findDeclaredField(IndexedFDate.class, "EXTENSION_LOCK");
+        Assertions.assertThat(field).isNotNull();
+        field.setAccessible(true);
+        return (ILock) field.get(null);
+    }
+
     private static ILock keyLock(final IndexedFDate key) {
-        final AtomicReference<?> lockRef = (AtomicReference<?>) Reflections.getFieldValue(key, "lockRef");
-        return (ILock) lockRef.get();
+        return (ILock) Reflections.getFieldValue(key, "lock");
     }
 
     private static ILock adjustKeyLock(final HistoryFixture cache) {
@@ -180,6 +300,93 @@ public class GatedCacheSynchronizationTest {
         @Override
         protected FDate innerGetHighestAllowedKey() {
             return null;
+        }
+    }
+
+    private static final class CallbackAdjustProvider extends ANonRecursivePullingHistoricalCacheAdjustKeyProvider {
+        private FDate bound;
+        private boolean blockFirst;
+        private CountDownLatch entered;
+        private CountDownLatch peerDone;
+        private boolean peerCompleted;
+        private final AtomicInteger invocations = new AtomicInteger();
+        private final AtomicInteger maxCallbackLockHoldCount = new AtomicInteger();
+
+        CallbackAdjustProvider(final AHistoricalCache<?> parent) {
+            super(parent);
+        }
+
+        void setBound(final FDate bound) {
+            this.bound = bound;
+        }
+
+        void armPeerCompletionBarrier() {
+            this.blockFirst = true;
+            this.entered = new CountDownLatch(1);
+            this.peerDone = new CountDownLatch(1);
+        }
+
+        CountDownLatch getEntered() {
+            return entered;
+        }
+
+        CountDownLatch getPeerDone() {
+            return peerDone;
+        }
+
+        boolean isPeerCompleted() {
+            return peerCompleted;
+        }
+
+        int getInvocationCount() {
+            return invocations.intValue();
+        }
+
+        int getMaxCallbackLockHoldCount() {
+            return maxCallbackLockHoldCount.intValue();
+        }
+
+        int lockHoldCount() {
+            final IReentrantLock lock = (IReentrantLock) Reflections.getFieldValue(this, "highestAllowedKeyLock");
+            return lock.getHoldCount();
+        }
+
+        private void recordCallbackLockHoldCount() {
+            maxCallbackLockHoldCount.accumulateAndGet(lockHoldCount(), Math::max);
+        }
+
+        @Override
+        protected FDate innerGetHighestAllowedKey() {
+            final int invocation = invocations.incrementAndGet();
+            recordCallbackLockHoldCount();
+            if (blockFirst && invocation == 1) {
+                entered.countDown();
+                try {
+                    peerCompleted = peerDone.await(3L, TimeUnit.SECONDS);
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return bound;
+        }
+    }
+
+    private static final class RecordingClearHistoryFixture extends HistoryFixture {
+        private CallbackAdjustProvider provider;
+        private int clearLockHoldCount = -1;
+
+        void setProvider(final CallbackAdjustProvider provider) {
+            this.provider = provider;
+        }
+
+        int getClearLockHoldCount() {
+            return clearLockHoldCount;
+        }
+
+        @Override
+        public void clear() {
+            super.clear();
+            clearLockHoldCount = provider.lockHoldCount();
         }
     }
 

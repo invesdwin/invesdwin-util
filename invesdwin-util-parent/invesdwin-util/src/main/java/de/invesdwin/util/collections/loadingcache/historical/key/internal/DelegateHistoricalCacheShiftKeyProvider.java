@@ -42,7 +42,8 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
         final ILockCollectionFactory lockFactory = ILockCollectionFactory.getInstance(parent.isThreadSafe());
         this.prevKeyMemoLock = lockFactory.newLock("DelegateHistoricalCacheShiftKeyProvider_prevKeyMemo");
         this.nextKeyMemoLock = lockFactory.newLock("DelegateHistoricalCacheShiftKeyProvider_nextKeyMemo");
-        delegateCache.registerOnClearListener(clearListener);
+        delegate.getParent().registerOnClearListener(clearListener);
+        parent.getParent().registerOnClearListener(clearListener);
     }
 
     @Override
@@ -58,7 +59,9 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
         }
         final FDate prevKey = delegate.calculatePreviousKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
-        putMemoized(prevKeyMemo, prevKeyMemoLock, key, adjKey);
+        if (adjKey != key) {
+            putMemoized(prevKeyMemo, prevKeyMemoLock, key, adjKey);
+        }
         return adjKey;
     }
 
@@ -70,7 +73,9 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
         }
         final FDate nextKey = delegate.calculateNextKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
-        putMemoized(nextKeyMemo, nextKeyMemoLock, key, adjKey);
+        if (adjKey != key) {
+            putMemoized(nextKeyMemo, nextKeyMemoLock, key, adjKey);
+        }
         return adjKey;
     }
 
@@ -118,6 +123,11 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
     @Override
     public IHistoricalCacheQuery<?> newKeysQueryInterceptor() {
         return delegateCache.query();
+    }
+
+    @Override
+    public boolean hasKeysQueryInterceptor() {
+        return true;
     }
 
     @Override

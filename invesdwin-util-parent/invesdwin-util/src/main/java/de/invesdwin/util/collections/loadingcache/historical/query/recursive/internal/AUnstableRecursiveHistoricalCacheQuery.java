@@ -165,6 +165,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
 
     @Override
     public V getPreviousValueIfPresent(final FDate key, final FDate previousKey) {
+        validatePreviousKey(key, previousKey);
         //never present
         return null;
     }
@@ -173,11 +174,15 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
         return getPreviousValueByRecusionTry(key, previousKey, 0);
     }
 
-    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
+    private void validatePreviousKey(final FDate key, final FDate previousKey) {
         if (key != null && previousKey != null && previousKey.isAfterNotNullSafe(key)) {
             throw new IllegalArgumentException(
                     parent + ": previousKey [" + previousKey + "] cannot be after key [" + key + "]");
         }
+    }
+
+    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
+        validatePreviousKey(key, previousKey);
         try {
             synchronized (parent) {
                 final FDate firstAvailableKey = getFirstAvailableKey();
@@ -212,7 +217,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
                 //CHECKSTYLE:ON
                 try {
                     //give it some time, might be initializing
-                    AContinuousRecursiveHistoricalCacheQuery.RETRY_SLEEP.sleep();
+                    sleepForRetry(newTries);
                 } catch (final InterruptedException e1) {
                     throw new RuntimeException(e1);
                 }
@@ -243,6 +248,14 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
         //CHECKSTYLE:ON
     }
 
+    /**
+     * Recovery sleep seam; subclasses may override to bound or count retry sleeps deterministically.
+     */
+    protected void sleepForRetry(final int newTries) throws InterruptedException {
+        //give it some time, might be initializing
+        AContinuousRecursiveHistoricalCacheQuery.RETRY_SLEEP.sleep();
+    }
+
     private V retryGetPreviousValueByRecursion(final FDate previousKey) throws ResetCacheException {
         try {
             //need to fetch adj previous key inside retry, since that is sometimes wrong
@@ -259,9 +272,11 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
                 parent.clear();
                 try {
                     final FDate adjPreviousKey = parentQueryWithFuture.getKey(previousKey);
-                    return cachedResults.get(adjPreviousKey);
+                    return unwrapNullableValue(cachedResults.get(adjPreviousKey));
                 } catch (final Throwable t1) {
                     if (Throwables.isCausedByType(t1, ResetCacheRuntimeException.class)) {
+                        incrementResets(t1);
+                        resetForRetry();
                         throw new ResetCacheException("Follow up " + ResetCacheRuntimeException.class.getSimpleName()
                                 + " on retry after:" + t.toString(), t1);
                     }

@@ -61,6 +61,30 @@ public class ReplaceCachedEntriesReuseTest {
     }
 
     @Test
+    public void thirdDistinctCoreOverwritesTheOlderRoundRobinSlot() {
+        final ReuseFixture fixture = new ReuseFixture();
+        final CachedHistoricalCacheQueryCore<FDate> coreA = new CachedHistoricalCacheQueryCore<FDate>(
+                fixture.internalMethods());
+        final CachedHistoricalCacheQueryCore<FDate> coreB = new CachedHistoricalCacheQueryCore<FDate>(
+                fixture.internalMethods());
+        final CachedHistoricalCacheQueryCore<FDate> coreC = new CachedHistoricalCacheQueryCore<FDate>(
+                fixture.internalMethods());
+        final IndexedFDate ownedKey = new IndexedFDate(day(2));
+
+        ownedKey.putQueryCoreIndex(coreA, 10, 1);
+        ownedKey.putQueryCoreIndex(coreB, 20, 2);
+        Assertions.assertThat(ownedKey.getQueryCoreIndex(coreA)).isNotNull();
+        Assertions.assertThat(ownedKey.getQueryCoreIndex(coreB)).isNotNull();
+
+        ownedKey.putQueryCoreIndex(coreC, 30, 3);
+        Assertions.assertThat(ownedKey.getQueryCoreIndex(coreA))
+                .as("the third distinct core evicts the older round-robin slot")
+                .isNull();
+        Assertions.assertThat(ownedKey.getQueryCoreIndex(coreB)).isNotNull();
+        Assertions.assertThat(ownedKey.getQueryCoreIndex(coreC)).isNotNull();
+    }
+
+    @Test
     public void rawKeyEntryIsStillWrappedAndAttachesIndexedExtension() {
         final ReuseFixture fixture = new ReuseFixture();
         final ReuseCore reuseCore = fixture.core();

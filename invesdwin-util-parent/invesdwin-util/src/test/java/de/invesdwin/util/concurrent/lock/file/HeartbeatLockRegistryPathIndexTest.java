@@ -5,7 +5,9 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -20,6 +22,10 @@ import de.invesdwin.util.assertions.Assertions;
  */
 @NotThreadSafe
 public class HeartbeatLockRegistryPathIndexTest {
+
+    private static final int PRUNE_HAS_LIVE = 1;
+    private static final int PRUNE_DESCRIBE = 2;
+    private static final int PRUNE_REMOVE = 3;
 
     @TempDir
     private File tempDir;
@@ -65,6 +71,92 @@ public class HeartbeatLockRegistryPathIndexTest {
         Assertions.assertThat(registry().containsKey(lockFile.getAbsolutePath()))
                 .as("the holder unlock must leave no registration behind")
                 .isFalse();
+    }
+
+    @Test
+    public void conditionalPruneKeepsConcurrentLiveReregistrationForAllLookupPaths() throws Exception {
+        assertConditionalPruneKeepsLiveReregistration(PRUNE_HAS_LIVE, "has-live.lock");
+        assertConditionalPruneKeepsLiveReregistration(PRUNE_DESCRIBE, "describe-live.lock");
+        assertConditionalPruneKeepsLiveReregistration(PRUNE_REMOVE, "remove-live.lock");
+    }
+
+    private void assertConditionalPruneKeepsLiveReregistration(final int mode, final String fileName)
+            throws Exception {
+        final File lockFile = new File(tempDir, fileName);
+        final Map<?, ?> registry = registry();
+        final String collectedKey = lockFile.getAbsolutePath();
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        putRaw(registry, collectedKey, new BlockingCollectedReference(entered, release));
+        Assertions.assertThat(registry.containsKey(collectedKey)).isTrue();
+
+        final CountDownLatch actionDone = new CountDownLatch(1);
+        final AtomicReference<Object> actionResult = new AtomicReference<>();
+        final HeartbeatFileChannelLock probeLock = mode == PRUNE_REMOVE
+                ? new HeartbeatFileChannelLock(lockFile)
+                : null;
+        final Thread action = new Thread(() -> {
+            if (mode == PRUNE_HAS_LIVE) {
+                actionResult.set(HeartbeatFileChannelLockRegistry.hasLiveLocalInstance(lockFile));
+            } else if (mode == PRUNE_DESCRIBE) {
+                actionResult.set(HeartbeatFileChannelLockRegistry.describeLocalClaim(lockFile));
+            } else {
+                HeartbeatFileChannelLockRegistry.remove(probeLock);
+            }
+            actionDone.countDown();
+        }, "stale-prune-lookup");
+        action.start();
+        Assertions.assertThat(entered.await(10L, TimeUnit.SECONDS))
+                .as("the stale lookup must reach the collected reference")
+                .isTrue();
+
+        final Holder liveHolder = startHolder(new HeartbeatFileChannelLock(lockFile));
+        try {
+            Assertions.assertThat(liveHolder.locked.get()).as("the concurrent holder must take the lock").isTrue();
+            Assertions.assertThat(registry.containsKey(collectedKey))
+                    .as("the concurrent holder must be registered before the stale reference returns")
+                    .isTrue();
+            release.countDown();
+            Assertions.assertThat(actionDone.await(10L, TimeUnit.SECONDS))
+                    .as("the stale lookup must finish after the collection latch releases")
+                    .isTrue();
+            action.join();
+            Assertions.assertThat(registry.containsKey(collectedKey))
+                    .as("conditional remove must not evict the concurrently re-registered live holder")
+                    .isTrue();
+            Assertions.assertThat(HeartbeatFileChannelLockRegistry.hasLiveLocalInstance(lockFile))
+                    .as("the re-registered live holder must survive the prune")
+                    .isTrue();
+            Assertions.assertThat(HeartbeatFileChannelLockRegistry.describeLocalClaim(lockFile))
+                    .contains("acquirer=[heartbeat-lock-holder");
+        } finally {
+            liveHolder.release();
+        }
+        Assertions.assertThat(registry.containsKey(collectedKey))
+                .as("the live holder unlock must leave no registration behind")
+                .isFalse();
+    }
+
+    private static final class BlockingCollectedReference extends WeakReference<FileChannelLock> {
+        private final CountDownLatch entered;
+        private final CountDownLatch release;
+
+        private BlockingCollectedReference(final CountDownLatch entered, final CountDownLatch release) {
+            super(null);
+            this.entered = entered;
+            this.release = release;
+        }
+
+        @Override
+        public FileChannelLock get() {
+            entered.countDown();
+            try {
+                release.await();
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return super.get();
+        }
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })

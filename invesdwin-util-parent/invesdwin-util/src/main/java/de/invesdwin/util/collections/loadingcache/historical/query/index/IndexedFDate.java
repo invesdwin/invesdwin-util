@@ -1,6 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.index;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -15,7 +15,9 @@ public class IndexedFDate extends FDate {
 
     private static final ILock EXTENSION_LOCK = ILockCollectionFactory.getInstance(true)
             .newLock(IndexedFDate.class.getSimpleName() + "_extensionLock");
-    private final AtomicReference<ILock> lockRef = new AtomicReference<>();
+    private static final AtomicReferenceFieldUpdater<IndexedFDate, ILock> LOCK_UPDATER = AtomicReferenceFieldUpdater
+            .newUpdater(IndexedFDate.class, ILock.class, "lock");
+    private transient volatile ILock lock;
     private transient IdentityQueryCoreIndex indexFalse;
     private transient IdentityQueryCoreIndex indexTrue;
     private transient boolean indexesRoundRobin;
@@ -79,16 +81,16 @@ public class IndexedFDate extends FDate {
     }
 
     private ILock getLock() {
-        final ILock lock = lockRef.get();
-        if (lock != null) {
-            return lock;
+        final ILock lockCopy = lock;
+        if (lockCopy != null) {
+            return lockCopy;
         }
         final ILock created = ILockCollectionFactory.getInstance(true)
                 .newLock(IndexedFDate.class.getSimpleName() + "_stateLock");
-        if (lockRef.compareAndSet(null, created)) {
+        if (LOCK_UPDATER.compareAndSet(this, null, created)) {
             return created;
         }
-        return lockRef.get();
+        return lock;
     }
 
     public static IndexedFDate maybeWrap(final IFDateProvider pKey) {
@@ -104,6 +106,10 @@ public class IndexedFDate extends FDate {
             return (IndexedFDate) key;
         }
         if (threadSafe) {
+            final IndexedFDate existingExtension = getExtension(key);
+            if (existingExtension != null) {
+                return existingExtension;
+            }
             EXTENSION_LOCK.lock();
             try {
                 return wrapExtension(key, true);

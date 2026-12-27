@@ -152,6 +152,13 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
      * delegate scan semantics without retaining a copied snapshot.
      */
     private DelegateSnapshot<V> getDelegateSnapshot() {
+        final DelegateSnapshot<V> snapshotCopy = delegateSnapshot;
+        if (snapshotCopy != null) {
+            return snapshotCopy;
+        }
+        if (delegateSnapshotUnavailable) {
+            return null;
+        }
         final ILock lock = getDelegateSnapshotLock();
         lock.lock();
         try {

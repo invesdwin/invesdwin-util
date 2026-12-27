@@ -2,6 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.key;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
 import de.invesdwin.util.time.date.FDate;
 
@@ -11,7 +12,12 @@ public class AdjustedFDate extends IndexedFDate {
     private final int adjustKeyProviderIdentityHashCode;
 
     public AdjustedFDate(final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final FDate adjustedKey) {
-        super(adjustedKey);
+        this(adjustKeyProvider, adjustedKey, true);
+    }
+
+    public AdjustedFDate(final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final FDate adjustedKey,
+            final boolean threadSafe) {
+        super(adjustedKey, threadSafe);
         this.adjustKeyProviderIdentityHashCode = adjustKeyProvider.hashCode();
     }
 
@@ -35,7 +41,12 @@ public class AdjustedFDate extends IndexedFDate {
                 }
             }
         }
-        return new AdjustedFDate(adjustKeyProvider, key);
+        return new AdjustedFDate(adjustKeyProvider, key, isThreadSafe(adjustKeyProvider));
+    }
+
+    private static boolean isThreadSafe(final IHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
+        final AHistoricalCache<?> parent = adjustKeyProvider.getParent();
+        return parent == null || parent.isThreadSafe();
     }
 
     @SuppressWarnings("deprecation")
