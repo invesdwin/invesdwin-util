@@ -1,14 +1,21 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.index;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 import javax.annotation.concurrent.NotThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
+import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.IFDateProvider;
 
 @NotThreadSafe
 public class IndexedFDate extends FDate {
 
+    private static final ILock EXTENSION_LOCK = ILockCollectionFactory.getInstance(true)
+            .newLock(IndexedFDate.class.getSimpleName() + "_extensionLock");
+    private final AtomicReference<ILock> lockRef = new AtomicReference<>();
     private transient IdentityQueryCoreIndex indexFalse;
     private transient IdentityQueryCoreIndex indexTrue;
     private transient boolean indexesRoundRobin;
@@ -17,46 +24,102 @@ public class IndexedFDate extends FDate {
 
     @SuppressWarnings("deprecation")
     public IndexedFDate(final FDate key) {
+        this(key, true);
+    }
+
+    @SuppressWarnings("deprecation")
+    public IndexedFDate(final FDate key, final boolean threadSafe) {
         super(key);
         if (key instanceof IndexedFDate) {
             final IndexedFDate indexedKey = (IndexedFDate) key;
-            synchronized (indexedKey) {
-                this.indexFalse = indexedKey.indexFalse;
-                this.indexTrue = indexedKey.indexTrue;
-                this.indexesRoundRobin = indexedKey.indexesRoundRobin;
-                this.extractKeyProviderHashCode = indexedKey.extractKeyProviderHashCode;
-                this.extractKeyProviderExtractedKey = indexedKey.extractKeyProviderExtractedKey;
+            if (threadSafe) {
+                final ILock lock = indexedKey.getLock();
+                lock.lock();
+                try {
+                    copyFields(indexedKey);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                copyFields(indexedKey);
             }
         } else {
-            synchronized (key) {
-                final Object existingExtension = key.getExtension();
-                //don't replace an existing extension
-                if (existingExtension == null || existingExtension instanceof IndexedFDate) {
-                    key.setExtension(this);
-                } else {
-                    setExtension(existingExtension);
+            if (threadSafe) {
+                EXTENSION_LOCK.lock();
+                try {
+                    attachExtension(key);
+                } finally {
+                    EXTENSION_LOCK.unlock();
                 }
+            } else {
+                attachExtension(key);
             }
             this.indexesRoundRobin = true;
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void copyFields(final IndexedFDate indexedKey) {
+        this.indexFalse = indexedKey.indexFalse;
+        this.indexTrue = indexedKey.indexTrue;
+        this.indexesRoundRobin = indexedKey.indexesRoundRobin;
+        this.extractKeyProviderHashCode = indexedKey.extractKeyProviderHashCode;
+        this.extractKeyProviderExtractedKey = indexedKey.extractKeyProviderExtractedKey;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void attachExtension(final FDate key) {
+        final Object existingExtension = key.getExtension();
+        //don't replace an existing extension
+        if (existingExtension == null || existingExtension instanceof IndexedFDate) {
+            key.setExtension(this);
+        } else {
+            setExtension(existingExtension);
+        }
+    }
+
+    private ILock getLock() {
+        final ILock lock = lockRef.get();
+        if (lock != null) {
+            return lock;
+        }
+        final ILock created = ILockCollectionFactory.getInstance(true)
+                .newLock(IndexedFDate.class.getSimpleName() + "_stateLock");
+        if (lockRef.compareAndSet(null, created)) {
+            return created;
+        }
+        return lockRef.get();
+    }
+
     public static IndexedFDate maybeWrap(final IFDateProvider pKey) {
+        return maybeWrap(pKey, true);
+    }
+
+    public static IndexedFDate maybeWrap(final IFDateProvider pKey, final boolean threadSafe) {
         if (pKey instanceof IndexedFDate) {
             return (IndexedFDate) pKey;
-        } else {
-            final FDate key = pKey.asFDate();
-            if (key instanceof IndexedFDate) {
-                return (IndexedFDate) key;
-            } else {
-                final IndexedFDate indexedFDate = getExtension(key);
-                if (indexedFDate != null) {
-                    return indexedFDate;
-                } else {
-                    return new IndexedFDate(key);
-                }
+        }
+        final FDate key = pKey.asFDate();
+        if (key instanceof IndexedFDate) {
+            return (IndexedFDate) key;
+        }
+        if (threadSafe) {
+            EXTENSION_LOCK.lock();
+            try {
+                return wrapExtension(key, true);
+            } finally {
+                EXTENSION_LOCK.unlock();
             }
         }
+        return wrapExtension(key, false);
+    }
+
+    private static IndexedFDate wrapExtension(final FDate key, final boolean threadSafe) {
+        final IndexedFDate indexedFDate = getExtension(key);
+        if (indexedFDate != null) {
+            return indexedFDate;
+        }
+        return new IndexedFDate(key, threadSafe);
     }
 
     @SuppressWarnings("deprecation")
@@ -83,7 +146,21 @@ public class IndexedFDate extends FDate {
         }
     }
 
-    public synchronized QueryCoreIndex getQueryCoreIndex(
+    public QueryCoreIndex getQueryCoreIndex(
+            final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore) {
+        if (!queryCore.getParent().isThreadSafe()) {
+            return getQueryCoreIndexUnlocked(queryCore);
+        }
+        final ILock lock = getLock();
+        lock.lock();
+        try {
+            return getQueryCoreIndexUnlocked(queryCore);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private QueryCoreIndex getQueryCoreIndexUnlocked(
             final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore) {
         if (indexFalse == null) {
             return null;
@@ -101,13 +178,29 @@ public class IndexedFDate extends FDate {
         return null;
     }
 
-    public synchronized void putQueryCoreIndex(
+    public void putQueryCoreIndex(
             final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore,
             final QueryCoreIndex queryCoreIndex) {
         putQueryCoreIndex(queryCore, queryCoreIndex.getModCount(), queryCoreIndex.getIndex());
     }
 
-    public synchronized void putQueryCoreIndex(
+    public void putQueryCoreIndex(
+            final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore,
+            final int modCount, final int index) {
+        if (!queryCore.getParent().isThreadSafe()) {
+            putQueryCoreIndexUnlocked(queryCore, modCount, index);
+            return;
+        }
+        final ILock lock = getLock();
+        lock.lock();
+        try {
+            putQueryCoreIndexUnlocked(queryCore, modCount, index);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void putQueryCoreIndexUnlocked(
             final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore,
             final int modCount, final int index) {
         final int identityHashCode = queryCore.hashCode();
@@ -146,12 +239,33 @@ public class IndexedFDate extends FDate {
         return false;
     }
 
-    public synchronized <V> FDate maybeExtractKey(
+    public <V> FDate maybeExtractKey(
             final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
             final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final V value) {
+        return maybeExtractKey(extractKeyProvider, adjustKeyProvider, value, true);
+    }
+
+    public <V> FDate maybeExtractKey(
+            final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
+            final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final V value, final boolean threadSafe) {
         if (value == null) {
             return null;
         }
+        if (!threadSafe) {
+            return maybeExtractKeyUnlocked(extractKeyProvider, value);
+        }
+        final ILock lock = getLock();
+        lock.lock();
+        try {
+            return maybeExtractKeyUnlocked(extractKeyProvider, value);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private <V> FDate maybeExtractKeyUnlocked(
+            final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
+            final V value) {
         final int identityHashCode = extractKeyProvider.hashCode();
         if (identityHashCode != extractKeyProviderHashCode) {
             extractKeyProviderExtractedKey = extractKeyProvider.extractKey(this, value);
@@ -163,7 +277,30 @@ public class IndexedFDate extends FDate {
         return extractKeyProviderExtractedKey;
     }
 
-    public synchronized IndexedFDate putExtractedKey(
+    public IndexedFDate putExtractedKey(
+            final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
+            final IHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
+        return putExtractedKey(extractKeyProvider, adjustKeyProvider, true);
+    }
+
+    public IndexedFDate putExtractedKey(
+            final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
+            final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final boolean threadSafe) {
+        if (!threadSafe) {
+            putExtractedKeyUnlocked(extractKeyProvider, adjustKeyProvider);
+            return this;
+        }
+        final ILock lock = getLock();
+        lock.lock();
+        try {
+            putExtractedKeyUnlocked(extractKeyProvider, adjustKeyProvider);
+        } finally {
+            lock.unlock();
+        }
+        return this;
+    }
+
+    private void putExtractedKeyUnlocked(
             final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
             final IHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
         final int identityHashCode = extractKeyProvider.hashCode();
@@ -174,7 +311,6 @@ public class IndexedFDate extends FDate {
             }
             extractKeyProviderHashCode = identityHashCode;
         }
-        return this;
     }
 
 }

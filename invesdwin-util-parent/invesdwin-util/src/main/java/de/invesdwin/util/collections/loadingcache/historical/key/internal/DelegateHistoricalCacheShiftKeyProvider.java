@@ -6,12 +6,14 @@ import java.util.WeakHashMap;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
+import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
@@ -22,6 +24,8 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
     private final IHistoricalCacheShiftKeyProvider<V> delegate;
     private final Map<FDate, Optional<FDate>> prevKeyMemo = new WeakHashMap<>();
     private final Map<FDate, Optional<FDate>> nextKeyMemo = new WeakHashMap<>();
+    private final ILock prevKeyMemoLock;
+    private final ILock nextKeyMemoLock;
     private final IHistoricalCacheOnClearListener clearListener = new IHistoricalCacheOnClearListener() {
         @Override
         public void onClear() {
@@ -35,6 +39,9 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
         this.parent = parent;
         this.delegateCache = delegateCache;
         this.delegate = delegate;
+        final ILockCollectionFactory lockFactory = ILockCollectionFactory.getInstance(parent.isThreadSafe());
+        this.prevKeyMemoLock = lockFactory.newLock("DelegateHistoricalCacheShiftKeyProvider_prevKeyMemo");
+        this.nextKeyMemoLock = lockFactory.newLock("DelegateHistoricalCacheShiftKeyProvider_nextKeyMemo");
         delegateCache.registerOnClearListener(clearListener);
     }
 
@@ -45,46 +52,60 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
 
     @Override
     public FDate calculatePreviousKey(final FDate key) {
-        final Optional<FDate> memoized = getMemoized(prevKeyMemo, key);
+        final Optional<FDate> memoized = getMemoized(prevKeyMemo, prevKeyMemoLock, key);
         if (memoized != null) {
             return memoized.orElse(null);
         }
         final FDate prevKey = delegate.calculatePreviousKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
-        putMemoized(prevKeyMemo, key, adjKey);
+        putMemoized(prevKeyMemo, prevKeyMemoLock, key, adjKey);
         return adjKey;
     }
 
     @Override
     public FDate calculateNextKey(final FDate key) {
-        final Optional<FDate> memoized = getMemoized(nextKeyMemo, key);
+        final Optional<FDate> memoized = getMemoized(nextKeyMemo, nextKeyMemoLock, key);
         if (memoized != null) {
             return memoized.orElse(null);
         }
         final FDate nextKey = delegate.calculateNextKey(key);
         final FDate adjKey = delegateCache.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
-        putMemoized(nextKeyMemo, key, adjKey);
+        putMemoized(nextKeyMemo, nextKeyMemoLock, key, adjKey);
         return adjKey;
     }
 
-    private static Optional<FDate> getMemoized(final Map<FDate, Optional<FDate>> memo, final FDate key) {
-        synchronized (memo) {
+    private static Optional<FDate> getMemoized(final Map<FDate, Optional<FDate>> memo, final ILock lock,
+            final FDate key) {
+        lock.lock();
+        try {
             return memo.get(key);
+        } finally {
+            lock.unlock();
         }
     }
 
-    private static void putMemoized(final Map<FDate, Optional<FDate>> memo, final FDate key, final FDate value) {
-        synchronized (memo) {
+    private static void putMemoized(final Map<FDate, Optional<FDate>> memo, final ILock lock, final FDate key,
+            final FDate value) {
+        lock.lock();
+        try {
             memo.put(key, Optional.ofNullable(value));
+        } finally {
+            lock.unlock();
         }
     }
 
     private void clearMemoizedLinks() {
-        synchronized (prevKeyMemo) {
+        prevKeyMemoLock.lock();
+        try {
             prevKeyMemo.clear();
+        } finally {
+            prevKeyMemoLock.unlock();
         }
-        synchronized (nextKeyMemo) {
+        nextKeyMemoLock.lock();
+        try {
             nextKeyMemo.clear();
+        } finally {
+            nextKeyMemoLock.unlock();
         }
     }
 

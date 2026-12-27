@@ -70,7 +70,7 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
             final IHistoricalEntry<V> entry = trailing.get(i);
             final FDate entryKey = entry.getKey();
             final IndexedFDate ownedKey = entryKey instanceof IndexedFDate ? (IndexedFDate) entryKey : null;
-            final IndexedFDate indexedKey = ownedKey != null ? ownedKey : IndexedFDate.maybeWrap(entryKey);
+            final IndexedFDate indexedKey = ownedKey != null ? ownedKey : IndexedFDate.maybeWrap(entryKey, getParent().isThreadSafe());
             /*
              * Reuse the immutable wrapper only when it already owns this very mutable key object. Reusing a raw-FDate
              * entry would leave its key without the query-core index slot, and refreshing a key owned by other cores
@@ -87,7 +87,7 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
         }
 
         //attach indexed key to outer key at least
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
         indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                 cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         return indexedKey;
@@ -152,7 +152,7 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
     protected void appendCachedEntry(final FDate key, final Integer shiftBackUnits,
             final IHistoricalEntry<V> latestEntry) {
         if (latestEntry != null) {
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey());
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey(), getParent().isThreadSafe());
             indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                     cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, latestEntry.getValue());
@@ -166,7 +166,7 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
             }
         }
         //attach indexed key to outer key at least
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
         indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                 cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
     }

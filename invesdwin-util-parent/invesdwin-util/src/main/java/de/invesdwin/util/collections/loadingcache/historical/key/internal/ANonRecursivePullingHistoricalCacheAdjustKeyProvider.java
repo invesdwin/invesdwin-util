@@ -11,6 +11,7 @@ import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
+import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
@@ -19,14 +20,17 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     private volatile FDate curHighestAllowedKey;
     private volatile FDate prevHighestAllowedKey;
-    private final Set<HistoricalCacheForClear> historicalCachesForClear = ILockCollectionFactory.getInstance(true)
-            .newSet();
+    private final Set<HistoricalCacheForClear> historicalCachesForClear;
     private final AHistoricalCache<?> parent;
     private final int hashCode = super.hashCode();
-    private final Object highestAllowedKeyLock = new Object();
+    private final ILock highestAllowedKeyLock;
 
     public ANonRecursivePullingHistoricalCacheAdjustKeyProvider(final AHistoricalCache<?> parent) {
         this.parent = parent;
+        final ILockCollectionFactory lockFactory = ILockCollectionFactory.getInstance(parent.isThreadSafe());
+        this.historicalCachesForClear = lockFactory.newSet();
+        this.highestAllowedKeyLock = lockFactory
+                .newLock(getClass().getSimpleName() + "_highestAllowedKeyLock");
     }
 
     @Override
@@ -62,7 +66,8 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     private FDate getHighestAllowedKeyUpdateCached() {
         final FDate newHighestAllowedKey = innerGetHighestAllowedKey();
-        synchronized (highestAllowedKeyLock) {
+        highestAllowedKeyLock.lock();
+        try {
             final FDate curHighestAllowedKeyCopy = curHighestAllowedKey;
             final boolean purge = curHighestAllowedKeyCopy == null;
             if (newHighestAllowedKey != null) {
@@ -76,16 +81,21 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
                 }
             }
             return curHighestAllowedKey;
+        } finally {
+            highestAllowedKeyLock.unlock();
         }
     }
 
     @Override
     public FDate getHighestAllowedKey(final boolean update) {
-        synchronized (highestAllowedKeyLock) {
+        highestAllowedKeyLock.lock();
+        try {
             if (curHighestAllowedKey == null || update) {
                 getHighestAllowedKeyUpdateCached();
             }
             return curHighestAllowedKey;
+        } finally {
+            highestAllowedKeyLock.unlock();
         }
     }
 
@@ -100,7 +110,8 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
     public void clear() {
         //        curHighestAllowedKey = null; // dont clear highestallowedkey or else backtests might get confused
         final List<HistoricalCacheForClear> historicalCachesForClearCopy;
-        synchronized (highestAllowedKeyLock) {
+        highestAllowedKeyLock.lock();
+        try {
             if (historicalCachesForClear.isEmpty()) {
                 return;
             }
@@ -108,6 +119,8 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
             historicalCachesForClearCopy = new ArrayList<HistoricalCacheForClear>(historicalCachesForClear);
             //remove references to prevent memory leaks
             historicalCachesForClear.clear();
+        } finally {
+            highestAllowedKeyLock.unlock();
         }
         for (int elementIndex = 0; elementIndex < historicalCachesForClearCopy.size(); elementIndex++) {
             final HistoricalCacheForClear c = historicalCachesForClearCopy.get(elementIndex);
@@ -117,10 +130,13 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     @Override
     public boolean registerHistoricalCache(final AHistoricalCache<?> historicalCache) {
-        synchronized (highestAllowedKeyLock) {
+        highestAllowedKeyLock.lock();
+        try {
             if (curHighestAllowedKey == null) {
                 return historicalCachesForClear.add(new HistoricalCacheForClear(historicalCache));
             }
+        } finally {
+            highestAllowedKeyLock.unlock();
         }
         historicalCache.clear();
         return true;

@@ -34,8 +34,8 @@ final class FullRecursionKeysResult
         if (key == null) {
             return null;
         }
-        return IndexedFDate.maybeWrap(key)
-                .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider());
+        return IndexedFDate.maybeWrap(key, parent.isThreadSafe())
+                .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider(), parent.isThreadSafe());
     }
 
     public synchronized ICloseableIterator<FDate> getFullRecursionKeys() {

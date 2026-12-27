@@ -268,7 +268,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
                     throw new IllegalStateException("prependEntry [" + trailing.get(i - 1).getKey()
                             + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
                 }
-                final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
+                final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey(), getParent().isThreadSafe());
                 indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount, i - newIncrementIndex);
                 prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
             }
@@ -301,13 +301,13 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
                             + "] should be after lastCachedEntry [" + lastCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey());
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey(), getParent().isThreadSafe());
             indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                     cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, appendEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
         }
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
         indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                 cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         Integer maximumSize = getParent().getMaximumSize();

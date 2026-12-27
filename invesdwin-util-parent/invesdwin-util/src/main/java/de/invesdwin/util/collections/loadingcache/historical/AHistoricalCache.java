@@ -410,8 +410,8 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             }
             return adjustKeyProvider.newAlreadyAdjustedKey(extractedKey);
         } else {
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-            final FDate extractedKey = indexedKey.maybeExtractKey(extractKeyProvider, adjustKeyProvider, value);
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, isThreadSafe());
+            final FDate extractedKey = indexedKey.maybeExtractKey(extractKeyProvider, adjustKeyProvider, value, isThreadSafe());
             return extractedKey;
         }
     }
@@ -873,8 +873,8 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         @Override
         public FDate extractKey(final IFDateProvider key, final V value) {
             final FDate innerExtractKey = innerExtractKey(value);
-            final IndexedFDate indexed = IndexedFDate.maybeWrap(innerExtractKey);
-            indexed.putExtractedKey(extractKeyProvider, adjustKeyProvider);
+            final IndexedFDate indexed = IndexedFDate.maybeWrap(innerExtractKey, isThreadSafe());
+            indexed.putExtractedKey(extractKeyProvider, adjustKeyProvider, isThreadSafe());
             return indexed;
         }
 

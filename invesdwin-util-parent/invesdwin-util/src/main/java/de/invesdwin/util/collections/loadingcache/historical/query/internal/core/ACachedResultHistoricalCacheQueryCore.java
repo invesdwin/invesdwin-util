@@ -107,7 +107,7 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
                         "cachedPreviousResult_shiftBackUnits is null even though it should be extended");
             }
 
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey());
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey(), getParent().isThreadSafe());
             indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                     cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, latestEntry.getValue());
@@ -134,7 +134,7 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             }
 
         }
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
         indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                 cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         cachedPreviousEntriesKey = indexedKey;

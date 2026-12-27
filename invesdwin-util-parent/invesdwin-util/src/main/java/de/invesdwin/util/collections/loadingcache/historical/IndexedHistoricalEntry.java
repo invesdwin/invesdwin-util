@@ -4,7 +4,9 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
+import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;
 
@@ -12,6 +14,7 @@ import de.invesdwin.util.time.date.FDate;
 public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
 
     private final int parentIdentityHashCode;
+    private final ILock lock;
     private volatile IHistoricalCacheInternalMethods<V> loadValueInternalMethods;
     private volatile FDate key;
     private volatile Optional<V> value;
@@ -22,6 +25,7 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
 
     public IndexedHistoricalEntry(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate key) {
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
+        this.lock = newLock(internalMethods);
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
         this.loadValueInternalMethods = internalMethods;
     }
@@ -29,6 +33,7 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     public IndexedHistoricalEntry(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate key,
             final V value) {
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
+        this.lock = newLock(internalMethods);
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
         this.value = Optional.ofNullable(value);
     }
@@ -64,35 +69,45 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
         }
     }
 
+    private ILock newLock(final IHistoricalCacheInternalMethods<V> internalMethods) {
+        return ILockCollectionFactory.getInstance(internalMethods.isThreadSafe())
+                .newLock(IndexedHistoricalEntry.class.getSimpleName() + "_" + parentIdentityHashCode);
+    }
+
     public void setValue(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate key, final V value) {
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
         this.value = Optional.ofNullable(value);
     }
 
     @SuppressWarnings("unchecked")
-    private synchronized void loadValue(final IHistoricalCacheInternalMethods<V> internalMethods) {
-        if (value != null) {
-            return;
+    private void loadValue(final IHistoricalCacheInternalMethods<V> internalMethods) {
+        lock.lock();
+        try {
+            if (value != null) {
+                return;
+            }
+            final V v = internalMethods.newLoadValue().evaluateGeneric(key);
+            value = Optional.ofNullable(v);
+            if (v == null) {
+                return;
+            }
+            final FDate unadj;
+            if (v instanceof IHistoricalEntry) {
+                final IHistoricalEntry<V> cValue = (IHistoricalEntry<V>) v;
+                unadj = cValue.getKey();
+            } else if (v instanceof FDate) {
+                unadj = (FDate) v;
+            } else if (v instanceof IHistoricalValue) {
+                final IHistoricalValue<V> cValue = (IHistoricalValue<V>) v;
+                final IHistoricalEntry<V> ccValue = (IHistoricalEntry<V>) cValue.asHistoricalEntry();
+                unadj = ccValue.getKey();
+            } else {
+                unadj = internalMethods.extractKey(key, v);
+            }
+            key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
+        } finally {
+            lock.unlock();
         }
-        final V v = internalMethods.newLoadValue().evaluateGeneric(key);
-        value = Optional.ofNullable(v);
-        if (v == null) {
-            return;
-        }
-        final FDate unadj;
-        if (v instanceof IHistoricalEntry) {
-            final IHistoricalEntry<V> cValue = (IHistoricalEntry<V>) v;
-            unadj = cValue.getKey();
-        } else if (v instanceof FDate) {
-            unadj = (FDate) v;
-        } else if (v instanceof IHistoricalValue) {
-            final IHistoricalValue<V> cValue = (IHistoricalValue<V>) v;
-            final IHistoricalEntry<V> ccValue = (IHistoricalEntry<V>) cValue.asHistoricalEntry();
-            unadj = ccValue.getKey();
-        } else {
-            unadj = internalMethods.extractKey(key, v);
-        }
-        key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
     }
 
     public FDate getMemoizedPrevKey() {
@@ -115,7 +130,8 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
         if (prevKey != null || prevKeyComputed) {
             return prevKey;
         }
-        synchronized (this) {
+        lock.lock();
+        try {
             if (prevKey != null || prevKeyComputed) {
                 return prevKey;
             }
@@ -135,30 +151,38 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
             prevKey = adj;
             prevKeyComputed = true;
             return prevKey;
+        } finally {
+            lock.unlock();
         }
     }
 
-    public synchronized void setPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate prev) {
-        if (prev == null || prev.isAfterNotNullSafe(key)) {
-            this.prevKey = null;
+    public void setPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate prev) {
+        lock.lock();
+        try {
+            if (prev == null || prev.isAfterNotNullSafe(key)) {
+                this.prevKey = null;
+                this.prevKeyComputed = true;
+                return;
+            }
+            final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(prev);
+            if (adj.isAfterNotNullSafe(key)) {
+                this.prevKey = null;
+                this.prevKeyComputed = true;
+                return;
+            }
+            this.prevKey = adj;
             this.prevKeyComputed = true;
-            return;
+        } finally {
+            lock.unlock();
         }
-        final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(prev);
-        if (adj.isAfterNotNullSafe(key)) {
-            this.prevKey = null;
-            this.prevKeyComputed = true;
-            return;
-        }
-        this.prevKey = adj;
-        this.prevKeyComputed = true;
     }
 
     public FDate getNextKey(final IHistoricalCacheInternalMethods<V> internalMethods) {
         if (nextKey != null || nextKeyComputed) {
             return nextKey;
         }
-        synchronized (this) {
+        lock.lock();
+        try {
             if (nextKey != null || nextKeyComputed) {
                 return nextKey;
             }
@@ -178,23 +202,30 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
             nextKey = adj;
             nextKeyComputed = true;
             return nextKey;
+        } finally {
+            lock.unlock();
         }
     }
 
-    public synchronized void setNextKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate next) {
-        if (next == null || next.isBeforeOrEqualToNotNullSafe(key)) {
-            this.nextKey = null;
+    public void setNextKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate next) {
+        lock.lock();
+        try {
+            if (next == null || next.isBeforeOrEqualToNotNullSafe(key)) {
+                this.nextKey = null;
+                this.nextKeyComputed = true;
+                return;
+            }
+            final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(next);
+            if (adj.isBeforeOrEqualToNotNullSafe(key)) {
+                this.nextKey = null;
+                this.nextKeyComputed = true;
+                return;
+            }
+            this.nextKey = adj;
             this.nextKeyComputed = true;
-            return;
+        } finally {
+            lock.unlock();
         }
-        final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(next);
-        if (adj.isBeforeOrEqualToNotNullSafe(key)) {
-            this.nextKey = null;
-            this.nextKeyComputed = true;
-            return;
-        }
-        this.nextKey = adj;
-        this.nextKeyComputed = true;
     }
 
     @Override

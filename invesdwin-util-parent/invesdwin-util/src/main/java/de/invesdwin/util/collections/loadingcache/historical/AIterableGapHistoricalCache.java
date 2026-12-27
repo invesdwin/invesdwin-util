@@ -2,13 +2,16 @@ package de.invesdwin.util.collections.loadingcache.historical;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
+import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
@@ -19,6 +22,7 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
     private ICloseableIterable<V> delegate;
     private volatile DelegateSnapshot<V> delegateSnapshot;
     private volatile boolean delegateSnapshotUnavailable;
+    private final AtomicReference<ILock> delegateSnapshotLockRef = new AtomicReference<>();
 
     protected synchronized ICloseableIterable<V> getDelegate() {
         if (delegate == null) {
@@ -147,7 +151,30 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
      * and finite within the bound. Any violation marks the snapshot unavailable so lookups keep using the original
      * delegate scan semantics without retaining a copied snapshot.
      */
-    private synchronized DelegateSnapshot<V> getDelegateSnapshot() {
+    private DelegateSnapshot<V> getDelegateSnapshot() {
+        final ILock lock = getDelegateSnapshotLock();
+        lock.lock();
+        try {
+            return getDelegateSnapshotUnlocked();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private ILock getDelegateSnapshotLock() {
+        final ILock lock = delegateSnapshotLockRef.get();
+        if (lock != null) {
+            return lock;
+        }
+        final ILock created = ILockCollectionFactory.getInstance(isThreadSafe())
+                .newLock(AIterableGapHistoricalCache.class.getSimpleName() + "_delegateSnapshot");
+        if (delegateSnapshotLockRef.compareAndSet(null, created)) {
+            return created;
+        }
+        return delegateSnapshotLockRef.get();
+    }
+
+    private DelegateSnapshot<V> getDelegateSnapshotUnlocked() {
         if (delegateSnapshot != null) {
             return delegateSnapshot;
         }
