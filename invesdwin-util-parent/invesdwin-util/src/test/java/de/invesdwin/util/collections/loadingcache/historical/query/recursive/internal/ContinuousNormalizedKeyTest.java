@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -13,8 +12,8 @@ import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.IValuesMap;
 import de.invesdwin.util.collections.loadingcache.historical.IndexedHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheRuntimeException;
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
@@ -121,7 +120,7 @@ public class ContinuousNormalizedKeyTest {
 
     private static class ContinuousFixture extends AHistoricalCache<RecValue> {
         private final WeekendProvider provider;
-        private final Map<FDate, AtomicInteger> valuesMapGets = new HashMap<>();
+        private final Map<FDate, AtomicInteger> valuesMapGets = ILockCollectionFactory.getInstance(false).newMap();
         private AContinuousRecursiveHistoricalCacheQuery<RecValue> recursiveQuery;
         private int armedRuntimeResetDay = -1;
         private int recoveryClearCount;
@@ -246,7 +245,8 @@ public class ContinuousNormalizedKeyTest {
         }
     }
 
-    private static final class WeekendProvider extends ANonRecursivePullingHistoricalCacheAdjustKeyProvider {
+    private static final class WeekendProvider
+            extends de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider {
         private final FDate bound;
         private int weekendDay = -1;
         private int weekendToDay = -1;
