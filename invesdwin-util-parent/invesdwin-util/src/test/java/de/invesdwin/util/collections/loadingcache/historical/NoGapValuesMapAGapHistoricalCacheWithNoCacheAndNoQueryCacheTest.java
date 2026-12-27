@@ -154,7 +154,7 @@ public class NoGapValuesMapAGapHistoricalCacheWithNoCacheAndNoQueryCacheTest ext
         for (final FDate entity : entities) {
             Assertions.assertThat(cache.query().getValue(entity.addDays(2))).isNotNull();
         }
-        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(39);
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(43);
         Assertions.assertThat(countReadNewestValueTo).isEqualTo(6);
     }
 

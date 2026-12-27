@@ -152,8 +152,27 @@ public class NoGapValuesMapAGapHistoricalCacheTest extends ABaseHistoricalCacheT
         for (final FDate entity : entities) {
             Assertions.assertThat(cache.query().getValue(entity.addDays(2))).isNotNull();
         }
-        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(26);
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(34);
         Assertions.assertThat(countReadNewestValueTo).isEqualTo(6);
+    }
+
+    @Test
+    public void testResetBoundsDoNotKeepStaleLoadFurtherValuesAfterShrunkReload() {
+        returnMaxResults = testReturnMaxResultsValue;
+        final List<FDate> original = new ArrayList<>(entities);
+        for (final FDate entity : original) {
+            Assertions.assertThat(cache.query().getValue(entity)).isNotNull();
+        }
+        entities.remove(entities.size() - 1);
+        entities.remove(entities.size() - 1);
+        cache.clear();
+        final List<FDate> reloaded = new ArrayList<>();
+        for (final FDate entity : entities) {
+            reloaded.add(cache.query().getValue(entity.addDays(1)));
+        }
+        Assertions.assertThat(reloaded).hasSize(entities.size());
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(7);
+        Assertions.assertThat(countReadNewestValueTo).isEqualTo(4);
     }
 
     @Test

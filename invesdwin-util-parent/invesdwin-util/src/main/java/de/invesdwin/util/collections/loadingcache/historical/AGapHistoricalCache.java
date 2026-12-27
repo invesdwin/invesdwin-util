@@ -629,6 +629,12 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
             //remove flags so that the limit check gets skipped if get has not been called yet and this method might be called again
             maxKeyInDB = null;
             minKeyInDB = null;
+            minKeyInDBFromLoadFurtherValues = null;
+            maxKeyInDBFromLoadFurtherValues = null;
+            //the query bounds describe the cleared window too; updateMinKey/updateMaxKey derive
+            //newMinKey/newMaxKey and the previousMaxKey reload shortcut from them on the next load
+            maxKey = null;
+            minKey = null;
             //a clear forces the list to be completely reloaded next time get is called
             furtherValues.clear();
             lastValuesFromFurtherValues.clear();
