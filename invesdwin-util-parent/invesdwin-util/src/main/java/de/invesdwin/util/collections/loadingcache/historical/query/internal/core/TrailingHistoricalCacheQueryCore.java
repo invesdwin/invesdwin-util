@@ -23,7 +23,6 @@ import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.query.index.QueryCoreIndex;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.error.Throwables;
@@ -270,8 +269,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
                             + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
                 }
                 final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
-                indexedKey.putQueryCoreIndex(this,
-                        new QueryCoreIndex(cachedPreviousEntries_modCount, i - newIncrementIndex));
+                indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount, i - newIncrementIndex);
                 prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
             }
             if (prependLastIndex >= 0 && !cachedPreviousEntries.isEmpty()) {
@@ -304,14 +302,14 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
                 }
             }
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, appendEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
         }
         final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null) {
             maximumSize = maybeIncreaseMaximumSize(trailing.size());

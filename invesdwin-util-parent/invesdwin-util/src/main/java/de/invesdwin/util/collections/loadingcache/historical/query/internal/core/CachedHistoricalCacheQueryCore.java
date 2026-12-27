@@ -386,8 +386,7 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
                             + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
                 }
                 final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
-                indexedKey.putQueryCoreIndex(this,
-                        new QueryCoreIndex(cachedPreviousEntries_modCount, i - newIncrementIndex));
+                indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount, i - newIncrementIndex);
                 prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
             }
             if (prependLastIndex >= 0 && !cachedPreviousEntries.isEmpty()) {
@@ -430,14 +429,14 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
                 }
             }
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, appendEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
         }
         final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         cachedPreviousEntriesKey = indexedKey;
         Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null) {
@@ -618,8 +617,8 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             final ACachedEntriesHistoricalCacheQueryCore<V> useIndex) {
         if (useIndex != null) {
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-            indexedKey.putQueryCoreIndex(useIndex, new QueryCoreIndex(useIndex.cachedPreviousEntries_modCount,
-                    index - useIndex.cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(useIndex, useIndex.cachedPreviousEntries_modCount,
+                    index - useIndex.cachedPreviousEntries_modIncrementIndex.intValue());
         }
     }
 

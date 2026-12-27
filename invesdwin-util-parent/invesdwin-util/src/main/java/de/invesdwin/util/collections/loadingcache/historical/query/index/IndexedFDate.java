@@ -104,10 +104,14 @@ public class IndexedFDate extends FDate {
     public synchronized void putQueryCoreIndex(
             final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore,
             final QueryCoreIndex queryCoreIndex) {
+        putQueryCoreIndex(queryCore, queryCoreIndex.getModCount(), queryCoreIndex.getIndex());
+    }
+
+    public synchronized void putQueryCoreIndex(
+            final de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<?> queryCore,
+            final int modCount, final int index) {
         final int identityHashCode = queryCore.hashCode();
-        final IdentityQueryCoreIndex identityQueryCoreIndex = new IdentityQueryCoreIndex(identityHashCode,
-                queryCoreIndex);
-        put(identityQueryCoreIndex);
+        put(new IdentityQueryCoreIndex(identityHashCode, modCount, index));
     }
 
     private void put(final IdentityQueryCoreIndex identityQueryCoreIndex) {

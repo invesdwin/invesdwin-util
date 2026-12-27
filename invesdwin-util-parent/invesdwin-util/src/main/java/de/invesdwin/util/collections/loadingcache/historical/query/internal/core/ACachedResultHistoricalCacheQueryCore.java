@@ -22,7 +22,6 @@ import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheException;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.query.index.QueryCoreIndex;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.FilterDuplicateKeysList;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheAssertValue;
 import de.invesdwin.util.math.Integers;
@@ -109,8 +108,8 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             }
 
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, latestEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
 
@@ -136,8 +135,8 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
 
         }
         final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         cachedPreviousEntriesKey = indexedKey;
     }
 

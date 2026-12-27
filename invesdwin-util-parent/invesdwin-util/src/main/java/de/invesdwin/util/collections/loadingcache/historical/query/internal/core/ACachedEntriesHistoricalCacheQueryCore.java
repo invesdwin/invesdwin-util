@@ -15,7 +15,6 @@ import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistorical
 import de.invesdwin.util.collections.loadingcache.historical.query.DisabledHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.query.index.QueryCoreIndex;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheAssertValue;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
@@ -70,8 +69,8 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
         for (int i = 0; i < trailing.size(); i++) {
             final IHistoricalEntry<V> entry = trailing.get(i);
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(entry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    i - cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    i - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, entry.getValue());
             cachedPreviousEntries.add(indexedEntry);
             trailing.set(i, indexedEntry);
@@ -79,8 +78,8 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
 
         //attach indexed key to outer key at least
         final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         return indexedKey;
     }
 
@@ -144,8 +143,8 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
             final IHistoricalEntry<V> latestEntry) {
         if (latestEntry != null) {
             final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, latestEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
 
@@ -158,8 +157,8 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
         }
         //attach indexed key to outer key at least
         final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
     }
 
 }
