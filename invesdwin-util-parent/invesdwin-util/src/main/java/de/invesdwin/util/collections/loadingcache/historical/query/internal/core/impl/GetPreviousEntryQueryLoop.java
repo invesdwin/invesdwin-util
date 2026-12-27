@@ -46,12 +46,14 @@ public class GetPreviousEntryQueryLoop<V> {
                 if (iterations == 0) {
                     previousPreviousKey = previousKey;
                 } else {
-                    final FDate memoizedPreviousKey = previousEntry instanceof IndexedHistoricalEntry
+                    final IndexedHistoricalEntry<V> indexedPreviousEntry = previousEntry instanceof IndexedHistoricalEntry
                             && previousKey.equalsNotNullSafe(previousEntry.getKey())
-                                    ? ((IndexedHistoricalEntry<V>) previousEntry).getMemoizedPrevKey()
+                                    ? (IndexedHistoricalEntry<V>) previousEntry
                                     : null;
-                    if (memoizedPreviousKey != null) {
-                        previousPreviousKey = memoizedPreviousKey;
+                    final boolean memoized = indexedPreviousEntry != null
+                            && indexedPreviousEntry.isPrevKeyComputed();
+                    if (memoized) {
+                        previousPreviousKey = indexedPreviousEntry.getMemoizedPrevKey();
                     } else {
                         previousPreviousKey = core.getParent().calculatePreviousKey(previousKey);
                     }

@@ -130,8 +130,20 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             return WrapperCloseableIterable.maybeWrap(result);
         } else {
             cachedQueryActive.setTrue();
-            final List<IHistoricalEntry<V>> result = getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
-            return new UnlockingResultIterable(WrapperCloseableIterable.maybeWrap(result));
+            boolean unlockDeferred = false;
+            try {
+                final List<IHistoricalEntry<V>> result = getPreviousEntriesListUnlocked(query, key,
+                        shiftBackUnits);
+                final ICloseableIterable<IHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                        WrapperCloseableIterable.maybeWrap(result));
+                unlockDeferred = true;
+                return unlockingResultIterable;
+            } finally {
+                if (!unlockDeferred) {
+                    cachedQueryActive.setFalse();
+                    cachedQueryActiveLock.unlock();
+                }
+            }
         }
     }
 

@@ -17,6 +17,8 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     private volatile Optional<V> value;
     private volatile FDate prevKey;
     private volatile FDate nextKey;
+    private volatile boolean prevKeyComputed;
+    private volatile boolean nextKeyComputed;
 
     public IndexedHistoricalEntry(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate key) {
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
@@ -101,84 +103,98 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
         return nextKey;
     }
 
-    public FDate getPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods) {
-        if (prevKey == null) {
-            synchronized (this) {
-                if (prevKey == null) {
-                    internalMethods.invokeRefreshIfRequested();
-                    final FDate unadj = internalMethods.innerCalculatePreviousKey(key);
-                    if (unadj == null) {
-                        return null;
-                    }
-                    if (unadj.isAfterNotNullSafe(key)) {
-                        return null;
-                    }
-                    final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
-                    if (adj.isAfterNotNullSafe(key)) {
-                        return null;
-                    }
-                    prevKey = adj;
-                }
-            }
-        }
-        return prevKey;
+    public boolean isPrevKeyComputed() {
+        return prevKeyComputed;
     }
 
-    public void setPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate prev) {
-        if (prev == null) {
-            this.prevKey = null;
-            return;
+    public boolean isNextKeyComputed() {
+        return nextKeyComputed;
+    }
+
+    public FDate getPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods) {
+        if (prevKey != null || prevKeyComputed) {
+            return prevKey;
         }
-        if (prev.isAfterNotNullSafe(key)) {
+        synchronized (this) {
+            if (prevKey != null || prevKeyComputed) {
+                return prevKey;
+            }
+            internalMethods.invokeRefreshIfRequested();
+            final FDate unadj = internalMethods.innerCalculatePreviousKey(key);
+            if (unadj == null || unadj.isAfterNotNullSafe(key)) {
+                prevKey = null;
+                prevKeyComputed = true;
+                return null;
+            }
+            final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
+            if (adj.isAfterNotNullSafe(key)) {
+                prevKey = null;
+                prevKeyComputed = true;
+                return null;
+            }
+            prevKey = adj;
+            prevKeyComputed = true;
+            return prevKey;
+        }
+    }
+
+    public synchronized void setPrevKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate prev) {
+        if (prev == null || prev.isAfterNotNullSafe(key)) {
             this.prevKey = null;
+            this.prevKeyComputed = true;
             return;
         }
         final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(prev);
         if (adj.isAfterNotNullSafe(key)) {
             this.prevKey = null;
+            this.prevKeyComputed = true;
             return;
         }
         this.prevKey = adj;
+        this.prevKeyComputed = true;
     }
 
     public FDate getNextKey(final IHistoricalCacheInternalMethods<V> internalMethods) {
-        if (nextKey == null) {
-            synchronized (this) {
-                if (nextKey == null) {
-                    internalMethods.invokeRefreshIfRequested();
-                    final FDate unadj = internalMethods.innerCalculateNextKey(key);
-                    if (unadj == null) {
-                        return null;
-                    }
-                    if (unadj.isBeforeOrEqualToNotNullSafe(key)) {
-                        return null;
-                    }
-                    final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
-                    if (adj.isBeforeOrEqualToNotNullSafe(key)) {
-                        return null;
-                    }
-                    nextKey = adj;
-                }
-            }
+        if (nextKey != null || nextKeyComputed) {
+            return nextKey;
         }
-        return nextKey;
+        synchronized (this) {
+            if (nextKey != null || nextKeyComputed) {
+                return nextKey;
+            }
+            internalMethods.invokeRefreshIfRequested();
+            final FDate unadj = internalMethods.innerCalculateNextKey(key);
+            if (unadj == null || unadj.isBeforeOrEqualToNotNullSafe(key)) {
+                nextKey = null;
+                nextKeyComputed = true;
+                return null;
+            }
+            final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(unadj);
+            if (adj.isBeforeOrEqualToNotNullSafe(key)) {
+                nextKey = null;
+                nextKeyComputed = true;
+                return null;
+            }
+            nextKey = adj;
+            nextKeyComputed = true;
+            return nextKey;
+        }
     }
 
-    public void setNextKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate next) {
-        if (next == null) {
+    public synchronized void setNextKey(final IHistoricalCacheInternalMethods<V> internalMethods, final FDate next) {
+        if (next == null || next.isBeforeOrEqualToNotNullSafe(key)) {
             this.nextKey = null;
-            return;
-        }
-        if (next.isBeforeOrEqualToNotNullSafe(key)) {
-            this.nextKey = null;
+            this.nextKeyComputed = true;
             return;
         }
         final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(next);
         if (adj.isBeforeOrEqualToNotNullSafe(key)) {
             this.nextKey = null;
+            this.nextKeyComputed = true;
             return;
         }
         this.nextKey = adj;
+        this.nextKeyComputed = true;
     }
 
     @Override

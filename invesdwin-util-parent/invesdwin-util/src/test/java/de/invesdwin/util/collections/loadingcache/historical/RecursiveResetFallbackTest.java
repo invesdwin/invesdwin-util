@@ -8,6 +8,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.loadingcache.historical.query.recursive.IRecursiveHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal.AContinuousRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal.AUnstableRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -39,26 +41,53 @@ public class RecursiveResetFallbackTest {
 
     @Test
     public void previousKeyAfterKeyFailsFastWithoutResetRetry() {
-        final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2);
-        try {
-            parent.recursiveQuery().getPreviousValue(day(2), day(3));
-            Assertions.fail("previousKey after key should fail immediately");
-        } catch (final IllegalArgumentException e) {
-            Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+        for (final boolean continuous : new boolean[] { false, true }) {
+            final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2, continuous);
+            try {
+                parent.recursiveQuery().getPreviousValue(day(2), day(3));
+                Assertions.fail("previousKey after key should fail immediately");
+            } catch (final IllegalArgumentException e) {
+                Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+            }
+            Assertions.assertThat(parent.getResetCount()).isZero();
         }
-        Assertions.assertThat(parent.getResetCount()).isZero();
     }
 
     @Test
     public void cachedPreviousKeyAfterKeyFailsFastWithoutResetLookup() {
-        final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2);
-        parent.prefillTimeline(5);
-        try {
-            parent.recursiveQuery().getPreviousValue(day(2), day(3));
-            Assertions.fail("cached previousKey after key should fail immediately");
-        } catch (final IllegalArgumentException e) {
-            Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+        for (final boolean continuous : new boolean[] { false, true }) {
+            final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2, continuous);
+            parent.prefillTimeline(5);
+            try {
+                parent.recursiveQuery().getPreviousValue(day(2), day(3));
+                Assertions.fail("cached previousKey after key should fail immediately");
+            } catch (final IllegalArgumentException e) {
+                Assertions.assertThat(e.getMessage()).contains("cannot be after key");
+            }
+            Assertions.assertThat(parent.getResetCount()).isZero();
         }
+    }
+
+    @Test
+    public void unrelatedFailureInRecoveryRetryPropagatesInsteadOfRetrying() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2);
+        parent.prefillTimeline(110);
+        parent.armScratchLoss(98);
+        parent.armUnrelatedRecoveryFailure();
+        try {
+            parent.computeAt(day(100));
+            Assertions.fail("unrelated recovery failure should propagate");
+        } catch (final IllegalStateException e) {
+            Assertions.assertThat(e.getMessage()).isEqualTo("injected unrelated recovery failure");
+        }
+        Assertions.assertThat(parent.getResetCount()).isEqualTo(1);
+    }
+
+    @Test
+    public void continuousColdRecursionHandlesUnsetRecursionWindow() {
+        final RecursiveProbeParent parent = new RecursiveProbeParent(3, 2, true);
+        final RecValue result = parent.computeAt(day(4));
+        Assertions.assertThat(result).isNotNull();
         Assertions.assertThat(parent.getResetCount()).isZero();
     }
 
@@ -94,29 +123,64 @@ public class RecursiveResetFallbackTest {
 
     private static final class RecursiveProbeParent extends AHistoricalCache<RecValue> {
 
-        private AUnstableRecursiveHistoricalCacheQuery<RecValue> recursiveQuery;
+        private IRecursiveHistoricalCacheQuery<RecValue> recursiveQuery;
         private int resetCount;
         private boolean manualClear;
+        private boolean failUnrelatedRecoveryOnce;
         private int armedFaultDay = -1;
         private boolean manualClearObserved;
 
         RecursiveProbeParent(final int recursionCount, final int unstableRecursionCount) {
-            this.recursiveQuery = new AUnstableRecursiveHistoricalCacheQuery<RecValue>(this, recursionCount,
-                    unstableRecursionCount) {
+            this(recursionCount, unstableRecursionCount, false);
+        }
 
+        RecursiveProbeParent(final int recursionCount, final int unstableRecursionCount, final boolean continuous) {
+            this.recursiveQuery = newRecursiveQuery(recursionCount, unstableRecursionCount, continuous);
+        }
+
+        private IRecursiveHistoricalCacheQuery<RecValue> newRecursiveQuery(final int recursionCount,
+                final int unstableRecursionCount, final boolean continuous) {
+            if (continuous) {
+                return new AContinuousRecursiveHistoricalCacheQuery<RecValue>(this, recursionCount) {
+                    @Override
+                    protected RecValue getInitialValue(final FDate previousKey) {
+                        return RecursiveProbeParent.this.initialRecValue(previousKey);
+                    }
+
+                    @Override
+                    protected void resetForRetry() {
+                        RecursiveProbeParent.this.recordReset();
+                        super.resetForRetry();
+                    }
+                };
+            }
+            return new AUnstableRecursiveHistoricalCacheQuery<RecValue>(this, recursionCount,
+                    unstableRecursionCount) {
                 @Override
                 protected RecValue getInitialValue(final FDate previousKey) {
-                    return new RecValue(previousKey, INITIAL_VALUE);
+                    return RecursiveProbeParent.this.initialRecValue(previousKey);
                 }
 
                 @Override
                 protected void resetForRetry() {
-                    if (!RecursiveProbeParent.this.manualClear) {
-                        RecursiveProbeParent.this.resetCount++;
-                    }
+                    RecursiveProbeParent.this.recordReset();
                     super.resetForRetry();
                 }
             };
+        }
+
+        private RecValue initialRecValue(final FDate previousKey) {
+            if (failUnrelatedRecoveryOnce && resetCount >= 1) {
+                failUnrelatedRecoveryOnce = false;
+                throw new IllegalStateException("injected unrelated recovery failure");
+            }
+            return new RecValue(previousKey, INITIAL_VALUE);
+        }
+
+        private void recordReset() {
+            if (!manualClear) {
+                resetCount++;
+            }
         }
 
         void prefillTimeline(final int maxDay) {
@@ -134,11 +198,15 @@ public class RecursiveResetFallbackTest {
             this.armedFaultDay = day;
         }
 
+        void armUnrelatedRecoveryFailure() {
+            this.failUnrelatedRecoveryOnce = true;
+        }
+
         RecValue computeAt(final FDate key) {
             return newLoadValue().evaluateGeneric(key);
         }
 
-        AUnstableRecursiveHistoricalCacheQuery<RecValue> recursiveQuery() {
+        IRecursiveHistoricalCacheQuery<RecValue> recursiveQuery() {
             return recursiveQuery;
         }
 

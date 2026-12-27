@@ -103,9 +103,20 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
             }
         } else {
             cachedQueryActive.setTrue();
-            final ICloseableIterable<IHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query, key,
-                    shiftBackUnits);
-            return new UnlockingResultIterable(result);
+            boolean unlockDeferred = false;
+            try {
+                final ICloseableIterable<IHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query,
+                        key, shiftBackUnits);
+                final ICloseableIterable<IHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                        result);
+                unlockDeferred = true;
+                return unlockingResultIterable;
+            } finally {
+                if (!unlockDeferred) {
+                    cachedQueryActive.setFalse();
+                    cachedQueryActiveLock.unlock();
+                }
+            }
         }
     }
 

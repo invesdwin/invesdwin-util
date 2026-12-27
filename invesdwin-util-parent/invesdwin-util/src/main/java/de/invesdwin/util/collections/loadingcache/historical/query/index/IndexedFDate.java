@@ -20,18 +20,22 @@ public class IndexedFDate extends FDate {
         super(key);
         if (key instanceof IndexedFDate) {
             final IndexedFDate indexedKey = (IndexedFDate) key;
-            this.indexFalse = indexedKey.indexFalse;
-            this.indexTrue = indexedKey.indexTrue;
-            this.indexesRoundRobin = indexedKey.indexesRoundRobin;
-            this.extractKeyProviderHashCode = indexedKey.extractKeyProviderHashCode;
-            this.extractKeyProviderExtractedKey = indexedKey.extractKeyProviderExtractedKey;
+            synchronized (indexedKey) {
+                this.indexFalse = indexedKey.indexFalse;
+                this.indexTrue = indexedKey.indexTrue;
+                this.indexesRoundRobin = indexedKey.indexesRoundRobin;
+                this.extractKeyProviderHashCode = indexedKey.extractKeyProviderHashCode;
+                this.extractKeyProviderExtractedKey = indexedKey.extractKeyProviderExtractedKey;
+            }
         } else {
-            final Object existingExtension = key.getExtension();
-            //don't replace an existing extension
-            if (existingExtension == null || existingExtension instanceof IndexedFDate) {
-                key.setExtension(this);
-            } else {
-                setExtension(existingExtension);
+            synchronized (key) {
+                final Object existingExtension = key.getExtension();
+                //don't replace an existing extension
+                if (existingExtension == null || existingExtension instanceof IndexedFDate) {
+                    key.setExtension(this);
+                } else {
+                    setExtension(existingExtension);
+                }
             }
             this.indexesRoundRobin = true;
         }
@@ -138,7 +142,7 @@ public class IndexedFDate extends FDate {
         return false;
     }
 
-    public <V> FDate maybeExtractKey(
+    public synchronized <V> FDate maybeExtractKey(
             final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
             final IHistoricalCacheAdjustKeyProvider adjustKeyProvider, final V value) {
         if (value == null) {
@@ -155,7 +159,7 @@ public class IndexedFDate extends FDate {
         return extractKeyProviderExtractedKey;
     }
 
-    public IndexedFDate putExtractedKey(
+    public synchronized IndexedFDate putExtractedKey(
             final de.invesdwin.util.collections.loadingcache.historical.key.internal.IHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
             final IHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
         final int identityHashCode = extractKeyProvider.hashCode();

@@ -14,6 +14,7 @@ import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.FilterDuplicateKeysList;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.AHistoricalCachePreviousKeysQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.IHistoricalCachePreviousKeysQueryInterceptor;
+import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheIncreaseMaximumSizeListener;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -85,6 +86,39 @@ public class HistoricalCacheLookupOptimizationTest {
         Assertions.assertThat(values).isEmpty();
     }
 
+    @Test
+    public void shrinkingPullKeepsMonotonicHighestAllowedBound() {
+        final TimelineCache parent = new TimelineCache(timeline());
+        final ShrinkingProvider provider = new ShrinkingProvider(parent);
+        final FDate day2 = timeline().get(1);
+        final FDate day3 = timeline().get(2);
+        final FDate day4 = timeline().get(3);
+        provider.setNextHighestAllowedKey(day3);
+        Assertions.assertThat(provider.adjustKey(day4)).isEqualTo(day3);
+        provider.setNextHighestAllowedKey(day2);
+        Assertions.assertThat(provider.adjustKey(day4)).isEqualTo(day3);
+        Assertions.assertThat(provider.getHighestAllowedKey(false)).isEqualTo(day3);
+        Assertions.assertThat(provider.getPreviousHighestAllowedKey()).isNull();
+    }
+
+    @Test
+    public void computedNullBoundaryLinksAreMemoized() {
+        final List<FDate> timeline = timeline();
+        final TimelineCache cache = new TimelineCache(timeline);
+        final IndexedHistoricalEntry<FDate> beforeEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                FDateBuilder.newDate(1999, 12, 30));
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        final IndexedHistoricalEntry<FDate> afterEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
+                timeline.get(timeline.size() - 1).addDays(2));
+        Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
+        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
+    }
+
     private static List<FDate> timeline() {
         final List<FDate> timeline = new ArrayList<>();
         timeline.add(FDateBuilder.newDate(2000, 1, 1));
@@ -96,6 +130,8 @@ public class HistoricalCacheLookupOptimizationTest {
 
     private static class TimelineCache extends AGapHistoricalCache<FDate> {
         private final List<FDate> timeline;
+        private int previousKeyCalculationCount;
+        private int nextKeyCalculationCount;
 
         TimelineCache(final List<FDate> timeline) {
             this.timeline = timeline;
@@ -134,12 +170,45 @@ public class HistoricalCacheLookupOptimizationTest {
 
         @Override
         protected FDate innerCalculatePreviousKey(final FDate key) {
+            previousKeyCalculationCount++;
+            if (key.isBeforeNotNullSafe(timeline.get(0))) {
+                return null;
+            }
             return key.addDays(-1);
         }
 
         @Override
         protected FDate innerCalculateNextKey(final FDate key) {
+            nextKeyCalculationCount++;
+            if (key.isAfterNotNullSafe(timeline.get(timeline.size() - 1))) {
+                return null;
+            }
             return key.addDays(1);
+        }
+
+        int getPreviousKeyCalculationCount() {
+            return previousKeyCalculationCount;
+        }
+
+        int getNextKeyCalculationCount() {
+            return nextKeyCalculationCount;
+        }
+    }
+
+    private static class ShrinkingProvider extends ANonRecursivePullingHistoricalCacheAdjustKeyProvider {
+        private FDate nextHighestAllowedKey;
+
+        ShrinkingProvider(final AHistoricalCache<?> parent) {
+            super(parent);
+        }
+
+        void setNextHighestAllowedKey(final FDate nextHighestAllowedKey) {
+            this.nextHighestAllowedKey = nextHighestAllowedKey;
+        }
+
+        @Override
+        protected FDate innerGetHighestAllowedKey() {
+            return nextHighestAllowedKey;
         }
     }
 

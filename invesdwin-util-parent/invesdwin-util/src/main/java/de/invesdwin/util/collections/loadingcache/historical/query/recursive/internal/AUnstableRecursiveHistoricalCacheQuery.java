@@ -2,7 +2,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
 import java.util.Iterator;
-import java.util.Optional;
 
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
@@ -37,6 +36,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
 
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager
             .getLogger(AUnstableRecursiveHistoricalCacheQuery.class);
+    private static final Object NULL_VALUE = new Object();
 
     private final AHistoricalCache<V> parent;
     private final int recursionCount;
@@ -65,7 +65,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
 
     //cache separately since the parent could encounter more evictions than this internal cache
     private ALoadingCache<FDate, V> cachedResults;
-    private final IEvictionMap<FDate, Optional<V>> cachedRecursionResults;
+    private final IEvictionMap<FDate, V> cachedRecursionResults;
 
     public AUnstableRecursiveHistoricalCacheQuery(final AHistoricalCache<V> parent, final int recursionCount,
             final int unstableRecursionCount) {
@@ -91,7 +91,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
 
             @Override
             protected V loadValue(final FDate key) {
-                return internalGetPreviousValueByRecursion(key);
+                return wrapNullableValue(internalGetPreviousValueByRecursion(key));
             }
 
             @Override
@@ -224,6 +224,16 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private static <T> T wrapNullableValue(final T value) {
+        return value == null ? (T) NULL_VALUE : value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T unwrapNullableValue(final T value) {
+        return value == NULL_VALUE ? null : value;
+    }
+
     private void incrementResets(final Throwable e) {
         countResets++;
         //CHECKSTYLE:OFF
@@ -237,7 +247,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
         try {
             //need to fetch adj previous key inside retry, since that is sometimes wrong
             final FDate adjPreviousKey = parentQueryWithFuture.getKey(previousKey);
-            return cachedResults.get(adjPreviousKey);
+            return unwrapNullableValue(cachedResults.get(adjPreviousKey));
         } catch (final Throwable t) {
             if (Throwables.isCausedByType(t, ResetCacheRuntimeException.class)) {
                 incrementResets(t);
@@ -251,8 +261,11 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
                     final FDate adjPreviousKey = parentQueryWithFuture.getKey(previousKey);
                     return cachedResults.get(adjPreviousKey);
                 } catch (final Throwable t1) {
-                    throw new ResetCacheException("Follow up " + ResetCacheRuntimeException.class.getSimpleName()
-                            + " on retry after:" + t.toString(), t1);
+                    if (Throwables.isCausedByType(t1, ResetCacheRuntimeException.class)) {
+                        throw new ResetCacheException("Follow up " + ResetCacheRuntimeException.class.getSimpleName()
+                                + " on retry after:" + t.toString(), t1);
+                    }
+                    throw t1;
                 }
             } else {
                 throw t;
@@ -261,11 +274,12 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
     }
 
     private V duringRecursion(final FDate key, final FDate previousKey, final FDate firstAvailableKey) {
-        final Optional<V> cachedResult = cachedRecursionResults.get(previousKey);
+        final V cachedResult = cachedRecursionResults.get(previousKey);
         if (cachedResult != null) {
-            return cachedResult.orElse(null);
-        } else if (previousKey.isBeforeOrEqualToNotNullSafe(firstRecursionKey)
-                || lastRecursionKey.equalsNotNullSafe(firstAvailableKey) || key.equalsNotNullSafe(previousKey)) {
+            return unwrapNullableValue(cachedResult);
+        } else if (firstRecursionKey == null || previousKey.isBeforeOrEqualToNotNullSafe(firstRecursionKey)
+                || lastRecursionKey == null || lastRecursionKey.equalsNotNullSafe(firstAvailableKey)
+                || key.equalsNotNullSafe(previousKey)) {
             return getInitialValue(previousKey);
         } else {
             throw new ResetCacheRuntimeException(parent + ": the values between " + firstRecursionKey + " and "
@@ -289,7 +303,7 @@ public abstract class AUnstableRecursiveHistoricalCacheQuery<V> implements IRecu
                 //fill up the missing values
                 curRecursionKey = recursionKeysIterator.next();
                 value = parentQuery.computeValue(curRecursionKey);
-                cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
+                cachedRecursionResults.put(curRecursionKey, wrapNullableValue(value));
             }
             if (!lastRecursionKey.equalsNotNullSafe(curRecursionKey)) {
                 throw new ResetCacheRuntimeException("lastRecursionKey[" + lastRecursionKey
