@@ -10,6 +10,7 @@ import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.IndexedHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.DisabledHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryElementFilter;
@@ -616,18 +617,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     @Override
     public IHistoricalEntry<V> getPreviousEntryWithSameValueBetween(final FDate from, final FDate to, final V value) {
         FDate curKey = to;
+        IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
         boolean firstTry = true;
-        while (true) {
-            final int shiftBackUnits;
-            if (firstTry) {
-                shiftBackUnits = 0;
-            } else {
-                shiftBackUnits = 1;
-            }
-            final IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, shiftBackUnits);
-            if (previousEntry == null) {
-                return null;
-            }
+        while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (!firstTry && !previousKey.isBeforeNotNullSafe(curKey)) {
                 return null;
@@ -640,7 +632,36 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                 return previousEntry;
             }
             firstTry = false;
+            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
         }
+        return null;
+    }
+
+    /**
+     * Steps from the already-held predecessor instead of re-resolving the candidate key through shift-1 lookup, which
+     * would resolve the current candidate once more per step. Uses the memoized link when the entry carries one,
+     * otherwise calculates the predecessor once and resolves that key directly with the same future assertion contract.
+     */
+    private IHistoricalEntry<V> getPreviousEntryBefore(final FDate curKey, final IHistoricalEntry<V> previousEntry) {
+        final IndexedHistoricalEntry<V> indexedPreviousEntry = previousEntry instanceof IndexedHistoricalEntry
+                && curKey.equalsNotNullSafe(previousEntry.getKey())
+                        ? (IndexedHistoricalEntry<V>) previousEntry
+                        : null;
+        final FDate previousKey;
+        if (indexedPreviousEntry != null && indexedPreviousEntry.isPrevKeyComputed()) {
+            previousKey = indexedPreviousEntry.getMemoizedPrevKey();
+        } else {
+            previousKey = internalMethods.calculatePreviousKey(curKey);
+        }
+        if (previousKey == null) {
+            return null;
+        }
+        final IHistoricalEntry<V> potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
+                HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE);
+        if (potentialPreviousEntry == null) {
+            return null;
+        }
+        return assertValue.assertValue(internalMethods.getQueryCore().getParent(), curKey, potentialPreviousEntry);
     }
 
     @Override
@@ -659,18 +680,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
     public IHistoricalEntry<V> getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
             final V value) {
         FDate curKey = to;
+        IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
         boolean firstTry = true;
-        while (true) {
-            final int shiftBackUnits;
-            if (firstTry) {
-                shiftBackUnits = 0;
-            } else {
-                shiftBackUnits = 1;
-            }
-            final IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, shiftBackUnits);
-            if (previousEntry == null) {
-                return null;
-            }
+        while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (!firstTry && !previousKey.isBeforeNotNullSafe(curKey)) {
                 return null;
@@ -683,7 +695,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
                 return previousEntry;
             }
             firstTry = false;
+            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
         }
+        return null;
     }
 
     @Override
@@ -703,17 +717,8 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             final V value) {
         FDate curKey = key;
         int curTry = 0;
-        while (true) {
-            final int curShiftBackUnits;
-            if (curTry == 0) {
-                curShiftBackUnits = 0;
-            } else {
-                curShiftBackUnits = 1;
-            }
-            final IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, curShiftBackUnits);
-            if (previousEntry == null) {
-                return null;
-            }
+        IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
+        while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
                 return null;
@@ -726,7 +731,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             if (curTry > maxShiftBackUnits) {
                 return null;
             }
+            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
         }
+        return null;
     }
 
     @Override
@@ -746,17 +753,8 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             final V value) {
         FDate curKey = key;
         int curTry = 0;
-        while (true) {
-            final int curShiftBackUnits;
-            if (curTry == 0) {
-                curShiftBackUnits = 0;
-            } else {
-                curShiftBackUnits = 1;
-            }
-            final IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, curShiftBackUnits);
-            if (previousEntry == null) {
-                return null;
-            }
+        IHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
+        while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
                 return null;
@@ -769,7 +767,9 @@ public class HistoricalCacheQuery<V> implements IHistoricalCacheQuery<V> {
             if (curTry > maxShiftBackUnits) {
                 return null;
             }
+            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
         }
+        return null;
     }
 
     @Override
