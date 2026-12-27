@@ -64,6 +64,12 @@ public abstract class APushingRecursiveHistoricalResult<D, E, R extends APushing
 
     protected abstract D initData();
 
+    /**
+     * Returns an independent copy for the successor result so pushing an entry mutates only that copy; the predecessor
+     * keeps its original data for revisits. Subclasses with mutable payloads must override this with a snapshot copy.
+     */
+    protected abstract D copyData(D data);
+
     public final synchronized R pushToNext(final FDate key, final FDate previousKey) {
         if (key.equals(this.key)) {
             return getGenericThis();
@@ -95,10 +101,10 @@ public abstract class APushingRecursiveHistoricalResult<D, E, R extends APushing
         } else {
             final D value = dataRef.get();
             if (value != null) {
-                pushEntry(value, nextEntry);
+                final D nextValue = copyData(value);
+                pushEntry(nextValue, nextEntry);
                 final R nextResult = newResult(key, this.key, recursiveQuery);
-                nextResult.dataRef.set(value);
-                dataRef.set(null);
+                nextResult.dataRef.set(nextValue);
                 return nextResult;
             } else {
                 return newResult(key, this.key, recursiveQuery);

@@ -57,6 +57,11 @@ final class FullRecursionKeysResult
     }
 
     @Override
+    protected BufferingIterator<FDate> copyData(final BufferingIterator<FDate> data) {
+        return new BufferingIterator<FDate>(data.snapshot());
+    }
+
+    @Override
     protected void pushEntry(final BufferingIterator<FDate> data, final FDate nextEntry) {
         final IndexedFDate indexedTime = adjustKey(parent, nextEntry);
         data.add(indexedTime);
