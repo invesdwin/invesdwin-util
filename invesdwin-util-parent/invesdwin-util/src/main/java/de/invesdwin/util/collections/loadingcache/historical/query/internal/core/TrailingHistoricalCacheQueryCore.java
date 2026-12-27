@@ -127,7 +127,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private ICloseableIterable<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         if (!isQueryCacheCompatible(query)) {
-            final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key,
+            final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key,
                     shiftBackUnits);
             return WrapperCloseableIterable.maybeWrap(result);
         }
@@ -142,7 +142,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private ICloseableIterable<IHistoricalEntry<V>> defaultGetPreviousEntries(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         //explicitly not calling updateCachedPreviousResult for it to be reset, it will get updated later
         replaceCachedEntries(key, result);
         return WrapperCloseableIterable.maybeWrap(result);
@@ -186,7 +186,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
             return filterDuplicateKeys(cachedIterable);
         } else {
             final IHistoricalEntry<V> fristValueFromCache = cachedIterable.getFirstValueFromCache();
-            final List<IHistoricalEntry<V>> remainingResult = delegate.getPreviousEntriesListUnlocked(query,
+            final List<IHistoricalEntry<V>> remainingResult = delegate.getPreviousEntriesListUncached(query,
                     fristValueFromCache.getKey(), newUnitsBack + 1);
             if (remainingResult.isEmpty()) {
                 return filterDuplicateKeys(cachedIterable);
@@ -322,7 +322,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private List<IHistoricalEntry<V>> getPreviousEntries_newerData(final IHistoricalCacheQueryInternalMethods<V> query,
             final FDate key, final int shiftBackUnits, final IHistoricalEntry<V> firstCachedEntry,
             final IHistoricalEntry<V> lastCachedEntry) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         mergeResult(key, firstCachedEntry, lastCachedEntry, result);
         return result;
     }
@@ -379,7 +379,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private ICloseableIterable<IHistoricalEntry<V>> getPreviousEntries_tooOldData(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         return WrapperCloseableIterable.maybeWrap(result);
     }
 

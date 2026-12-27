@@ -68,10 +68,20 @@ public abstract class ACachedEntriesHistoricalCacheQueryCore<V> implements IHist
         cachedPreviousEntries = new ArrayList<>(trailing.size());
         for (int i = 0; i < trailing.size(); i++) {
             final IHistoricalEntry<V> entry = trailing.get(i);
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(entry.getKey());
+            final FDate entryKey = entry.getKey();
+            final IndexedFDate ownedKey = entryKey instanceof IndexedFDate ? (IndexedFDate) entryKey : null;
+            final IndexedFDate indexedKey = ownedKey != null ? ownedKey : IndexedFDate.maybeWrap(entryKey);
+            /*
+             * Reuse the immutable wrapper only when it already owns this very mutable key object. Reusing a raw-FDate
+             * entry would leave its key without the query-core index slot, and refreshing a key owned by other cores
+             * only updates this core's slot while IndexedFDate keeps its two identity slots.
+             */
+            final boolean reuseEntry = entry instanceof ImmutableHistoricalEntry && ownedKey != null
+                    && ownedKey == entryKey;
             indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
                     i - cachedPreviousEntries_modIncrementIndex.intValue());
-            final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, entry.getValue());
+            final IHistoricalEntry<V> indexedEntry = reuseEntry ? entry
+                    : ImmutableHistoricalEntry.of(indexedKey, entry.getValue());
             cachedPreviousEntries.add(indexedEntry);
             trailing.set(i, indexedEntry);
         }

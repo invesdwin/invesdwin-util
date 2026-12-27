@@ -179,6 +179,16 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
         }
     }
 
+    /**
+     * Runs the delegate query without consulting or updating this core's cached window. The trailing core owns the
+     * cache for its fallback paths and must not maintain a duplicate window in this delegate.
+     */
+    public List<IHistoricalEntry<V>> getPreviousEntriesListUncached(final IHistoricalCacheQueryInternalMethods<V> query,
+            final FDate key, final int shiftBackUnits) {
+        final List<IHistoricalEntry<V>> trailing = newEntriesList(shiftBackUnits);
+        return queryPreviousEntries(query, key, shiftBackUnits, trailing);
+    }
+
     private List<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits)
             throws ResetCacheException {
