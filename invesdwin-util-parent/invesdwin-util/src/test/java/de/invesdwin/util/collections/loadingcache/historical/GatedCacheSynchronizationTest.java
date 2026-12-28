@@ -122,6 +122,54 @@ public class GatedCacheSynchronizationTest {
     }
 
     @Test
+    public void indexedEntryLazyLoadAndSetValueDoNotDeadlockAcrossCacheMonitor() throws Exception {
+        final CountDownLatch loaderEntered = new CountDownLatch(1);
+        final CountDownLatch setterFinished = new CountDownLatch(1);
+        final BlockingLoadHistoryFixture fixture = new BlockingLoadHistoryFixture(loaderEntered, setterFinished);
+        final IndexedHistoricalEntry<FDate> entry = new IndexedHistoricalEntry<>(fixture.internalMethods, day(2));
+        final Object cacheMonitor = new Object();
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final CountDownLatch done = new CountDownLatch(2);
+
+        final Thread loader = new Thread(() -> {
+            try {
+                entry.getValue();
+            } catch (final Throwable t) {
+                failure.compareAndSet(null, t);
+            } finally {
+                done.countDown();
+            }
+        }, "indexed-entry-deadlock-loader");
+        final Thread setter = new Thread(() -> {
+            try {
+                Assertions.checkTrue(loaderEntered.await(10L, TimeUnit.SECONDS),
+                        "the loader never entered its callback");
+                synchronized (cacheMonitor) {
+                    entry.setValue(fixture.internalMethods, day(2), day(3));
+                    setterFinished.countDown();
+                }
+            } catch (final Throwable t) {
+                failure.compareAndSet(null, t);
+            } finally {
+                done.countDown();
+            }
+        }, "indexed-entry-deadlock-setter");
+        loader.setDaemon(true);
+        setter.setDaemon(true);
+        loader.start();
+        setter.start();
+
+        Assertions.checkTrue(done.await(10L, TimeUnit.SECONDS),
+                "lazy loading and a setter holding the cache monitor must not deadlock each other");
+        Assertions.assertThat(failure.get()).isNull();
+        Assertions.assertThat(entry.getValueIfPresent())
+                .as("the concurrent setter's value wins over the stale lazy-load candidate")
+                .isEqualTo(day(3));
+        loader.join(10L * 1000L);
+        setter.join(10L * 1000L);
+    }
+
+    @Test
     public void adjustedFDateConstructionFollowsParentThreadSafetyFlag() throws Exception {
         final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
         final AdjustKeyFixture provider = new AdjustKeyFixture(threadUnsafe);
@@ -283,6 +331,31 @@ public class GatedCacheSynchronizationTest {
     }
 
     private static final class ThreadSafeHistoryFixture extends HistoryFixture {
+    }
+
+    private static final class BlockingLoadHistoryFixture extends HistoryFixture {
+        private final CountDownLatch loaderEntered;
+        private final CountDownLatch setterFinished;
+
+        BlockingLoadHistoryFixture(final CountDownLatch loaderEntered, final CountDownLatch setterFinished) {
+            this.loaderEntered = loaderEntered;
+            this.setterFinished = setterFinished;
+        }
+
+        @Override
+        protected IEvaluateGenericFDate<FDate> newLoadValue() {
+            return pKey -> {
+                loaderEntered.countDown();
+                try {
+                    Assertions.checkTrue(setterFinished.await(10L, TimeUnit.SECONDS),
+                            "the setter holding the cache monitor never finished");
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException(e);
+                }
+                return pKey.asFDate();
+            };
+        }
     }
 
     private static final class NonThreadSafeHistoryFixture extends HistoryFixture {
