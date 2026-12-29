@@ -13,9 +13,13 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.eviction.ArrayLeastRecentlyAddedMap;
+import de.invesdwin.util.collections.eviction.ConcurrentArrayLeastRecentlyAddedMap;
+import de.invesdwin.util.collections.eviction.IEvictionMap;
 import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
+import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.IReentrantLock;
 import de.invesdwin.util.lang.reflection.Reflections;
@@ -59,6 +63,22 @@ public class GatedCacheSynchronizationTest {
         Assertions.assertThat(threadSafeLock.isDisabled()).isFalse();
         final ILock threadUnsafeLock = adjustKeyLock(threadUnsafe);
         Assertions.assertThat(threadUnsafeLock.isDisabled()).isTrue();
+    }
+
+    @Test
+    public void historicalValuesLoadingCacheBackendFollowsThreadSafetyFlag() {
+        final ThreadSafeHistoryFixture threadSafe = new ThreadSafeHistoryFixture();
+        final IEvictionMap<?, ?> threadSafeMap = valuesEvictionMap(threadSafe);
+        Assertions.assertThat(threadSafeMap).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(threadSafeMap.isThreadSafe()).isTrue();
+        Assertions.assertThat((ILock) Reflections.getFieldValue(threadSafeMap, "lock")).isNotNull();
+        Assertions.assertThat(((ILock) Reflections.getFieldValue(threadSafeMap, "lock")).isDisabled()).isFalse();
+
+        final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
+        final IEvictionMap<?, ?> threadUnsafeMap = valuesEvictionMap(threadUnsafe);
+        Assertions.assertThat(threadUnsafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(threadUnsafeMap.isThreadSafe()).isFalse();
+        Assertions.assertThat(Reflections.findDeclaredField(threadUnsafeMap.getClass(), "lock")).isNull();
     }
 
     @Test
@@ -253,6 +273,15 @@ public class GatedCacheSynchronizationTest {
         final AtomicReference<?> lockRef = (AtomicReference<?>) Reflections.getFieldValue(fixture,
                 "delegateSnapshotLockRef");
         return (ILock) lockRef.get();
+    }
+
+    private static IEvictionMap<?, ?> valuesEvictionMap(final AHistoricalCache<?> cache) {
+        cache.getEntryIfPresentUnadjusted(day(2));
+        final Object valuesMap = Reflections.getFieldValue(cache, "valuesMap");
+        final Object loadingCache = Reflections.getFieldValue(valuesMap, "delegate");
+        final Object backend = Reflections.getFieldValue(loadingCache, "delegate");
+        Assertions.assertThat(backend).isInstanceOf(EvictionMapLoadingCache.class);
+        return (IEvictionMap<?, ?>) Reflections.getFieldValue(backend, "map");
     }
 
     private static FDate day(final int day) {

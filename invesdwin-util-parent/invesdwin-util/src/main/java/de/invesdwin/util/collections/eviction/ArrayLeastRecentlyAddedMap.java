@@ -27,7 +27,8 @@ public class ArrayLeastRecentlyAddedMap<K, V> implements Map<K, V>, IEvictionMap
     private final Map<K, V> map;
 
     public ArrayLeastRecentlyAddedMap(final int maximumSize) {
-        setMaximumSize(maximumSize);
+        this.maximumSize = maximumSize;
+        this.evictionSize = maximumSize * EVICTION_SIZE_MULTIPLIER;
         this.orderedKeys = new Object[0];
         this.map = newMap();
     }

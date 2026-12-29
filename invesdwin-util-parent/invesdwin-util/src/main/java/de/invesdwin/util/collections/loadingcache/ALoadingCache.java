@@ -76,7 +76,7 @@ public abstract class ALoadingCache<K, V> extends ADelegateLoadingCache<K, V> {
             return new NoCachingLoadingCache<K, V>(loadValue);
         } else {
             final EvictionMode evictionMode = getEvictionMode();
-            final IEvictionMap<K, V> evictionMap = evictionMode.newMap(maximumSize);
+            final IEvictionMap<K, V> evictionMap = evictionMode.newMap(maximumSize, threadSafe);
             if (evictionMap.isThreadSafe()) {
                 Assertions.checkTrue(threadSafe);
             }
