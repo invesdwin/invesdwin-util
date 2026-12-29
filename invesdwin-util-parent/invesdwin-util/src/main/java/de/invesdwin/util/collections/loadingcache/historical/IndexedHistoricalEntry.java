@@ -175,7 +175,7 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
                 return prevKey;
             }
             prevKey = candidatePrevKey;
-            prevKeyComputed = true;
+            prevKeyComputed = candidatePrevKey != null;
             return prevKey;
         } finally {
             lock.unlock();
@@ -193,13 +193,13 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
             }
             if (prev.isAfterNotNullSafe(key)) {
                 this.prevKey = null;
-                this.prevKeyComputed = true;
+                this.prevKeyComputed = false;
                 return;
             }
             final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(prev);
             if (adj.isAfterNotNullSafe(key)) {
                 this.prevKey = null;
-                this.prevKeyComputed = true;
+                this.prevKeyComputed = false;
                 return;
             }
             this.prevKey = adj;
@@ -230,7 +230,7 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
                 return nextKey;
             }
             nextKey = candidateNextKey;
-            nextKeyComputed = true;
+            nextKeyComputed = candidateNextKey != null;
             return nextKey;
         } finally {
             lock.unlock();
@@ -248,13 +248,13 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
             }
             if (next.isBeforeOrEqualToNotNullSafe(key)) {
                 this.nextKey = null;
-                this.nextKeyComputed = true;
+                this.nextKeyComputed = false;
                 return;
             }
             final FDate adj = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(next);
             if (adj.isBeforeOrEqualToNotNullSafe(key)) {
                 this.nextKey = null;
-                this.nextKeyComputed = true;
+                this.nextKeyComputed = false;
                 return;
             }
             this.nextKey = adj;

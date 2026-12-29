@@ -1,6 +1,5 @@
 package de.invesdwin.util.collections.loadingcache.historical.key.internal;
 
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -13,7 +12,6 @@ import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.IValuesMap;
-import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.lang.reflection.Reflections;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -21,96 +19,124 @@ import de.invesdwin.util.time.date.FDateBuilder;
 
 //CHECKSTYLE:OFF
 @NotThreadSafe
-public class DelegateShiftKeyMemoTest {
+public class DelegateShiftKeyRefreshTest {
     //CHECKSTYLE:ON
 
     private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
     private static final long BASE_MILLIS = FDateBuilder.newDate(2000, 1, 1).millisValue();
 
     @Test
-    public void repeatedPreviousStepSkipsDelegateLookupAndClearsMemoOnDelegateClear() {
+    @SuppressWarnings("deprecation")
+    public void directPreviousAndNextStepsRefreshAfterDelegateEntryRemoval() {
         final DelegateFixture delegateCache = new DelegateFixture();
         final ParentFixture parent = new ParentFixture(delegateCache);
         final FDate key = day(5);
         Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
-        Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
-        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
-        Assertions.assertThat(parent.previous(day(6))).isEqualTo(day(5));
+        Assertions.assertThat(parent.previous(key))
+                .as("a repeated direct delegation must resolve through the delegate, not a provider cache")
+                .isEqualTo(day(4));
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(2);
-        delegateCache.clear();
-        Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
+
+        delegateCache.setPreviousOffsetDays(-2);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.previous(key))
+                .as("removing only the delegate entry must expose the new predecessor without a cache clear")
+                .isEqualTo(day(3));
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(3);
+
+        delegateCache.setPreviousOffsetDays(-1);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(4);
+
+        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(5);
+        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(6);
+
+        delegateCache.setNextOffsetDays(2);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.next(key))
+                .as("removing only the delegate entry must expose the new successor without a cache clear")
+                .isEqualTo(day(7));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(7);
+
+        delegateCache.setNextOffsetDays(1);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(8);
     }
 
     @Test
-    public void repeatedNextStepSkipsDelegateLookupAndClearsMemoOnDelegateClear() {
+    @SuppressWarnings("deprecation")
+    public void computedNullPreviousAndNextLinksRefreshWhenDelegateResolvesThem() {
         final DelegateFixture delegateCache = new DelegateFixture();
+        delegateCache.setNullPreviousDay(5);
         final ParentFixture parent = new ParentFixture(delegateCache);
         final FDate key = day(5);
-        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+        Assertions.assertThat(parent.previous(key)).isNull();
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
-        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
-        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
-        Assertions.assertThat(parent.next(day(4))).isEqualTo(day(5));
+        Assertions.assertThat(parent.previous(key))
+                .as("a computed-null predecessor must not be replayed by a provider cache")
+                .isNull();
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(2);
-        delegateCache.clear();
-        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+
+        delegateCache.setNullPreviousDay(-1);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.previous(key))
+                .as("the delegate entry removal must expose a predecessor once one becomes resolvable")
+                .isEqualTo(day(4));
         Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(3);
+        Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(4);
+
+        delegateCache.setNullNextDay(5);
+        Assertions.assertThat(parent.next(key)).isNull();
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(5);
+        Assertions.assertThat(parent.next(key))
+                .as("a computed-null successor must not be replayed by a provider cache")
+                .isNull();
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(6);
+
+        delegateCache.setNullNextDay(-1);
+        delegateCache.remove(key);
+        Assertions.assertThat(parent.next(key))
+                .as("the delegate entry removal must expose a successor once one becomes resolvable")
+                .isEqualTo(day(6));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(7);
+        Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(8);
     }
 
     @Test
-    public void nestedDelegateUnwrapsAndClearsMemoOnComputingDelegateClear() {
+    @SuppressWarnings("deprecation")
+    public void nestedDelegateUnwrapsAndRefreshesWithoutProviderMemo() {
         final DelegateFixture deepest = new DelegateFixture();
         final ParentFixture middle = new ParentFixture(deepest);
         final ParentFixture outer = new ParentFixture(middle);
         final DelegateHistoricalCacheShiftKeyProvider<?> provider = shiftKeyProvider(outer);
-        final Object computedDelegateCache = Reflections.getFieldValue(provider, "delegateCache");
-        Assertions.assertThat(computedDelegateCache).isSameAs(middle);
+        Assertions.assertThat(Reflections.getFieldValue(provider, "delegateCache")).isSameAs(middle);
         Assertions.assertThat(Reflections.getFieldValue(provider, "delegate")).isSameAs(
                 Reflections.getFieldValue(shiftKeyProvider(middle), "delegate"));
 
         final FDate key = day(5);
         Assertions.assertThat(outer.previous(key)).isEqualTo(day(4));
-        Assertions.assertThat(outer.previous(key)).isEqualTo(day(4));
         Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(1);
-
-        deepest.setPreviousOffsetDays(-2);
-        deepest.clear();
-        Assertions.assertThat(outer.previous(key))
-                .as("clearing the computing delegate must invalidate the nested unwrap memo")
-                .isEqualTo(day(3));
+        Assertions.assertThat(outer.previous(key)).isEqualTo(day(4));
         Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(2);
 
-        middle.clear();
-        Assertions.assertThat(outer.previous(key)).isEqualTo(day(3));
-        Assertions.assertThat(deepest.computeIfAbsentCalls())
-                .as("clearing the intermediate delegate cache must not invalidate the unwrap memo")
-                .isEqualTo(2);
-
-        outer.clear();
-        Assertions.assertThat(outer.previous(key)).isEqualTo(day(3));
+        deepest.setPreviousOffsetDays(-2);
+        deepest.remove(key);
+        Assertions.assertThat(outer.previous(key))
+                .as("nested delegation must see a new deepest predecessor without a cache clear")
+                .isEqualTo(day(3));
         Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(3);
     }
 
     @Test
-    public void duplicatePredecessorSelfEntryIsNotStoredInWeakMemo() {
-        final DelegateFixture deepest = new DelegateFixture();
-        deepest.setSelfPreviousDay(5);
-        final ParentFixture parent = new ParentFixture(deepest);
-        final FDate key = day(5);
-        Assertions.assertThat(parent.previous(key)).isSameAs(key);
-        final Map<?, ?> prevMemo = (Map<?, ?>) Reflections.getFieldValue(
-                Reflections.getFieldValue(parent, "shiftKeyProvider"), "prevKeyMemo");
-        Assertions.assertThat(prevMemo)
-                .as("a predecessor returning the identical key must not create a weak-key self-entry")
-                .isEmpty();
-        Assertions.assertThat(parent.previous(key)).isSameAs(key);
-        Assertions.assertThat(prevMemo).isEmpty();
-    }
-
-    @Test
-    public void delegateKindsAndThreadSafetyMemoizeAndInvalidate() {
+    @SuppressWarnings("deprecation")
+    public void delegateKindsAndThreadSafetyResolveWithoutMemoizedLinks() {
         for (final boolean nested : new boolean[] { false, true }) {
             for (final boolean threadSafe : new boolean[] { false, true }) {
                 final DelegateFixture deepest = new DelegateFixture();
@@ -126,41 +152,38 @@ public class DelegateShiftKeyMemoTest {
                         .as("nested unwrap must delegate to the deepest computing provider")
                         .isSameAs(nested ? Reflections.getFieldValue(shiftKeyProvider(middle), "delegate")
                                 : Reflections.getFieldValue(deepest, "shiftKeyProvider"));
-                final ILock prevLock = (ILock) Reflections.getFieldValue(provider, "prevKeyMemoLock");
-                final ILock nextLock = (ILock) Reflections.getFieldValue(provider, "nextKeyMemoLock");
-                Assertions.assertThat(prevLock.isDisabled()).as("nested=" + nested + " threadSafe=" + threadSafe)
-                        .isEqualTo(!threadSafe);
-                Assertions.assertThat(nextLock.isDisabled()).as("nested=" + nested + " threadSafe=" + threadSafe)
-                        .isEqualTo(!threadSafe);
 
                 final FDate key = day(5);
                 Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
-                Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
                 Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(1);
-                Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
-                Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
+                Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
                 Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(2);
-
-                deepest.clear();
-                Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
+                Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
                 Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(3);
-                parent.clear();
-                Assertions.assertThat(parent.previous(key)).isEqualTo(day(4));
+                Assertions.assertThat(parent.next(key)).isEqualTo(day(6));
                 Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(4);
+
+                deepest.setPreviousOffsetDays(-2);
+                deepest.remove(key);
+                Assertions.assertThat(parent.previous(key))
+                        .as("nested=" + nested + " threadSafe=" + threadSafe)
+                        .isEqualTo(day(3));
+                Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(5);
             }
         }
     }
 
     @Test
-    public void computedNullPreviousMemoizationStillSkipsDelegateLookup() {
-        final DelegateFixture delegateCache = new DelegateFixture();
-        delegateCache.setNullPreviousDay(5);
-        final ParentFixture parent = new ParentFixture(delegateCache);
+    @SuppressWarnings("deprecation")
+    public void selfIdenticalPredecessorIsReturnedDirectlyWithoutMemo() {
+        final DelegateFixture deepest = new DelegateFixture();
+        deepest.setSelfPreviousDay(5);
+        final ParentFixture parent = new ParentFixture(deepest);
         final FDate key = day(5);
-        Assertions.assertThat(parent.previous(key)).isNull();
-        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
-        Assertions.assertThat(parent.previous(key)).isNull();
-        Assertions.assertThat(delegateCache.computeIfAbsentCalls()).isEqualTo(1);
+        Assertions.assertThat(parent.previous(key)).isSameAs(key);
+        Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(1);
+        Assertions.assertThat(parent.previous(key)).isSameAs(key);
+        Assertions.assertThat(deepest.computeIfAbsentCalls()).isEqualTo(2);
     }
 
     private static FDate day(final int day) {
@@ -210,8 +233,10 @@ public class DelegateShiftKeyMemoTest {
     private static class DelegateFixture extends AHistoricalCache<FDate> {
         private final AtomicInteger computeIfAbsentCalls = new AtomicInteger();
         private int nullPreviousDay = -1;
+        private int nullNextDay = -1;
         private int selfPreviousDay = -1;
         private int previousOffsetDays = -1;
+        private int nextOffsetDays = 1;
 
         DelegateFixture() {
         }
@@ -220,12 +245,20 @@ public class DelegateShiftKeyMemoTest {
             this.nullPreviousDay = nullPreviousDay;
         }
 
+        void setNullNextDay(final int nullNextDay) {
+            this.nullNextDay = nullNextDay;
+        }
+
         void setSelfPreviousDay(final int selfPreviousDay) {
             this.selfPreviousDay = selfPreviousDay;
         }
 
         void setPreviousOffsetDays(final int previousOffsetDays) {
             this.previousOffsetDays = previousOffsetDays;
+        }
+
+        void setNextOffsetDays(final int nextOffsetDays) {
+            this.nextOffsetDays = nextOffsetDays;
         }
 
         int computeIfAbsentCalls() {
@@ -261,7 +294,11 @@ public class DelegateShiftKeyMemoTest {
 
         @Override
         protected FDate innerCalculateNextKey(final FDate key) {
-            return key.addDays(1);
+            final int day = (int) ((key.millisValue() - BASE_MILLIS) / DAY_MILLIS);
+            if (day == nullNextDay) {
+                return null;
+            }
+            return key.addDays(nextOffsetDays);
         }
 
         private final class CountingValuesMap extends ValuesMap {

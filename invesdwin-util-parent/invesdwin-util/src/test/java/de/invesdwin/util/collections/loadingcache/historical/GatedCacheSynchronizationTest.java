@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.key.internal.DelegateHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.IReentrantLock;
@@ -60,23 +59,6 @@ public class GatedCacheSynchronizationTest {
         Assertions.assertThat(threadSafeLock.isDisabled()).isFalse();
         final ILock threadUnsafeLock = adjustKeyLock(threadUnsafe);
         Assertions.assertThat(threadUnsafeLock.isDisabled()).isTrue();
-    }
-
-    @Test
-    public void delegateShiftKeyMemoLocksFollowCacheThreadSafetyFlag() {
-        final ThreadSafeHistoryFixture threadSafe = new ThreadSafeHistoryFixture();
-        threadSafe.configureDelegate(new ThreadSafeHistoryFixture());
-        final DelegateHistoricalCacheShiftKeyProvider<?> threadSafeProvider = shiftKeyProvider(threadSafe);
-        Assertions.assertThat(prevMemoLock(threadSafeProvider).isDisabled()).isFalse();
-        Assertions.assertThat(nextMemoLock(threadSafeProvider).isDisabled()).isFalse();
-        Assertions.assertThat(threadSafe.previous(day(4))).isEqualTo(day(3));
-
-        final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
-        threadUnsafe.configureDelegate(new ThreadSafeHistoryFixture());
-        final DelegateHistoricalCacheShiftKeyProvider<?> threadUnsafeProvider = shiftKeyProvider(threadUnsafe);
-        Assertions.assertThat(prevMemoLock(threadUnsafeProvider).isDisabled()).isTrue();
-        Assertions.assertThat(nextMemoLock(threadUnsafeProvider).isDisabled()).isTrue();
-        Assertions.assertThat(threadUnsafe.previous(day(4))).isEqualTo(day(3));
     }
 
     @Test
@@ -264,20 +246,6 @@ public class GatedCacheSynchronizationTest {
     private static ILock adjustKeyLock(final HistoryFixture cache) {
         final ANonRecursivePullingHistoricalCacheAdjustKeyProvider adjustKeyProvider = new AdjustKeyFixture(cache);
         return (ILock) Reflections.getFieldValue(adjustKeyProvider, "highestAllowedKeyLock");
-    }
-
-    private static DelegateHistoricalCacheShiftKeyProvider<?> shiftKeyProvider(final HistoryFixture cache) {
-        final Object shiftKeyProvider = Reflections.getFieldValue(cache, "shiftKeyProvider");
-        Assertions.assertThat(shiftKeyProvider).isInstanceOf(DelegateHistoricalCacheShiftKeyProvider.class);
-        return (DelegateHistoricalCacheShiftKeyProvider<?>) shiftKeyProvider;
-    }
-
-    private static ILock prevMemoLock(final DelegateHistoricalCacheShiftKeyProvider<?> provider) {
-        return (ILock) Reflections.getFieldValue(provider, "prevKeyMemoLock");
-    }
-
-    private static ILock nextMemoLock(final DelegateHistoricalCacheShiftKeyProvider<?> provider) {
-        return (ILock) Reflections.getFieldValue(provider, "nextKeyMemoLock");
     }
 
     private static ILock latestSnapshotLock(final IterableFixture fixture, final FDate key) {

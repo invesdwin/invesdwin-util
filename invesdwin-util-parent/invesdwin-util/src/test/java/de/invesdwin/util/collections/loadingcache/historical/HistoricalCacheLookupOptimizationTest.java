@@ -110,28 +110,38 @@ public class HistoricalCacheLookupOptimizationTest {
                 FDateBuilder.newDate(1999, 12, 30));
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
         Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
-        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isFalse();
         beforeEntry.setPrevKey(cache.internalMethods, null);
         Assertions.assertThat(beforeEntry.isPrevKeyComputed())
                 .as("explicit setPrevKey(null) must invalidate instead of caching the null")
                 .isFalse();
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
         Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
-        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isFalse();
+        beforeEntry.setPrevKey(cache.internalMethods, timeline().get(timeline().size() - 1).addDays(3));
+        Assertions.assertThat(beforeEntry.getMemoizedPrevKey()).isNull();
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed())
+                .as("an invalid-order predecessor null must remain recomputable")
+                .isFalse();
 
         final FDate tail = timeline().get(timeline().size() - 1);
         final IndexedHistoricalEntry<FDate> afterEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
                 tail.addDays(2));
         Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
         Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(1);
-        Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isFalse();
         afterEntry.setNextKey(cache.internalMethods, null);
         Assertions.assertThat(afterEntry.isNextKeyComputed())
                 .as("explicit setNextKey(null) must invalidate instead of caching the null")
                 .isFalse();
         Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
         Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(2);
-        Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isFalse();
+        afterEntry.setNextKey(cache.internalMethods, timeline().get(0));
+        Assertions.assertThat(afterEntry.getMemoizedNextKey()).isNull();
+        Assertions.assertThat(afterEntry.isNextKeyComputed())
+                .as("an invalid-order successor null must remain recomputable")
+                .isFalse();
     }
 
     @Test
@@ -184,52 +194,60 @@ public class HistoricalCacheLookupOptimizationTest {
     }
 
     @Test
-    public void computedNullBoundaryLinkLivesForEntryLifetimeAndRequiresEntryDiscard() throws InterruptedException {
+    public void computedNullBoundaryLinksRecomputeWhenTimelineGainsPredecessor() throws InterruptedException {
         final List<FDate> timeline = timeline();
         final TimelineCache cache = new TimelineCache(timeline);
         final IndexedHistoricalEntry<FDate> beforeEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
                 FDateBuilder.newDate(1999, 12, 30));
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
         Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
-        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isFalse();
 
         final FDate addedPredecessor = FDateBuilder.newDate(1999, 12, 29);
         timeline.add(0, addedPredecessor);
         Thread.sleep(5L);
         HistoricalCacheRefreshManager.forceRefresh();
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods))
-                .as("a computed-null link bypasses refresh checks for the entry lifetime")
-                .isNull();
-        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
+                .as("an uncomputed-null link must refresh and see the added predecessor")
+                .isEqualTo(addedPredecessor);
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
 
         cache.clear();
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods))
-                .as("clearing the owning cache cannot rewrite an already-computed external entry link")
-                .isNull();
+                .as("clearing the owning cache keeps the external entry's computed predecessor link")
+                .isEqualTo(addedPredecessor);
         final IndexedHistoricalEntry<FDate> refreshedEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
                 FDateBuilder.newDate(1999, 12, 30));
         Assertions.assertThat(refreshedEntry.getPrevKey(cache.internalMethods))
-                .as("discarding the entry and rebuilding it after cache clear sees the added predecessor")
+                .as("a rebuilt entry resolves the same added predecessor")
                 .isEqualTo(addedPredecessor);
-        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(3);
         Assertions.assertThat(refreshedEntry.isPrevKeyComputed()).isTrue();
     }
 
     @Test
-    public void computedNullBoundaryLinksAreMemoized() {
+    public void computedNullBoundaryLinksRecomputeWhileUnresolved() {
         final List<FDate> timeline = timeline();
         final TimelineCache cache = new TimelineCache(timeline);
         final IndexedHistoricalEntry<FDate> beforeEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
                 FDateBuilder.newDate(1999, 12, 30));
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
         Assertions.assertThat(beforeEntry.getPrevKey(cache.internalMethods)).isNull();
-        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(1);
-        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isTrue();
+        Assertions.assertThat(cache.getPreviousKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(beforeEntry.isPrevKeyComputed()).isFalse();
         final IndexedHistoricalEntry<FDate> afterEntry = new IndexedHistoricalEntry<>(cache.internalMethods,
                 timeline.get(timeline.size() - 1).addDays(2));
         Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
         Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods)).isNull();
-        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(1);
+        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(2);
+        Assertions.assertThat(afterEntry.isNextKeyComputed()).isFalse();
+        final FDate addedSuccessor = FDateBuilder.newDate(2000, 1, 7);
+        timeline.add(addedSuccessor);
+        Assertions.assertThat(afterEntry.getNextKey(cache.internalMethods))
+                .as("an uncomputed-null successor must see a later-added successor")
+                .isEqualTo(addedSuccessor);
+        Assertions.assertThat(cache.getNextKeyCalculationCount()).isEqualTo(3);
         Assertions.assertThat(afterEntry.isNextKeyComputed()).isTrue();
     }
 
