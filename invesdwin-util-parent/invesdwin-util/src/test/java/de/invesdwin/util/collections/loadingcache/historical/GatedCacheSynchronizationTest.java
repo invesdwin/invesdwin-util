@@ -19,7 +19,9 @@ import de.invesdwin.util.collections.eviction.IEvictionMap;
 import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
+import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.SynchronizedEvictionMapLoadingCache;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.IReentrantLock;
@@ -94,6 +96,19 @@ public class GatedCacheSynchronizationTest {
         Assertions.assertThat(threadUnsafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(threadUnsafeMap.isThreadSafe()).isFalse();
         Assertions.assertThat(Reflections.findDeclaredField(threadUnsafeMap.getClass(), "lock")).isNull();
+    }
+
+    @Test
+    public void historicalHighConcurrencyUnlimitedAndDisabledHonorMaximumSizeSemantics() {
+        final HighConcurrencyUnlimitedHistoryFixture unlimited = new HighConcurrencyUnlimitedHistoryFixture();
+        Assertions.assertThat(unlimited.isHighConcurrency()).isTrue();
+        Assertions.assertThat(unlimited.getMaximumSize()).isNull();
+        Assertions.assertThat(valuesLoadingBackend(unlimited)).isInstanceOf(ConcurrentMapLoadingCache.class);
+
+        final HighConcurrencyDisabledHistoryFixture disabled = new HighConcurrencyDisabledHistoryFixture();
+        Assertions.assertThat(disabled.isHighConcurrency()).isTrue();
+        Assertions.assertThat(disabled.getMaximumSize()).isEqualTo(AHistoricalCache.DISABLED_MAXIMUM_SIZE);
+        Assertions.assertThat(valuesLoadingBackend(disabled)).isInstanceOf(NoCachingLoadingCache.class);
     }
 
     @Test
@@ -347,10 +362,24 @@ public class GatedCacheSynchronizationTest {
     private static final class ThreadSafeHistoryFixture extends HistoryFixture {
     }
 
-    private static final class HighConcurrencyHistoryFixture extends HistoryFixture {
+    private static class HighConcurrencyHistoryFixture extends HistoryFixture {
         @Override
         public boolean isHighConcurrency() {
             return true;
+        }
+    }
+
+    private static final class HighConcurrencyUnlimitedHistoryFixture extends HighConcurrencyHistoryFixture {
+        @Override
+        protected Integer getInitialMaximumSize() {
+            return AHistoricalCache.UNLIMITED_MAXIMUM_SIZE;
+        }
+    }
+
+    private static final class HighConcurrencyDisabledHistoryFixture extends HighConcurrencyHistoryFixture {
+        @Override
+        protected Integer getInitialMaximumSize() {
+            return AHistoricalCache.DISABLED_MAXIMUM_SIZE;
         }
     }
 
