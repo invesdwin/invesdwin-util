@@ -20,6 +20,7 @@ import de.invesdwin.util.collections.loadingcache.historical.key.AdjustedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.key.internal.ANonRecursivePullingHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.SynchronizedEvictionMapLoadingCache;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.IReentrantLock;
 import de.invesdwin.util.lang.reflection.Reflections;
@@ -66,15 +67,29 @@ public class GatedCacheSynchronizationTest {
     }
 
     @Test
-    public void historicalValuesLoadingCacheBackendFollowsThreadSafetyFlag() {
+    public void historicalValuesLoadingCacheBackendFollowsThreadSafetyAndHighConcurrencyOptions() {
         final ThreadSafeHistoryFixture threadSafe = new ThreadSafeHistoryFixture();
+        Assertions.assertThat(threadSafe.isHighConcurrency()).isFalse();
+        final Object synchronizedBackend = valuesLoadingBackend(threadSafe);
+        Assertions.assertThat(synchronizedBackend).isInstanceOf(SynchronizedEvictionMapLoadingCache.class);
         final IEvictionMap<?, ?> threadSafeMap = valuesEvictionMap(threadSafe);
-        Assertions.assertThat(threadSafeMap).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
-        Assertions.assertThat(threadSafeMap.isThreadSafe()).isTrue();
-        Assertions.assertThat((ILock) Reflections.getFieldValue(threadSafeMap, "lock")).isNotNull();
-        Assertions.assertThat(((ILock) Reflections.getFieldValue(threadSafeMap, "lock")).isDisabled()).isFalse();
+        Assertions.assertThat(threadSafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(threadSafeMap.isThreadSafe()).isFalse();
+        Assertions.assertThat(Reflections.findDeclaredField(threadSafeMap.getClass(), "lock")).isNull();
+
+        final HighConcurrencyHistoryFixture highConcurrency = new HighConcurrencyHistoryFixture();
+        Assertions.assertThat(highConcurrency.isHighConcurrency()).isTrue();
+        final Object concurrentBackend = valuesLoadingBackend(highConcurrency);
+        Assertions.assertThat(concurrentBackend).isInstanceOf(EvictionMapLoadingCache.class);
+        final IEvictionMap<?, ?> concurrentMap = valuesEvictionMap(highConcurrency);
+        Assertions.assertThat(concurrentMap).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(concurrentMap.isThreadSafe()).isTrue();
+        Assertions.assertThat((ILock) Reflections.getFieldValue(concurrentMap, "lock")).isNotNull();
+        Assertions.assertThat(((ILock) Reflections.getFieldValue(concurrentMap, "lock")).isDisabled()).isFalse();
 
         final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
+        final Object unsafeBackend = valuesLoadingBackend(threadUnsafe);
+        Assertions.assertThat(unsafeBackend).isInstanceOf(EvictionMapLoadingCache.class);
         final IEvictionMap<?, ?> threadUnsafeMap = valuesEvictionMap(threadUnsafe);
         Assertions.assertThat(threadUnsafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(threadUnsafeMap.isThreadSafe()).isFalse();
@@ -276,12 +291,14 @@ public class GatedCacheSynchronizationTest {
     }
 
     private static IEvictionMap<?, ?> valuesEvictionMap(final AHistoricalCache<?> cache) {
+        return (IEvictionMap<?, ?>) Reflections.getFieldValue(valuesLoadingBackend(cache), "map");
+    }
+
+    private static Object valuesLoadingBackend(final AHistoricalCache<?> cache) {
         cache.getEntryIfPresentUnadjusted(day(2));
         final Object valuesMap = Reflections.getFieldValue(cache, "valuesMap");
         final Object loadingCache = Reflections.getFieldValue(valuesMap, "delegate");
-        final Object backend = Reflections.getFieldValue(loadingCache, "delegate");
-        Assertions.assertThat(backend).isInstanceOf(EvictionMapLoadingCache.class);
-        return (IEvictionMap<?, ?>) Reflections.getFieldValue(backend, "map");
+        return Reflections.getFieldValue(loadingCache, "delegate");
     }
 
     private static FDate day(final int day) {
@@ -328,6 +345,13 @@ public class GatedCacheSynchronizationTest {
     }
 
     private static final class ThreadSafeHistoryFixture extends HistoryFixture {
+    }
+
+    private static final class HighConcurrencyHistoryFixture extends HistoryFixture {
+        @Override
+        public boolean isHighConcurrency() {
+            return true;
+        }
     }
 
     private static final class BlockingLoadHistoryFixture extends HistoryFixture {

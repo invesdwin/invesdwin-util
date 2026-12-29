@@ -17,11 +17,15 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.eviction.EvictionMode;
+import de.invesdwin.util.collections.eviction.IEvictionMap;
 import de.invesdwin.util.collections.fast.concurrent.ASynchronizedFastIterableDelegateList;
 import de.invesdwin.util.collections.loadingcache.ADelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ALoadingCache;
 import de.invesdwin.util.collections.loadingcache.DelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ILoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCacheNextQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCachePreviousKeysQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCacheRangeQueryInterceptor;
@@ -147,6 +151,15 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     @Override
     public boolean isThreadSafe() {
         return true;
+    }
+
+    /**
+     * Return true to select the lock-free ConcurrentHashMap backing for many concurrent readers at the cost of
+     * per-entry node memory and allocation. Default false keeps the synchronized compact array backing.
+     */
+    @Override
+    public boolean isHighConcurrency() {
+        return false;
     }
 
     @Override
@@ -356,6 +369,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             }
 
             @Override
+            protected boolean isHighConcurrency() {
+                return AHistoricalCache.this.isHighConcurrency();
+            }
+
+            @Override
             protected T loadValue(final FDate key) {
                 return loadValue.apply(key);
             }
@@ -363,6 +381,21 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             @Override
             protected EvictionMode getEvictionMode() {
                 return EVICTION_MODE;
+            }
+
+            @Override
+            protected ILoadingCache<FDate, T> newConcurrentLoadingCache(final Function<FDate, T> loadValue,
+                    final Integer maximumSize) {
+                if (maximumSize == null) {
+                    return new ConcurrentMapLoadingCache<FDate, T>(loadValue);
+                }
+                if (maximumSize == 0) {
+                    return new NoCachingLoadingCache<FDate, T>(loadValue);
+                }
+                final IEvictionMap<FDate, T> evictionMap = getEvictionMode().newMap(maximumSize, true, true);
+                Assertions.checkTrue(evictionMap.isThreadSafe(),
+                        "Eviction mode does not support high concurrency: " + getEvictionMode());
+                return new EvictionMapLoadingCache<FDate, T>(loadValue, evictionMap);
             }
 
         };

@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.loadingcache.ALoadingCache;
+import de.invesdwin.util.collections.loadingcache.ILoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.SynchronizedEvictionMapLoadingCache;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.lang.reflection.Reflections;
 
@@ -53,17 +55,21 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
     }
 
     @Test
-    public void selectsConcurrentBackendOnlyForThreadSafeBoundedLeastRecentlyAddedCaches() {
-        final IEvictionMap<String, Integer> safeMap = EvictionMode.LeastRecentlyAdded.newMap(4, true);
+    public void selectsConcurrentBackendOnlyForThreadSafeHighConcurrencyBound() {
+        final IEvictionMap<String, Integer> safeMap = EvictionMode.LeastRecentlyAdded.newMap(4, true, true);
         Assertions.assertThat(safeMap).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(safeMap.isThreadSafe()).isTrue();
         Assertions.assertThat((ILock) Reflections.getFieldValue(safeMap, "lock")).isNotNull();
         Assertions.assertThat(((ILock) Reflections.getFieldValue(safeMap, "lock")).isDisabled()).isFalse();
 
-        final IEvictionMap<String, Integer> unsafeMap = EvictionMode.LeastRecentlyAdded.newMap(4, false);
+        final IEvictionMap<String, Integer> lowThreadSafeMap = EvictionMode.LeastRecentlyAdded.newMap(4, true, false);
+        Assertions.assertThat(lowThreadSafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(lowThreadSafeMap.isThreadSafe()).isFalse();
+        Assertions.assertThat(Reflections.findDeclaredField(lowThreadSafeMap.getClass(), "lock")).isNull();
+
+        final IEvictionMap<String, Integer> unsafeMap = EvictionMode.LeastRecentlyAdded.newMap(4, false, false);
         Assertions.assertThat(unsafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(unsafeMap.isThreadSafe()).isFalse();
-        Assertions.assertThat(Reflections.findDeclaredField(unsafeMap.getClass(), "lock")).isNull();
 
         final IEvictionMap<String, Integer> legacyMap = EvictionMode.LeastRecentlyAdded.newMap(4);
         Assertions.assertThat(legacyMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
@@ -71,11 +77,16 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
     }
 
     @Test
-    public void loadingCacheUsesConcurrentBackendWithoutSynchronizedWrapperForThreadSafeCache() {
+    public void loadingCacheUsesSynchronizedCompactBackingByDefault() {
+        final ILoadingCache<?, ?> safeDelegate = loadedDelegate(true);
+        Assertions.assertThat(safeDelegate).isInstanceOf(SynchronizedEvictionMapLoadingCache.class);
         final IEvictionMap<?, ?> safeBacking = loadedBackingMap(true);
-        Assertions.assertThat(safeBacking).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
-        Assertions.assertThat(safeBacking.isThreadSafe()).isTrue();
+        Assertions.assertThat(safeBacking.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(safeBacking.isThreadSafe()).isFalse();
+        Assertions.assertThat(Reflections.findDeclaredField(safeBacking.getClass(), "lock")).isNull();
 
+        final ILoadingCache<?, ?> unsafeDelegate = loadedDelegate(false);
+        Assertions.assertThat(unsafeDelegate).isInstanceOf(EvictionMapLoadingCache.class);
         final IEvictionMap<?, ?> unsafeBacking = loadedBackingMap(false);
         Assertions.assertThat(unsafeBacking.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(unsafeBacking.isThreadSafe()).isFalse();
@@ -245,6 +256,11 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
 
     @SuppressWarnings("unchecked")
     private static IEvictionMap<?, ?> loadedBackingMap(final boolean threadSafe) {
+        final Object delegate = loadedDelegate(threadSafe);
+        return (IEvictionMap<?, ?>) Reflections.getFieldValue(delegate, "map");
+    }
+
+    private static ILoadingCache<?, ?> loadedDelegate(final boolean threadSafe) {
         final ALoadingCache<String, Integer> cache = new ALoadingCache<String, Integer>() {
             @Override
             protected Integer getInitialMaximumSize() {
@@ -267,9 +283,7 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
             }
         };
         cache.put("probe", Integer.valueOf(1));
-        final Object delegate = Reflections.getFieldValue(cache, "delegate");
-        Assertions.assertThat(delegate).isInstanceOf(EvictionMapLoadingCache.class);
-        return (IEvictionMap<?, ?>) Reflections.getFieldValue(delegate, "map");
+        return (ILoadingCache<?, ?>) Reflections.getFieldValue(cache, "delegate");
     }
 
 }
