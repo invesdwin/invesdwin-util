@@ -75,7 +75,7 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
         return DisabledPrimitiveLockCollectionFactory.INSTANCE;
     }
     @Override
-    public IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+    public IPrimitiveMapLockCollectionFactory primitiveMap() {
         return PRIMITIVE_MAP;
     }
 
@@ -260,6 +260,11 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
 
     @Override
     public boolean isThreadSafe() {
+        return false;
+    }
+
+    @Override
+    public boolean isHighConcurrency() {
         return false;
     }
 

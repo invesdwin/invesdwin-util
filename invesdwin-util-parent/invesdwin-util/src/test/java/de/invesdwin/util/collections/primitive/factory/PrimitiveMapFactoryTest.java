@@ -54,12 +54,30 @@ public class PrimitiveMapFactoryTest {
         Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
         Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isTrue();
 
-        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(false).primitiveMap(true));
-        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(true).primitiveMap(false));
-        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(true).primitiveMap(true));
+        final ILockCollectionFactory disabled = ILockCollectionFactory.getInstance(false);
+        Assertions.assertThat(disabled.isThreadSafe()).isFalse();
+        Assertions.assertThat(disabled.isHighConcurrency()).isFalse();
+        Assertions.checkSame(disabled, ILockCollectionFactory.getInstance(false, true));
+        Assertions.checkSame(disabled, ILockCollectionFactory.getInstance(false, false));
+        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE, disabled.primitiveMap());
+        Assertions.assertThat(disabled.primitiveMap().getClass().getSimpleName())
+                .isEqualTo("DisabledPrimitiveMapFactory");
+
+        final ILockCollectionFactory high = ILockCollectionFactory.getInstance(true);
+        Assertions.checkSame(high, ILockCollectionFactory.getInstance(true, true));
+        Assertions.assertThat(high.isThreadSafe()).isTrue();
+        Assertions.assertThat(high.isHighConcurrency()).isTrue();
+        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE, high.primitiveMap());
+
+        final ILockCollectionFactory low = ILockCollectionFactory.getInstance(true, false);
+        Assertions.checkSame(low, ILockCollectionFactory.getInstance(true, false));
+        Assertions.assertThat(low.isThreadSafe()).isTrue();
+        Assertions.assertThat(low.isHighConcurrency()).isFalse();
+        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE, low.primitiveMap());
+        Assertions.assertThat(low.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
+        Assertions.assertThat(high.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
+        Assertions.assertThat(high.newMap().getClass()).isSameAs(low.newMap().getClass());
+        Assertions.assertThat(high.newConcurrentMap().getClass()).isSameAs(low.newConcurrentMap().getClass());
     }
 
     @Test

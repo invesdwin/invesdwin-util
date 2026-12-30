@@ -59,7 +59,9 @@ import de.invesdwin.util.lang.reflection.Reflections;
 @Immutable
 public final class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
 
-    public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory();
+    public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory(true);
+    private static final SynchronizedLockCollectionFactory LOW_CONCURRENCY_INSTANCE =
+            new SynchronizedLockCollectionFactory(false);
     private static final SynchronizedPrimitiveMapFactory SYNCHRONIZED_PRIMITIVE_MAP =
             SynchronizedPrimitiveMapFactory.INSTANCE;
     private static final StripedPrimitiveMapFactory STRIPED_PRIMITIVE_MAP = StripedPrimitiveMapFactory.INSTANCE;
@@ -70,7 +72,15 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
         KEYSETVIEW_CONSTRUCTOR = newKeySetViewConstructor();
     }
 
-    private SynchronizedLockCollectionFactory() {}
+    private final boolean highConcurrency;
+
+    private SynchronizedLockCollectionFactory(final boolean highConcurrency) {
+        this.highConcurrency = highConcurrency;
+    }
+
+    static SynchronizedLockCollectionFactory lowConcurrencyInstance() {
+        return LOW_CONCURRENCY_INSTANCE;
+    }
 
     private static MethodHandle newKeySetViewConstructor() {
         try {
@@ -99,7 +109,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
         return SynchronizedPrimitiveLockCollectionFactory.INSTANCE;
     }
     @Override
-    public IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+    public IPrimitiveMapLockCollectionFactory primitiveMap() {
         return highConcurrency ? STRIPED_PRIMITIVE_MAP : SYNCHRONIZED_PRIMITIVE_MAP;
     }
 
@@ -302,6 +312,11 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
     @Override
     public boolean isThreadSafe() {
         return true;
+    }
+
+    @Override
+    public boolean isHighConcurrency() {
+        return highConcurrency;
     }
 
     @Override

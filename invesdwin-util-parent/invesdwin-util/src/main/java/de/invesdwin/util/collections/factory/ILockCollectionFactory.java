@@ -58,10 +58,10 @@ public interface ILockCollectionFactory {
      */
     IPrimitiveLockCollectionFactory primitive();
 
-    default IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+    default IPrimitiveMapLockCollectionFactory primitiveMap() {
         if (!isThreadSafe()) {
             return DisabledPrimitiveMapFactory.INSTANCE;
-        } else if (highConcurrency) {
+        } else if (isHighConcurrency()) {
             return StripedPrimitiveMapFactory.INSTANCE;
         } else {
             return SynchronizedPrimitiveMapFactory.INSTANCE;
@@ -286,14 +286,22 @@ public interface ILockCollectionFactory {
     ILockCollectionFactory disabled();
 
     static ILockCollectionFactory getInstance(final boolean threadSafe) {
-        if (threadSafe) {
+        return getInstance(threadSafe, true);
+    }
+
+    static ILockCollectionFactory getInstance(final boolean threadSafe, final boolean highConcurrency) {
+        if (!threadSafe) {
+            return DisabledLockCollectionFactory.INSTANCE;
+        } else if (highConcurrency) {
             return SynchronizedLockCollectionFactory.INSTANCE;
         } else {
-            return DisabledLockCollectionFactory.INSTANCE;
+            return SynchronizedLockCollectionFactory.lowConcurrencyInstance();
         }
     }
 
     boolean isThreadSafe();
+
+    boolean isHighConcurrency();
 
     <K, V> Map<K, V> synchronizedMap(Map<K, V> map);
 
