@@ -24,11 +24,11 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 @Immutable
-public final class StripedPrimitiveMapFactory implements IPrimitiveMapLockCollectionFactory {
+public final class ConcurrentPrimitiveMapFactory implements IPrimitiveMapFactory {
 
-    public static final StripedPrimitiveMapFactory INSTANCE = new StripedPrimitiveMapFactory();
+    public static final ConcurrentPrimitiveMapFactory INSTANCE = new ConcurrentPrimitiveMapFactory();
 
-    private StripedPrimitiveMapFactory() {}
+    private ConcurrentPrimitiveMapFactory() {}
 
     @Override
     public boolean isThreadSafe() {

@@ -12,10 +12,7 @@ import java.util.function.Supplier;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.DisabledPrimitiveMapFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.StripedPrimitiveMapFactory;
-import de.invesdwin.util.collections.primitive.factory.SynchronizedPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -58,15 +55,7 @@ public interface ILockCollectionFactory {
      */
     IPrimitiveLockCollectionFactory primitive();
 
-    default IPrimitiveMapLockCollectionFactory primitiveMap() {
-        if (!isThreadSafe()) {
-            return DisabledPrimitiveMapFactory.INSTANCE;
-        } else if (isHighConcurrency()) {
-            return StripedPrimitiveMapFactory.INSTANCE;
-        } else {
-            return SynchronizedPrimitiveMapFactory.INSTANCE;
-        }
-    }
+    IPrimitiveMapFactory primitiveMap();
 
     /**
      * Long-indexed view for the large bitsets and circular queues; this factory stays the single starting point of the
@@ -293,9 +282,9 @@ public interface ILockCollectionFactory {
         if (!threadSafe) {
             return DisabledLockCollectionFactory.INSTANCE;
         } else if (highConcurrency) {
-            return SynchronizedLockCollectionFactory.INSTANCE;
+            return HighConcurrencyLockCollectionFactory.INSTANCE;
         } else {
-            return SynchronizedLockCollectionFactory.lowConcurrencyInstance();
+            return SynchronizedLockCollectionFactory.INSTANCE;
         }
     }
 

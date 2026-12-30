@@ -8,8 +8,8 @@ import java.util.Set;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.StripedPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.ConcurrentPrimitiveMapFactory;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.math.Integers;
 
@@ -34,8 +34,8 @@ public class ConcurrentArrayLeastRecentlyAddedMap<K, V> extends ArrayLeastRecent
     protected Map<K, V> newMap(final int maximumSize) {
         // preallocate for the 2x soft eviction bound so peak occupancy never grows or shrinks a stripe
         final int initialCapacity = Integers.max(maximumSize * 2, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
-        final int concurrencyLevel = IPrimitiveMapLockCollectionFactory.getConcurrencyLevelForInitialCapacity(initialCapacity);
-        return StripedPrimitiveMapFactory.INSTANCE.newObject2ObjectMap(initialCapacity, STRIPE_LOAD_FACTOR,
+        final int concurrencyLevel = IPrimitiveMapFactory.getConcurrencyLevelForInitialCapacity(initialCapacity);
+        return ConcurrentPrimitiveMapFactory.INSTANCE.newObject2ObjectMap(initialCapacity, STRIPE_LOAD_FACTOR,
                 concurrencyLevel);
     }
 

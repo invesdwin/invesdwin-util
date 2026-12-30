@@ -22,7 +22,7 @@ import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.DisabledPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.primitive.factory.DisabledPrimitiveMapFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.FastIterableDelegateList;
 import de.invesdwin.util.collections.fast.FastIterableDelegateMap;
 import de.invesdwin.util.collections.fast.FastIterableDelegateSet;
@@ -75,7 +75,7 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
         return DisabledPrimitiveLockCollectionFactory.INSTANCE;
     }
     @Override
-    public IPrimitiveMapLockCollectionFactory primitiveMap() {
+    public IPrimitiveMapFactory primitiveMap() {
         return PRIMITIVE_MAP;
     }
 

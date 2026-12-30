@@ -24,8 +24,7 @@ import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.large.SynchronizedLargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.SynchronizedPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.StripedPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.primitive.factory.SynchronizedPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
@@ -57,14 +56,11 @@ import de.invesdwin.util.lang.comparator.IComparator;
 import de.invesdwin.util.lang.reflection.Reflections;
 
 @Immutable
-public final class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
+public class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
 
-    public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory(true);
-    private static final SynchronizedLockCollectionFactory LOW_CONCURRENCY_INSTANCE =
-            new SynchronizedLockCollectionFactory(false);
+    public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory();
     private static final SynchronizedPrimitiveMapFactory SYNCHRONIZED_PRIMITIVE_MAP =
             SynchronizedPrimitiveMapFactory.INSTANCE;
-    private static final StripedPrimitiveMapFactory STRIPED_PRIMITIVE_MAP = StripedPrimitiveMapFactory.INSTANCE;
 
     private static final MethodHandle KEYSETVIEW_CONSTRUCTOR;
 
@@ -72,15 +68,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
         KEYSETVIEW_CONSTRUCTOR = newKeySetViewConstructor();
     }
 
-    private final boolean highConcurrency;
-
-    private SynchronizedLockCollectionFactory(final boolean highConcurrency) {
-        this.highConcurrency = highConcurrency;
-    }
-
-    static SynchronizedLockCollectionFactory lowConcurrencyInstance() {
-        return LOW_CONCURRENCY_INSTANCE;
-    }
+    protected SynchronizedLockCollectionFactory() {}
 
     private static MethodHandle newKeySetViewConstructor() {
         try {
@@ -109,8 +97,8 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
         return SynchronizedPrimitiveLockCollectionFactory.INSTANCE;
     }
     @Override
-    public IPrimitiveMapLockCollectionFactory primitiveMap() {
-        return highConcurrency ? STRIPED_PRIMITIVE_MAP : SYNCHRONIZED_PRIMITIVE_MAP;
+    public IPrimitiveMapFactory primitiveMap() {
+        return SYNCHRONIZED_PRIMITIVE_MAP;
     }
 
     @Override
@@ -245,20 +233,12 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public <T> IFastIterableSet<T> newFastIterableSet(final int initialSize, final float loadFactor) {
-        if (highConcurrency) {
-            return new SynchronizedFastIterableDelegateSet<T>(newConcurrentSet(initialSize, loadFactor,
-                    DEFAULT_CONCURRENCY_LEVEL), true);
-        }
         return new SynchronizedFastIterableDelegateSet<T>(
                 DisabledLockCollectionFactory.INSTANCE.newSet(initialSize, loadFactor));
     }
 
     @Override
     public <K, V> IFastIterableMap<K, V> newFastIterableMap(final int initialSize, final float loadFactor) {
-        if (highConcurrency) {
-            return new SynchronizedFastIterableDelegateMap<K, V>(newConcurrentMap(initialSize, loadFactor,
-                    DEFAULT_CONCURRENCY_LEVEL), true);
-        }
         return new SynchronizedFastIterableDelegateMap<K, V>(
                 DisabledLockCollectionFactory.INSTANCE.newMap(initialSize, loadFactor));
     }
@@ -324,7 +304,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public boolean isHighConcurrency() {
-        return highConcurrency;
+        return false;
     }
 
     @Override

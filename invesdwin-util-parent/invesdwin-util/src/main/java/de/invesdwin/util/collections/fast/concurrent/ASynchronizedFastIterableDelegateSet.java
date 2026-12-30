@@ -23,27 +23,20 @@ import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 public abstract class ASynchronizedFastIterableDelegateSet<E> implements IFastIterableSet<E> {
 
     //arraylist wins in raw iterator speed compared to bufferingIterator since no remove is needed, though we need protection against concurrent modification
-    @GuardedBy("this")
-    private transient BufferingIterator<E> fastIterable;
     @GuardedBy("none: volatile snapshot published after refresh")
-    private transient volatile E[] array;
+    protected transient volatile BufferingIterator<E> fastIterable;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    protected transient volatile E[] array;
     @GuardedBy("this")
-    private final Set<E> delegate;
-    private final boolean concurrentDelegate;
+    protected final Set<E> delegate;
 
     protected ASynchronizedFastIterableDelegateSet(final Set<E> delegate) {
-        this(delegate, false);
-    }
-
-    protected ASynchronizedFastIterableDelegateSet(final Set<E> delegate, final boolean concurrentDelegate) {
         this.delegate = delegate;
-        this.concurrentDelegate = concurrentDelegate;
         refreshFastIterable();
     }
 
     public ASynchronizedFastIterableDelegateSet() {
         this.delegate = newDelegate();
-        this.concurrentDelegate = false;
         refreshFastIterable();
     }
 
@@ -129,22 +122,14 @@ public abstract class ASynchronizedFastIterableDelegateSet<E> implements IFastIt
         if (arrayCopy != null) {
             return arrayCopy.length == 0;
         }
-        if (concurrentDelegate) {
-            return delegate.isEmpty();
-        }
         synchronized (this) {
             return delegate.isEmpty();
         }
     }
 
     @Override
-    public int size() {
-        if (concurrentDelegate) {
-            return delegate.size();
-        }
-        synchronized (this) {
-            return delegate.size();
-        }
+    public synchronized int size() {
+        return delegate.size();
     }
 
     @Override
@@ -171,13 +156,8 @@ public abstract class ASynchronizedFastIterableDelegateSet<E> implements IFastIt
     }
 
     @Override
-    public boolean contains(final Object o) {
-        if (concurrentDelegate) {
-            return delegate.contains(o);
-        }
-        synchronized (this) {
-            return delegate.contains(o);
-        }
+    public synchronized boolean contains(final Object o) {
+        return delegate.contains(o);
     }
 
     @Override

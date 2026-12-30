@@ -31,7 +31,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 @Immutable
-public final class DisabledPrimitiveMapFactory implements IPrimitiveMapLockCollectionFactory {
+public final class DisabledPrimitiveMapFactory implements IPrimitiveMapFactory {
 
     public static final DisabledPrimitiveMapFactory INSTANCE = new DisabledPrimitiveMapFactory();
 

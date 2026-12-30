@@ -27,34 +27,27 @@ import de.invesdwin.util.collections.primitive.APrimitiveConcurrentMap;
 public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFastIterableMap<K, V> {
 
     //arraylist wins in raw iterator speed compared to bufferingIterator since no remove is needed, though we need protection against concurrent modification
+    @GuardedBy("none: volatile snapshot published after refresh")
+    protected transient volatile NodeBufferingIterator<NodeImmutableEntry<K, V>> fastIterable;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    protected transient volatile Entry<K, V>[] entryArray;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    protected transient volatile K[] keyArray;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    protected transient volatile V[] valueArray;
     @GuardedBy("this")
-    private transient NodeBufferingIterator<NodeImmutableEntry<K, V>> fastIterable;
-    @GuardedBy("none: volatile snapshot published after refresh")
-    private transient volatile Entry<K, V>[] entryArray;
-    @GuardedBy("none: volatile snapshot published after refresh")
-    private transient volatile K[] keyArray;
-    @GuardedBy("none: volatile snapshot published after refresh")
-    private transient volatile V[] valueArray;
-    @GuardedBy("this")
-    private final Map<K, V> delegate;
-    private final boolean concurrentDelegate;
+    protected final Map<K, V> delegate;
     private final Set<Entry<K, V>> entrySet = new EntrySet();
     private final Set<K> keySet = new KeySet();
     private final Collection<V> values = new ValuesCollection();
 
     protected ASynchronizedFastIterableDelegateMap(final Map<K, V> delegate) {
-        this(delegate, false);
-    }
-
-    protected ASynchronizedFastIterableDelegateMap(final Map<K, V> delegate, final boolean concurrentDelegate) {
         this.delegate = delegate;
-        this.concurrentDelegate = concurrentDelegate;
         refreshFastIterable();
     }
 
     public ASynchronizedFastIterableDelegateMap() {
         this.delegate = newDelegate();
-        this.concurrentDelegate = false;
         refreshFastIterable();
     }
 
@@ -232,22 +225,14 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
         } else if (valueArray != null) {
             return valueArray.length == 0;
         }
-        if (concurrentDelegate) {
-            return delegate.isEmpty();
-        }
         synchronized (this) {
             return delegate.isEmpty();
         }
     }
 
     @Override
-    public int size() {
-        if (concurrentDelegate) {
-            return delegate.size();
-        }
-        synchronized (this) {
-            return delegate.size();
-        }
+    public synchronized int size() {
+        return delegate.size();
     }
 
     private UnsupportedOperationException newUnmodifiableException() {
@@ -255,33 +240,18 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     }
 
     @Override
-    public boolean containsKey(final Object key) {
-        if (concurrentDelegate) {
-            return delegate.containsKey(key);
-        }
-        synchronized (this) {
-            return delegate.containsKey(key);
-        }
+    public synchronized boolean containsKey(final Object key) {
+        return delegate.containsKey(key);
     }
 
     @Override
-    public boolean containsValue(final Object value) {
-        if (concurrentDelegate) {
-            return delegate.containsValue(value);
-        }
-        synchronized (this) {
-            return delegate.containsValue(value);
-        }
+    public synchronized boolean containsValue(final Object value) {
+        return delegate.containsValue(value);
     }
 
     @Override
-    public V get(final Object key) {
-        if (concurrentDelegate) {
-            return delegate.get(key);
-        }
-        synchronized (this) {
-            return delegate.get(key);
-        }
+    public synchronized V get(final Object key) {
+        return delegate.get(key);
     }
 
     @Override
@@ -310,6 +280,85 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
         }
     }
 
+    protected synchronized Object[] valuesToArray() {
+        return delegate.values().toArray();
+    }
+
+    protected synchronized <T> T[] valuesToArray(final T[] a) {
+        return delegate.values().toArray(a);
+    }
+
+    protected synchronized boolean valuesContainsAll(final Collection<?> c) {
+        return delegate.values().containsAll(c);
+    }
+
+    protected synchronized int valuesHashCode() {
+        return delegate.values().hashCode();
+    }
+
+    protected synchronized boolean valuesEquals(final Object o) {
+        return delegate.values().equals(o);
+    }
+
+    protected synchronized Object[] keysToArray() {
+        return delegate.keySet().toArray();
+    }
+
+    protected synchronized <T> T[] keysToArray(final T[] a) {
+        return delegate.keySet().toArray(a);
+    }
+
+    protected synchronized boolean keysContainsAll(final Collection<?> c) {
+        return delegate.keySet().containsAll(c);
+    }
+
+    protected synchronized int keysHashCode() {
+        return delegate.keySet().hashCode();
+    }
+
+    protected synchronized boolean keysEquals(final Object o) {
+        return delegate.keySet().equals(o);
+    }
+
+    protected synchronized boolean entriesContains(final Object o) {
+        return delegate.entrySet().contains(o);
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    protected synchronized Iterator<Entry<K, V>> newEntryIterator() {
+        if (entryArray != null) {
+            return new ArrayCloseableIterator<>(entryArray);
+        }
+        if (fastIterable == null) {
+            fastIterable = new NodeBufferingIterator<NodeImmutableEntry<K, V>>();
+            for (final Entry<K, V> e : delegate.entrySet()) {
+                //koloboke and other maps reuse/reset their entries, thus we have to make a safe copy
+                fastIterable.add(NodeImmutableEntry.of(e.getKey(), e.getValue()));
+            }
+        }
+        return (Iterator) fastIterable.iterator();
+    }
+
+    protected synchronized Object[] entriesToArray() {
+        return delegate.entrySet().toArray();
+    }
+
+    protected synchronized <T> T[] entriesToArray(final T[] a) {
+        return delegate.entrySet().toArray(a);
+    }
+
+    protected synchronized boolean entriesContainsAll(final Collection<?> c) {
+        return delegate.entrySet().containsAll(c);
+    }
+
+    protected synchronized int entriesHashCode() {
+        return delegate.entrySet().hashCode();
+    }
+
+    protected synchronized boolean entriesEquals(final Object o) {
+        return delegate.entrySet().equals(o);
+    }
+
     private final class ValuesCollection implements Collection<V>, Serializable {
         @Override
         public int size() {
@@ -323,14 +372,12 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean contains(final Object o) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.containsValue(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.containsValue(o);
         }
 
         @Override
         public Iterator<V> iterator() {
-            final Iterator<Entry<K, V>> iterator = entrySet.iterator();
+            final Iterator<Entry<K, V>> iterator = entrySet().iterator();
             return new Iterator<V>() {
                 @Override
                 public boolean hasNext() {
@@ -347,16 +394,12 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public Object[] toArray() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.values().toArray();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.valuesToArray();
         }
 
         @Override
         public <T> T[] toArray(final T[] a) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.values().toArray(a);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.valuesToArray(a);
         }
 
         @Override
@@ -371,9 +414,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean containsAll(final Collection<?> c) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.values().containsAll(c);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.valuesContainsAll(c);
         }
 
         @Override
@@ -398,9 +439,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public int hashCode() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.values().hashCode();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.valuesHashCode();
         }
 
         @Override
@@ -408,9 +447,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
             if (o == this) {
                 return true;
             }
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.values().equals(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.valuesEquals(o);
         }
     }
 
@@ -427,14 +464,12 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean contains(final Object o) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.containsKey(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.containsKey(o);
         }
 
         @Override
         public Iterator<K> iterator() {
-            final Iterator<Entry<K, V>> iterator = entrySet.iterator();
+            final Iterator<Entry<K, V>> iterator = entrySet().iterator();
             return new Iterator<K>() {
                 @Override
                 public boolean hasNext() {
@@ -450,16 +485,12 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public Object[] toArray() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.keySet().toArray();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.keysToArray();
         }
 
         @Override
         public <T> T[] toArray(final T[] a) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.keySet().toArray(a);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.keysToArray(a);
         }
 
         @Override
@@ -474,9 +505,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean containsAll(final Collection<?> c) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.keySet().containsAll(c);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.keysContainsAll(c);
         }
 
         @Override
@@ -501,9 +530,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public int hashCode() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.keySet().hashCode();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.keysHashCode();
         }
 
         @Override
@@ -511,9 +538,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
             if (o == this) {
                 return true;
             }
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.keySet().equals(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.keysEquals(o);
         }
     }
 
@@ -530,41 +555,22 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean contains(final Object o) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().contains(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesContains(o);
         }
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public Iterator<Entry<K, V>> iterator() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                if (entryArray != null) {
-                    return new ArrayCloseableIterator<>(entryArray);
-                }
-                if (fastIterable == null) {
-                    fastIterable = new NodeBufferingIterator<NodeImmutableEntry<K, V>>();
-                    for (final Entry<K, V> e : delegate.entrySet()) {
-                        //koloboke and other maps reuse/reset its entries, thus we have to make a safe copy
-                        fastIterable.add(NodeImmutableEntry.of(e.getKey(), e.getValue()));
-                    }
-                }
-                return (Iterator) fastIterable.iterator();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.newEntryIterator();
         }
 
         @Override
         public Object[] toArray() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().toArray();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesToArray();
         }
 
         @Override
         public <T> T[] toArray(final T[] a) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().toArray(a);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesToArray(a);
         }
 
         @Override
@@ -579,9 +585,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public boolean containsAll(final Collection<?> c) {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().containsAll(c);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesContainsAll(c);
         }
 
         @Override
@@ -606,9 +610,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
         @Override
         public int hashCode() {
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().hashCode();
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesHashCode();
         }
 
         @Override
@@ -616,9 +618,7 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
             if (o == this) {
                 return true;
             }
-            synchronized (ASynchronizedFastIterableDelegateMap.this) {
-                return delegate.entrySet().equals(o);
-            }
+            return ASynchronizedFastIterableDelegateMap.this.entriesEquals(o);
         }
     }
 

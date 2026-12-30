@@ -18,13 +18,13 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
  * disabled, monitor-synchronized maps for thread-safe low-concurrency use, and striped concurrent maps for thread-safe
  * high-concurrency use. High concurrency is ignored when thread safety is disabled, mirroring cache selection.
  */
-public interface IPrimitiveMapLockCollectionFactory {
+public interface IPrimitiveMapFactory {
 
-    static IPrimitiveMapLockCollectionFactory getInstance(final boolean threadSafe, final boolean highConcurrency) {
+    static IPrimitiveMapFactory getInstance(final boolean threadSafe, final boolean highConcurrency) {
         if (!threadSafe) {
             return DisabledPrimitiveMapFactory.INSTANCE;
         } else if (highConcurrency) {
-            return StripedPrimitiveMapFactory.INSTANCE;
+            return ConcurrentPrimitiveMapFactory.INSTANCE;
         } else {
             return SynchronizedPrimitiveMapFactory.INSTANCE;
         }
