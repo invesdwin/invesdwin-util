@@ -16,6 +16,8 @@ import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
 import de.invesdwin.util.collections.primitive.intkey.entry.NodeImmutableInt2FloatEntry;
 import de.invesdwin.util.collections.primitive.objkey.striped.IObjectIterator;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
+import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
+import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Floats;
 import de.invesdwin.util.math.Integers;
@@ -54,7 +56,14 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
 
     public ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
             final float defaultValue) {
-        super(concurrencyLevel);
+        this(concurrencyLevel, initialCapacity, loadFactor, defaultValue,
+                BusyWaitingLockingStrategy.INSTANCE);
+    }
+
+    private ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final float defaultValue,
+            final ILockingStrategy lockingStrategy) {
+        super(concurrencyLevel, lockingStrategy);
         this.maps = new Int2FloatOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
         final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
@@ -69,7 +78,8 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
     }
 
     public ConcurrentInt2FloatMap(final PrimitiveConcurrentMapConfig config, final float defaultValue) {
-        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue,
+                config.getLockingStrategy());
     }
 
     @Override

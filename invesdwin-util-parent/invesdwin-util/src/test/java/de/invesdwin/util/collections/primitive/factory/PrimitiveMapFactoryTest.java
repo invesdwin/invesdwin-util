@@ -1,5 +1,8 @@
 package de.invesdwin.util.collections.primitive.factory;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
+
 import javax.annotation.concurrent.NotThreadSafe;
 
 import org.junit.jupiter.api.Test;
@@ -7,13 +10,17 @@ import org.junit.jupiter.api.Test;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.eviction.ConcurrentArrayLeastRecentlyAddedMap;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
 import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2FloatMap;
 import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2IntMap;
 import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2LongMap;
+import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2ObjectMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2FloatMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
+import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
+import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
@@ -143,6 +150,69 @@ public class PrimitiveMapFactoryTest {
         Assertions.assertThat(lru.put("one", Integer.valueOf(1))).isNull();
         Assertions.assertThat(lru.get("one")).isEqualTo(1);
         Assertions.assertThat(lru.get("missing")).isNull();
+    }
+
+    @Test
+    public void configuredConcurrentMapConstructorsPreserveLockingStrategy() {
+        final boolean[] invoked = { false };
+        final ILockingStrategy strategy = new ILockingStrategy() {
+            @Override
+            public void lock(final Lock lock) {
+                invoked[0] = true;
+                lock.lock();
+            }
+
+            @Override
+            public void lockInterruptibly(final Lock lock) throws InterruptedException {
+                invoked[0] = true;
+                lock.lockInterruptibly();
+            }
+
+            @Override
+            public boolean tryLock(final Lock lock) {
+                invoked[0] = true;
+                return lock.tryLock();
+            }
+
+            @Override
+            public boolean tryLock(final Lock lock, final long time, final TimeUnit unit) throws InterruptedException {
+                invoked[0] = true;
+                return lock.tryLock(time, unit);
+            }
+
+            @Override
+            public boolean isDisabled() {
+                return false;
+            }
+        };
+        final PrimitiveConcurrentMapConfig config = new PrimitiveConcurrentMapConfig();
+        config.setConcurrencyLevel(2);
+        config.setLockingStrategy(strategy);
+
+        final ConcurrentInt2FloatMap intFloat = new ConcurrentInt2FloatMap(config, 1f);
+        checkLockingStrategyInvoked(invoked, () -> intFloat.put(1, 2f));
+        final ConcurrentInt2IntMap intInt = new ConcurrentInt2IntMap(config, 1);
+        checkLockingStrategyInvoked(invoked, () -> intInt.put(1, 2));
+        final ConcurrentInt2LongMap intLong = new ConcurrentInt2LongMap(config, 1L);
+        checkLockingStrategyInvoked(invoked, () -> intLong.put(1, 2L));
+        final ConcurrentInt2ObjectMap<String> intObject = new ConcurrentInt2ObjectMap<>(config, null);
+        checkLockingStrategyInvoked(invoked, () -> intObject.put(1, "one"));
+        final ConcurrentLong2FloatMap longFloat = new ConcurrentLong2FloatMap(config, 1f);
+        checkLockingStrategyInvoked(invoked, () -> longFloat.put(1L, 2f));
+        final ConcurrentLong2IntMap longInt = new ConcurrentLong2IntMap(config, 1);
+        checkLockingStrategyInvoked(invoked, () -> longInt.put(1L, 2));
+        final ConcurrentLong2LongMap longLong = new ConcurrentLong2LongMap(config, 1L);
+        checkLockingStrategyInvoked(invoked, () -> longLong.put(1L, 2L));
+        final ConcurrentLong2ObjectMap<String> longObject = new ConcurrentLong2ObjectMap<>(config, null);
+        checkLockingStrategyInvoked(invoked, () -> longObject.put(1L, "one"));
+        final ConcurrentObject2LongMap<String> objectLong = new ConcurrentObject2LongMap<>(config, 1L);
+        checkLockingStrategyInvoked(invoked, () -> objectLong.put("one", 2L));
+    }
+
+    private static void checkLockingStrategyInvoked(final boolean[] invoked, final Runnable operation) {
+        invoked[0] = false;
+        operation.run();
+        Assertions.assertThat(invoked[0]).isTrue();
     }
 
     private static void checkDefaultValue(final Int2FloatMap map, final int key, final float expected) {

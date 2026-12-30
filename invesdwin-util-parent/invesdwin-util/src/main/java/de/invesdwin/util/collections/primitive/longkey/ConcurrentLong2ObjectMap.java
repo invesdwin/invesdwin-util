@@ -18,6 +18,8 @@ import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
 import de.invesdwin.util.collections.primitive.longkey.entry.NodeImmutableLong2ObjectEntry;
 import de.invesdwin.util.collections.primitive.objkey.striped.IObjectIterator;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
+import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
+import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Longs;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
@@ -50,10 +52,17 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         this(concurrencyLevel, initialCapacity, loadFactor, null);
     }
 
-    @SuppressWarnings("unchecked")
     public ConcurrentLong2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
             final V defaultValue) {
-        super(concurrencyLevel);
+        this(concurrencyLevel, initialCapacity, loadFactor, defaultValue,
+                BusyWaitingLockingStrategy.INSTANCE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ConcurrentLong2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final V defaultValue,
+            final ILockingStrategy lockingStrategy) {
+        super(concurrencyLevel, lockingStrategy);
         this.maps = new Long2ObjectOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
         final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
@@ -68,7 +77,8 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     }
 
     public ConcurrentLong2ObjectMap(final PrimitiveConcurrentMapConfig config, final V defaultValue) {
-        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue,
+                config.getLockingStrategy());
     }
 
     @Override
