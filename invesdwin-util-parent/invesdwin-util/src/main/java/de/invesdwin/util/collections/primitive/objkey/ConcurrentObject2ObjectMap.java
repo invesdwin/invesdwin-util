@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.iterable.buffer.NodeBufferingIterator;
 import de.invesdwin.util.collections.primitive.APrimitiveConcurrentMap;
 import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
@@ -18,6 +19,7 @@ import de.invesdwin.util.collections.primitive.objkey.entry.NodeImmutableObject2
 import de.invesdwin.util.collections.primitive.objkey.striped.IObjectIterator;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.error.FastNoSuchElementException;
+import de.invesdwin.util.math.Integers;
 import it.unimi.dsi.fastutil.objects.Object2ObjectFunction;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -35,6 +37,28 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
     public ConcurrentObject2ObjectMap() {
         this(PrimitiveConcurrentMapConfig.DEFAULT);
+    }
+
+    public ConcurrentObject2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor) {
+        this(concurrencyLevel, initialCapacity, loadFactor, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    public ConcurrentObject2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final V defaultValue) {
+        super(concurrencyLevel);
+        this.maps = new Object2ObjectOpenHashMap[concurrencyLevel];
+        this.defaultValue = defaultValue;
+        final int bucketCapacity = Integers.max(initialCapacity / concurrencyLevel,
+                ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+        for (int i = 0; i < concurrencyLevel; i++) {
+            final Object2ObjectOpenHashMap<K, V> map = new Object2ObjectOpenHashMap<>(bucketCapacity, loadFactor);
+            map.defaultReturnValue(defaultValue);
+            maps[i] = map;
+        }
+        this.object2ObjectEntrySet = new Object2ObjectEntrySet();
+        this.keySet = new KeySet();
+        this.values = new ValuesCollection();
     }
 
     public ConcurrentObject2ObjectMap(final PrimitiveConcurrentMapConfig config) {
@@ -241,7 +265,17 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public boolean remove(final Object k) {
-            throw newUnmodifiableException();
+            if (!containsValue(k)) {
+                return false;
+            }
+            final Iterator<Object2ObjectMap.Entry<K, V>> it = object2ObjectEntrySet.iterator();
+            while (it.hasNext()) {
+                final Object2ObjectMap.Entry<K, V> next = it.next();
+                if (java.util.Objects.equals(k, next.getValue())) {
+                    return ConcurrentObject2ObjectMap.this.remove(next.getKey(), next.getValue());
+                }
+            }
+            return false;
         }
 
         @Override
@@ -302,7 +336,7 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public void clear() {
-            throw newUnmodifiableException();
+            ConcurrentObject2ObjectMap.this.clear();
         }
 
         @Override
@@ -387,7 +421,7 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public boolean remove(final Object o) {
-            throw newUnmodifiableException();
+            return ConcurrentObject2ObjectMap.this.remove(o) != null;
         }
 
         @Override
@@ -407,7 +441,7 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public void clear() {
-            throw newUnmodifiableException();
+            ConcurrentObject2ObjectMap.this.clear();
         }
 
     }
@@ -514,7 +548,11 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public boolean remove(final Object o) {
-            throw newUnmodifiableException();
+            if (!(o instanceof Map.Entry)) {
+                return false;
+            }
+            final Map.Entry<?, ?> entry = (Map.Entry<?, ?>) o;
+            return ConcurrentObject2ObjectMap.this.remove(entry.getKey(), entry.getValue());
         }
 
         @Override
@@ -534,7 +572,7 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
 
         @Override
         public void clear() {
-            throw newUnmodifiableException();
+            ConcurrentObject2ObjectMap.this.clear();
         }
 
     }

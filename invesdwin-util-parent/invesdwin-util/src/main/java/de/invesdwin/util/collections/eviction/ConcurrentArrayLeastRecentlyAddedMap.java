@@ -8,13 +8,17 @@ import java.util.Set;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
 import de.invesdwin.util.concurrent.lock.ILock;
+import de.invesdwin.util.math.Integers;
 
 /**
  * Uses lock-free concurrent reads and serialized writes to the least-recently-added key ring.
  */
 @ThreadSafe
 public class ConcurrentArrayLeastRecentlyAddedMap<K, V> extends ArrayLeastRecentlyAddedMap<K, V> {
+
+    private static final float STRIPE_LOAD_FACTOR = 0.99f;
 
     private final ILock lock;
 
@@ -26,15 +30,28 @@ public class ConcurrentArrayLeastRecentlyAddedMap<K, V> extends ArrayLeastRecent
     }
 
     @Override
-    protected Map<K, V> newMap() {
-        return ILockCollectionFactory.getInstance(true)
-                .newConcurrentMap(ILockCollectionFactory.DEFAULT_INITIAL_SIZE,
-                        ILockCollectionFactory.DEFAULT_LOAD_FACTOR,
-                        ILockCollectionFactory.DEFAULT_CONCURRENCY_LEVEL);
+    protected Map<K, V> newMap(final int maximumSize) {
+        final int defaultConcurrencyLevel = ILockCollectionFactory.getDefaultConcurrencyLevel();
+        final int bucketTarget = maximumSize <= 0 ? 1
+                : Integers.max(1, (int) ((maximumSize * 2L) / ILockCollectionFactory.DEFAULT_INITIAL_SIZE));
+        int concurrencyLevel = 1;
+        while (concurrencyLevel < bucketTarget && concurrencyLevel < defaultConcurrencyLevel) {
+            concurrencyLevel <<= 1;
+        }
+        concurrencyLevel = Integers.min(concurrencyLevel, defaultConcurrencyLevel);
+        // preallocate for the 2x soft eviction bound so peak occupancy never grows or shrinks a stripe
+        final int initialCapacity = Integers.max(maximumSize * 2, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+        return new ConcurrentObject2ObjectMap<>(concurrencyLevel, initialCapacity, STRIPE_LOAD_FACTOR);
     }
 
     @Override
     public V put(final K key, final V value) {
+        if (key == null) {
+            throw new NullPointerException("key");
+        }
+        if (value == null) {
+            throw new NullPointerException("value");
+        }
         lock.lock();
         try {
             return super.put(key, value);
@@ -45,6 +62,12 @@ public class ConcurrentArrayLeastRecentlyAddedMap<K, V> extends ArrayLeastRecent
 
     @Override
     public V putIfAbsent(final K key, final V value) {
+        if (key == null) {
+            throw new NullPointerException("key");
+        }
+        if (value == null) {
+            throw new NullPointerException("value");
+        }
         lock.lock();
         try {
             return super.putIfAbsent(key, value);

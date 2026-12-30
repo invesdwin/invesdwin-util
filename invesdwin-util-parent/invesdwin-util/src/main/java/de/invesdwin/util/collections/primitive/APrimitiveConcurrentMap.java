@@ -7,7 +7,9 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
-import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantReadWriteLock;
+import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
+import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
+import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import it.unimi.dsi.fastutil.Function;
 
@@ -21,32 +23,39 @@ import it.unimi.dsi.fastutil.Function;
  */
 @ThreadSafe
 public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> implements IPrimitiveConcurrentMap {
-    protected final PaddedCloseableReentrantReadWriteLock[] locks;
+    protected final PaddedCloseableReentrantLock[] locks;
     protected final AtomicInteger size = new AtomicInteger();
     private final ILockingStrategy lockingStrategy;
 
     protected APrimitiveConcurrentMap(final PrimitiveConcurrentMapConfig config) {
-        final int concurrencyLevel = config.getConcurrencyLevel();
+        this(config.getConcurrencyLevel(), config.getLockingStrategy());
+    }//new
+
+    protected APrimitiveConcurrentMap(final int concurrencyLevel) {
+        this(concurrencyLevel, BusyWaitingLockingStrategy.INSTANCE);
+    }
+
+    protected APrimitiveConcurrentMap(final int concurrencyLevel, final ILockingStrategy lockingStrategy) {
         if (concurrencyLevel < 1 || concurrencyLevel > 100_000_000) {
             throw new IllegalArgumentException(
                     "concurrencyLevel must be between 1 and 100_000_000, but: " + concurrencyLevel);
         }
-        this.locks = new PaddedCloseableReentrantReadWriteLock[concurrencyLevel];
+        this.locks = new PaddedCloseableReentrantLock[concurrencyLevel];
         for (int i = 0; i < concurrencyLevel; i++) {
-            locks[i] = new PaddedCloseableReentrantReadWriteLock();
+            locks[i] = new PaddedCloseableReentrantLock();
         }
-        this.lockingStrategy = config.getLockingStrategy();
-    }//new
+        this.lockingStrategy = lockingStrategy == null ? DefaultLockingStrategy.INSTANCE : lockingStrategy;
+    }
 
     /** Lock must be held! */
     protected abstract Function<K, V> mapAt(int index);
 
     protected ICloseableLock readAt(final int lockIndex) {
-        return locks[lockIndex].readLocked(lockingStrategy);
+        return locks[lockIndex].locked(lockingStrategy);
     }
 
     protected ICloseableLock writeAt(final int lockIndex) {
-        return locks[lockIndex].writeLocked(lockingStrategy);
+        return locks[lockIndex].locked(lockingStrategy);
     }
 
     @Override
