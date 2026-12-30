@@ -46,14 +46,17 @@ public class ConcurrentInt2ObjectMap<V> extends APrimitiveConcurrentMap<Integer,
         this(config, null);
     }
 
+    public ConcurrentInt2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor) {
+        this(concurrencyLevel, initialCapacity, loadFactor, null);
+    }
+
     @SuppressWarnings("unchecked")
-    public ConcurrentInt2ObjectMap(final PrimitiveConcurrentMapConfig config, final V defaultValue) {
-        super(config);
-        final int concurrencyLevel = config.getConcurrencyLevel();
+    public ConcurrentInt2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final V defaultValue) {
+        super(concurrencyLevel);
         this.maps = new Int2ObjectOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
-        final int bucketCapacity = config.getBucketCapacity();
-        final float loadFactor = config.getLoadFactor();
+        final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
         for (int i = 0; i < concurrencyLevel; i++) {
             final Int2ObjectOpenHashMap<V> map = new Int2ObjectOpenHashMap<V>(bucketCapacity, loadFactor);
             map.defaultReturnValue(defaultValue);
@@ -62,6 +65,10 @@ public class ConcurrentInt2ObjectMap<V> extends APrimitiveConcurrentMap<Integer,
         this.int2ObjectEntrySet = new Int2ObjectEntrySet();
         this.keySet = new KeySet();
         this.values = new ValuesCollection();
+    }
+
+    public ConcurrentInt2ObjectMap(final PrimitiveConcurrentMapConfig config, final V defaultValue) {
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
     }
 
     @Override

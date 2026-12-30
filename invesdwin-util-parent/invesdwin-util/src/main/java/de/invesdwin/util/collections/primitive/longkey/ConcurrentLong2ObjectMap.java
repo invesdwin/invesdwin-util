@@ -46,14 +46,17 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         this(config, null);
     }
 
+    public ConcurrentLong2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor) {
+        this(concurrencyLevel, initialCapacity, loadFactor, null);
+    }
+
     @SuppressWarnings("unchecked")
-    public ConcurrentLong2ObjectMap(final PrimitiveConcurrentMapConfig config, final V defaultValue) {
-        super(config);
-        final int concurrencyLevel = config.getConcurrencyLevel();
+    public ConcurrentLong2ObjectMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final V defaultValue) {
+        super(concurrencyLevel);
         this.maps = new Long2ObjectOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
-        final int bucketCapacity = config.getBucketCapacity();
-        final float loadFactor = config.getLoadFactor();
+        final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
         for (int i = 0; i < concurrencyLevel; i++) {
             final Long2ObjectOpenHashMap<V> map = new Long2ObjectOpenHashMap<>(bucketCapacity, loadFactor);
             map.defaultReturnValue(defaultValue);
@@ -62,6 +65,10 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         this.long2ObjectEntrySet = new Long2ObjectEntrySet();
         this.keySet = new KeySet();
         this.values = new ValuesCollection();
+    }
+
+    public ConcurrentLong2ObjectMap(final PrimitiveConcurrentMapConfig config, final V defaultValue) {
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
     }
 
     @Override

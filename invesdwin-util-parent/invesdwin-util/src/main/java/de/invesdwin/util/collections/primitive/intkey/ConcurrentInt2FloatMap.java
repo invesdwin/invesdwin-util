@@ -48,13 +48,16 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
         this(config, DEFAULT_VALUE);
     }
 
-    public ConcurrentInt2FloatMap(final PrimitiveConcurrentMapConfig config, final float defaultValue) {
-        super(config);
-        final int concurrencyLevel = config.getConcurrencyLevel();
+    public ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor) {
+        this(concurrencyLevel, initialCapacity, loadFactor, DEFAULT_VALUE);
+    }
+
+    public ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final float defaultValue) {
+        super(concurrencyLevel);
         this.maps = new Int2FloatOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
-        final int bucketCapacity = config.getBucketCapacity();
-        final float loadFactor = config.getLoadFactor();
+        final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
         for (int i = 0; i < concurrencyLevel; i++) {
             final Int2FloatOpenHashMap map = new Int2FloatOpenHashMap(bucketCapacity, loadFactor);
             map.defaultReturnValue(defaultValue);
@@ -63,6 +66,10 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
         this.int2FloatEntrySet = new Int2FloatEntrySet();
         this.keySet = new KeySet();
         this.values = new ValuesCollection();
+    }
+
+    public ConcurrentInt2FloatMap(final PrimitiveConcurrentMapConfig config, final float defaultValue) {
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
     }
 
     @Override

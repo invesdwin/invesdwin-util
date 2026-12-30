@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -53,6 +54,10 @@ public interface ILockCollectionFactory {
      * the fluent api, so primitive allocations can never be mixed with the long-indexed large ones.
      */
     IPrimitiveLockCollectionFactory primitive();
+
+    default IPrimitiveMapFactory primitiveMapFactory(final boolean highConcurrency) {
+        return IPrimitiveMapFactory.getInstance(isThreadSafe(), highConcurrency);
+    }
 
     /**
      * Long-indexed view for the large bitsets and circular queues; this factory stays the single starting point of the

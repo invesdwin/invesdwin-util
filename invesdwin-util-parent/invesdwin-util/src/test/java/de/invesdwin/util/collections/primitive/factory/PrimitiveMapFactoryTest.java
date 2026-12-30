@@ -1,0 +1,176 @@
+package de.invesdwin.util.collections.primitive.factory;
+
+import javax.annotation.concurrent.NotThreadSafe;
+
+import org.junit.jupiter.api.Test;
+
+import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.eviction.ConcurrentArrayLeastRecentlyAddedMap;
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2FloatMap;
+import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2IntMap;
+import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2LongMap;
+import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2FloatMap;
+import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
+import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2FloatMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2FloatMap;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+
+@NotThreadSafe
+public class PrimitiveMapFactoryTest {
+
+    @Test
+    public void selectsFactoryImplementationByThreadSafetyAndHighConcurrency() {
+        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
+                IPrimitiveMapFactory.getInstance(false, false));
+        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
+                IPrimitiveMapFactory.getInstance(false, true));
+        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
+                IPrimitiveMapFactory.getInstance(true, false));
+        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE, IPrimitiveMapFactory.getInstance(true, true));
+
+        Assertions.assertThat(NonThreadSafePrimitiveMapFactory.INSTANCE.isThreadSafe()).isFalse();
+        Assertions.assertThat(NonThreadSafePrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
+        Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
+        Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
+        Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
+        Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isTrue();
+
+        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
+                ILockCollectionFactory.getInstance(false).primitiveMapFactory(true));
+        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
+                ILockCollectionFactory.getInstance(true).primitiveMapFactory(false));
+        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE,
+                ILockCollectionFactory.getInstance(true).primitiveMapFactory(true));
+    }
+
+    @Test
+    public void createsTypedMapsWithMatchingDefaultReturnValuesInEachMode() {
+        final IPrimitiveMapFactory[] factories = { NonThreadSafePrimitiveMapFactory.INSTANCE,
+                SynchronizedPrimitiveMapFactory.INSTANCE, StripedPrimitiveMapFactory.INSTANCE };
+        for (final IPrimitiveMapFactory factory : factories) {
+            final Int2FloatMap intFloat = factory.newInt2FloatMap(32, 0.75f, 4);
+            checkDefaultValue(intFloat, 999, ConcurrentInt2FloatMap.DEFAULT_VALUE);
+            intFloat.put(1, 2.5f);
+            Assertions.assertThat(intFloat.get(1)).isEqualTo(2.5f);
+
+            final Int2IntMap intInt = factory.newInt2IntMap(32, 0.75f, 4);
+            checkDefaultValue(intInt, 999, ConcurrentInt2IntMap.DEFAULT_VALUE);
+            intInt.put(1, 2);
+            Assertions.assertThat(intInt.get(1)).isEqualTo(2);
+
+            final Int2LongMap intLong = factory.newInt2LongMap(32, 0.75f, 4);
+            checkDefaultValue(intLong, 999, ConcurrentInt2LongMap.DEFAULT_VALUE);
+            intLong.put(1, 2L);
+            Assertions.assertThat(intLong.get(1)).isEqualTo(2L);
+
+            final Int2ObjectMap<String> intObject = factory.newInt2ObjectMap(32, 0.75f, 4);
+            Assertions.assertThat(intObject.get(999)).isNull();
+            intObject.put(1, "one");
+            Assertions.assertThat(intObject.get(1)).isEqualTo("one");
+
+            final Long2FloatMap longFloat = factory.newLong2FloatMap(32, 0.75f, 4);
+            checkDefaultValue(longFloat, 999L, ConcurrentLong2FloatMap.DEFAULT_VALUE);
+            longFloat.put(1L, 2.5f);
+            Assertions.assertThat(longFloat.get(1L)).isEqualTo(2.5f);
+
+            final Long2IntMap longInt = factory.newLong2IntMap(32, 0.75f, 4);
+            checkDefaultValue(longInt, 999L, ConcurrentLong2IntMap.DEFAULT_VALUE);
+            longInt.put(1L, 2);
+            Assertions.assertThat(longInt.get(1L)).isEqualTo(2);
+
+            final Long2LongMap longLong = factory.newLong2LongMap(32, 0.75f, 4);
+            checkDefaultValue(longLong, 999L, ConcurrentLong2LongMap.DEFAULT_VALUE);
+            longLong.put(1L, 2L);
+            Assertions.assertThat(longLong.get(1L)).isEqualTo(2L);
+
+            final Long2ObjectMap<String> longObject = factory.newLong2ObjectMap(32, 0.75f, 4);
+            Assertions.assertThat(longObject.get(999L)).isNull();
+            longObject.put(1L, "one");
+            Assertions.assertThat(longObject.get(1L)).isEqualTo("one");
+
+            final Object2ObjectMap<String, String> objectObject = factory.newObject2ObjectMap(32, 0.75f, 4);
+            Assertions.assertThat(objectObject.get("missing")).isNull();
+            objectObject.put("one", "value");
+            Assertions.assertThat(objectObject.get("one")).isEqualTo("value");
+
+            final Object2LongMap<String> objectLong = factory.newObject2LongMap(32, 0.75f, 4);
+            checkDefaultValue(objectLong, "missing", ConcurrentObject2LongMap.DEFAULT_VALUE);
+            objectLong.put("one", 2L);
+            Assertions.assertThat(objectLong.getLong("one")).isEqualTo(2L);
+        }
+    }
+
+    @Test
+    public void factoryDelegationPreservesBackingImplementationClasses() {
+        final IPrimitiveMapFactory nonThreadSafe = IPrimitiveMapFactory.getInstance(false, false);
+        Assertions.assertThat(nonThreadSafe.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("Object2ObjectOpenHashMap");
+        Assertions.assertThat(nonThreadSafe.newInt2FloatMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("Int2FloatOpenHashMap");
+
+        final IPrimitiveMapFactory synchronizedFactory = IPrimitiveMapFactory.getInstance(true, false);
+        Assertions.assertThat(synchronizedFactory.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("SynchronizedMap");
+        Assertions.assertThat(synchronizedFactory.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("SynchronizedMap");
+
+        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        Assertions.assertThat(striped.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("ConcurrentObject2ObjectMap");
+        Assertions.assertThat(striped.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
+                .isEqualTo("ConcurrentInt2LongMap");
+
+        Assertions.assertThat(ILockCollectionFactory.getInstance(false).newMap().getClass().getSimpleName())
+                .isEqualTo("Object2ObjectOpenHashMap");
+        Assertions.assertThat(ILockCollectionFactory.getInstance(true).newMap().getClass().getSimpleName())
+                .isEqualTo("SynchronizedMap");
+        Assertions.assertThat(IPrimitiveMapFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
+    }
+
+    @Test
+    public void stripedLruBackingKeepsAdaptedMapImplementation() {
+        final ConcurrentArrayLeastRecentlyAddedMap<String, Integer> lru = new ConcurrentArrayLeastRecentlyAddedMap<>(128);
+        Assertions.assertThat(lru.put("one", Integer.valueOf(1))).isNull();
+        Assertions.assertThat(lru.get("one")).isEqualTo(1);
+        Assertions.assertThat(lru.get("missing")).isNull();
+    }
+
+    private static void checkDefaultValue(final Int2FloatMap map, final int key, final float expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static void checkDefaultValue(final Int2IntMap map, final int key, final int expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static void checkDefaultValue(final Int2LongMap map, final int key, final long expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static void checkDefaultValue(final Long2FloatMap map, final long key, final float expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static void checkDefaultValue(final Long2IntMap map, final long key, final int expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static void checkDefaultValue(final Long2LongMap map, final long key, final long expected) {
+        Assertions.assertThat(map.get(key)).isEqualTo(expected);
+    }
+
+    private static <K> void checkDefaultValue(final Object2LongMap<K> map, final K key, final long expected) {
+        Assertions.assertThat(map.getLong(key)).isEqualTo(expected);
+    }
+
+}

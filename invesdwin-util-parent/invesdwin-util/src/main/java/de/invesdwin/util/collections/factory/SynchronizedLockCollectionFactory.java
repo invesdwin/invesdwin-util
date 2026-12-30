@@ -24,6 +24,7 @@ import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.large.SynchronizedLargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.SynchronizedPrimitiveLockCollectionFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -123,7 +124,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return Collections.synchronizedMap(DisabledLockCollectionFactory.INSTANCE.newMap(initialSize, loadFactor));
+        return IPrimitiveMapFactory.getInstance(true, false).newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override

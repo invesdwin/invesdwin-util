@@ -48,13 +48,16 @@ public class ConcurrentInt2LongMap extends APrimitiveConcurrentMap<Integer, Long
         this(config, DEFAULT_VALUE);
     }
 
-    public ConcurrentInt2LongMap(final PrimitiveConcurrentMapConfig config, final long defaultValue) {
-        super(config);
-        final int concurrencyLevel = config.getConcurrencyLevel();
+    public ConcurrentInt2LongMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor) {
+        this(concurrencyLevel, initialCapacity, loadFactor, DEFAULT_VALUE);
+    }
+
+    public ConcurrentInt2LongMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
+            final long defaultValue) {
+        super(concurrencyLevel);
         this.maps = new Int2LongOpenHashMap[concurrencyLevel];
         this.defaultValue = defaultValue;
-        final int bucketCapacity = config.getBucketCapacity();
-        final float loadFactor = config.getLoadFactor();
+        final int bucketCapacity = newBucketCapacity(initialCapacity, concurrencyLevel);
         for (int i = 0; i < concurrencyLevel; i++) {
             final Int2LongOpenHashMap map = new Int2LongOpenHashMap(bucketCapacity, loadFactor);
             map.defaultReturnValue(defaultValue);
@@ -63,6 +66,10 @@ public class ConcurrentInt2LongMap extends APrimitiveConcurrentMap<Integer, Long
         this.int2LongEntrySet = new Int2LongEntrySet();
         this.keySet = new KeySet();
         this.values = new ValuesCollection();
+    }
+
+    public ConcurrentInt2LongMap(final PrimitiveConcurrentMapConfig config, final long defaultValue) {
+        this(config.getConcurrencyLevel(), config.getInitialCapacity(), config.getLoadFactor(), defaultValue);
     }
 
     @Override

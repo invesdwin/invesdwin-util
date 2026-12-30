@@ -5,12 +5,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
 import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.math.Integers;
 import it.unimi.dsi.fastutil.Function;
 
 /**
@@ -45,6 +47,10 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
             locks[i] = new PaddedCloseableReentrantLock();
         }
         this.lockingStrategy = lockingStrategy == null ? DefaultLockingStrategy.INSTANCE : lockingStrategy;
+    }
+
+    protected static int newBucketCapacity(final int initialCapacity, final int concurrencyLevel) {
+        return Integers.max(initialCapacity / concurrencyLevel, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
     }
 
     /** Lock must be held! */

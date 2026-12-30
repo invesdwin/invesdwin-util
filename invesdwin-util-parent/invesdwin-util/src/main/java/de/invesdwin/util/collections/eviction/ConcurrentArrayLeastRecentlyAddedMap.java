@@ -8,7 +8,7 @@ import java.util.Set;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.math.Integers;
 
@@ -31,17 +31,11 @@ public class ConcurrentArrayLeastRecentlyAddedMap<K, V> extends ArrayLeastRecent
 
     @Override
     protected Map<K, V> newMap(final int maximumSize) {
-        final int defaultConcurrencyLevel = ILockCollectionFactory.getDefaultConcurrencyLevel();
-        final int bucketTarget = maximumSize <= 0 ? 1
-                : Integers.max(1, (int) ((maximumSize * 2L) / ILockCollectionFactory.DEFAULT_INITIAL_SIZE));
-        int concurrencyLevel = 1;
-        while (concurrencyLevel < bucketTarget && concurrencyLevel < defaultConcurrencyLevel) {
-            concurrencyLevel <<= 1;
-        }
-        concurrencyLevel = Integers.min(concurrencyLevel, defaultConcurrencyLevel);
         // preallocate for the 2x soft eviction bound so peak occupancy never grows or shrinks a stripe
         final int initialCapacity = Integers.max(maximumSize * 2, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
-        return new ConcurrentObject2ObjectMap<>(concurrencyLevel, initialCapacity, STRIPE_LOAD_FACTOR);
+        final int concurrencyLevel = IPrimitiveMapFactory.getConcurrencyLevelForInitialCapacity(initialCapacity);
+        return IPrimitiveMapFactory.getInstance(true, true)
+                .newObject2ObjectMap(initialCapacity, STRIPE_LOAD_FACTOR, concurrencyLevel);
     }
 
     @Override
