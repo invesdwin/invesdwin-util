@@ -73,7 +73,7 @@ public final class IndexedHistoricalEntry<V> implements IHistoricalEntry<V> {
     }
 
     private ILock newLock(final IHistoricalCacheInternalMethods<V> internalMethods) {
-        return ILockCollectionFactory.getInstance(internalMethods.isThreadSafe())
+        return ILockCollectionFactory.getInstance(internalMethods.isThreadSafe(), internalMethods.isHighConcurrency())
                 .newLock(IndexedHistoricalEntry.class.getSimpleName() + "_" + parentIdentityHashCode);
     }
 

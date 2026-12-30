@@ -820,6 +820,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         }
 
         @Override
+        public boolean isHighConcurrency() {
+            return AHistoricalCache.this.isHighConcurrency();
+        }
+
+        @Override
         public void increaseMaximumSize(final int maximumSize, final String reason) {
             AHistoricalCache.this.increaseMaximumSize(maximumSize, reason);
         }
