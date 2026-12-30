@@ -16,7 +16,7 @@ import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
 import de.invesdwin.util.collections.primitive.longkey.entry.NodeImmutableLong2LongEntry;
 import de.invesdwin.util.collections.primitive.objkey.striped.IObjectIterator;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
-import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
+import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Longs;
@@ -54,7 +54,7 @@ public class ConcurrentLong2LongMap extends APrimitiveConcurrentMap<Long, Long> 
     public ConcurrentLong2LongMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
             final long defaultValue) {
         this(concurrencyLevel, initialCapacity, loadFactor, defaultValue,
-                BusyWaitingLockingStrategy.INSTANCE);
+                DefaultLockingStrategy.INSTANCE);
     }
 
     private ConcurrentLong2LongMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,

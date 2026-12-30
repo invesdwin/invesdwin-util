@@ -16,7 +16,7 @@ import de.invesdwin.util.collections.primitive.PrimitiveConcurrentMapConfig;
 import de.invesdwin.util.collections.primitive.intkey.entry.NodeImmutableInt2FloatEntry;
 import de.invesdwin.util.collections.primitive.objkey.striped.IObjectIterator;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
-import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
+import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Floats;
@@ -57,7 +57,7 @@ public class ConcurrentInt2FloatMap extends APrimitiveConcurrentMap<Integer, Flo
     public ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,
             final float defaultValue) {
         this(concurrencyLevel, initialCapacity, loadFactor, defaultValue,
-                BusyWaitingLockingStrategy.INSTANCE);
+                DefaultLockingStrategy.INSTANCE);
     }
 
     private ConcurrentInt2FloatMap(final int concurrencyLevel, final int initialCapacity, final float loadFactor,

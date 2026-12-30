@@ -20,7 +20,9 @@ import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
+import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.lang.reflection.Reflections;
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
@@ -150,6 +152,25 @@ public class PrimitiveMapFactoryTest {
         Assertions.assertThat(lru.put("one", Integer.valueOf(1))).isNull();
         Assertions.assertThat(lru.get("one")).isEqualTo(1);
         Assertions.assertThat(lru.get("missing")).isNull();
+    }
+
+    @Test
+    public void factoryConstructedConcurrentMapsUseBlockingLockingStrategy() {
+        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        final Object[] maps = { striped.newInt2FloatMap(32, 0.75f, 4), striped.newInt2IntMap(32, 0.75f, 4),
+                striped.newInt2LongMap(32, 0.75f, 4), striped.newInt2ObjectMap(32, 0.75f, 4),
+                striped.newLong2FloatMap(32, 0.75f, 4), striped.newLong2IntMap(32, 0.75f, 4),
+                striped.newLong2LongMap(32, 0.75f, 4), striped.newLong2ObjectMap(32, 0.75f, 4),
+                striped.newObject2ObjectMap(32, 0.75f, 4), striped.newObject2LongMap(32, 0.75f, 4) };
+        Assertions.assertThat(maps.length).isEqualTo(10);
+        for (final Object map : maps) {
+            Assertions.checkSame(DefaultLockingStrategy.INSTANCE,
+                    Reflections.getFieldValue(map, "lockingStrategy"));
+        }
+        final ConcurrentArrayLeastRecentlyAddedMap<String, Integer> lru = new ConcurrentArrayLeastRecentlyAddedMap<>(128);
+        final Object lruBacking = Reflections.getFieldValue(lru, "map");
+        Assertions.checkSame(DefaultLockingStrategy.INSTANCE,
+                Reflections.getFieldValue(lruBacking, "lockingStrategy"));
     }
 
     @Test

@@ -9,7 +9,6 @@ import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
-import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.math.Integers;
@@ -34,7 +33,7 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
     }//new
 
     protected APrimitiveConcurrentMap(final int concurrencyLevel) {
-        this(concurrencyLevel, BusyWaitingLockingStrategy.INSTANCE);
+        this(concurrencyLevel, DefaultLockingStrategy.INSTANCE);
     }
 
     protected APrimitiveConcurrentMap(final int concurrencyLevel, final ILockingStrategy lockingStrategy) {
