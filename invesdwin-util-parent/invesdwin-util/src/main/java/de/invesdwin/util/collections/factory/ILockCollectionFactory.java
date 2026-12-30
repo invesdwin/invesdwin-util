@@ -12,7 +12,10 @@ import java.util.function.Supplier;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.DisabledPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
+import de.invesdwin.util.collections.primitive.factory.StripedPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.SynchronizedPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -55,8 +58,14 @@ public interface ILockCollectionFactory {
      */
     IPrimitiveLockCollectionFactory primitive();
 
-    default IPrimitiveMapFactory primitiveMapFactory(final boolean highConcurrency) {
-        return IPrimitiveMapFactory.getInstance(isThreadSafe(), highConcurrency);
+    default IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+        if (!isThreadSafe()) {
+            return DisabledPrimitiveMapFactory.INSTANCE;
+        } else if (highConcurrency) {
+            return StripedPrimitiveMapFactory.INSTANCE;
+        } else {
+            return SynchronizedPrimitiveMapFactory.INSTANCE;
+        }
     }
 
     /**

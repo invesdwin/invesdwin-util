@@ -31,11 +31,11 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 @Immutable
-public final class NonThreadSafePrimitiveMapFactory implements IPrimitiveMapFactory {
+public final class DisabledPrimitiveMapFactory implements IPrimitiveMapLockCollectionFactory {
 
-    public static final NonThreadSafePrimitiveMapFactory INSTANCE = new NonThreadSafePrimitiveMapFactory();
+    public static final DisabledPrimitiveMapFactory INSTANCE = new DisabledPrimitiveMapFactory();
 
-    private NonThreadSafePrimitiveMapFactory() {}
+    private DisabledPrimitiveMapFactory() {}
 
     @Override
     public boolean isThreadSafe() {

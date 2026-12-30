@@ -21,7 +21,8 @@ import de.invesdwin.util.collections.factory.large.DisabledLargeLockCollectionFa
 import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.DisabledPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.DisabledPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
 import de.invesdwin.util.collections.fast.FastIterableDelegateList;
 import de.invesdwin.util.collections.fast.FastIterableDelegateMap;
 import de.invesdwin.util.collections.fast.FastIterableDelegateSet;
@@ -55,6 +56,7 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
      * views.
      */
     public static final int ROARING_BITMAP_THRESHOLD = 1_000_000;
+    private static final DisabledPrimitiveMapFactory PRIMITIVE_MAP = DisabledPrimitiveMapFactory.INSTANCE;
 
     private DisabledLockCollectionFactory() {}
 
@@ -71,6 +73,10 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
     @Override
     public IPrimitiveLockCollectionFactory primitive() {
         return DisabledPrimitiveLockCollectionFactory.INSTANCE;
+    }
+    @Override
+    public IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+        return PRIMITIVE_MAP;
     }
 
     @Override
@@ -112,7 +118,7 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return IPrimitiveMapFactory.getInstance(false, false).newObject2ObjectMap(initialSize, loadFactor);
+        return PRIMITIVE_MAP.newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override

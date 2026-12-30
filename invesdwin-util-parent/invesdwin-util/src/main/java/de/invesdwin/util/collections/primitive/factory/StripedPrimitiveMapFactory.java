@@ -24,7 +24,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 @Immutable
-public final class StripedPrimitiveMapFactory implements IPrimitiveMapFactory {
+public final class StripedPrimitiveMapFactory implements IPrimitiveMapLockCollectionFactory {
 
     public static final StripedPrimitiveMapFactory INSTANCE = new StripedPrimitiveMapFactory();
 

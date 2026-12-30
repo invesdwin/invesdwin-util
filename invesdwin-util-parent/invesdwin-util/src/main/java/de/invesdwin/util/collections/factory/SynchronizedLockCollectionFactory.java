@@ -24,7 +24,9 @@ import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.large.SynchronizedLargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.SynchronizedPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapLockCollectionFactory;
+import de.invesdwin.util.collections.primitive.factory.StripedPrimitiveMapFactory;
+import de.invesdwin.util.collections.primitive.factory.SynchronizedPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -58,6 +60,9 @@ import de.invesdwin.util.lang.reflection.Reflections;
 public final class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
 
     public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory();
+    private static final SynchronizedPrimitiveMapFactory SYNCHRONIZED_PRIMITIVE_MAP =
+            SynchronizedPrimitiveMapFactory.INSTANCE;
+    private static final StripedPrimitiveMapFactory STRIPED_PRIMITIVE_MAP = StripedPrimitiveMapFactory.INSTANCE;
 
     private static final MethodHandle KEYSETVIEW_CONSTRUCTOR;
 
@@ -93,6 +98,10 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
     public IPrimitiveLockCollectionFactory primitive() {
         return SynchronizedPrimitiveLockCollectionFactory.INSTANCE;
     }
+    @Override
+    public IPrimitiveMapLockCollectionFactory primitiveMap(final boolean highConcurrency) {
+        return highConcurrency ? STRIPED_PRIMITIVE_MAP : SYNCHRONIZED_PRIMITIVE_MAP;
+    }
 
     @Override
     public ILargeLockCollectionFactory large() {
@@ -124,7 +133,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return IPrimitiveMapFactory.getInstance(true, false).newObject2ObjectMap(initialSize, loadFactor);
+        return SYNCHRONIZED_PRIMITIVE_MAP.newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override

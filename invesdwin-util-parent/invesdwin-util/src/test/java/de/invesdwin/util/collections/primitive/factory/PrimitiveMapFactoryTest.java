@@ -39,34 +39,34 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void selectsFactoryImplementationByThreadSafetyAndHighConcurrency() {
-        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(false, false));
-        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(false, true));
+        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
+                IPrimitiveMapLockCollectionFactory.getInstance(false, false));
+        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
+                IPrimitiveMapLockCollectionFactory.getInstance(false, true));
         Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(true, false));
-        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE, IPrimitiveMapFactory.getInstance(true, true));
+                IPrimitiveMapLockCollectionFactory.getInstance(true, false));
+        Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE, IPrimitiveMapLockCollectionFactory.getInstance(true, true));
 
-        Assertions.assertThat(NonThreadSafePrimitiveMapFactory.INSTANCE.isThreadSafe()).isFalse();
-        Assertions.assertThat(NonThreadSafePrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
+        Assertions.assertThat(DisabledPrimitiveMapFactory.INSTANCE.isThreadSafe()).isFalse();
+        Assertions.assertThat(DisabledPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
         Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
         Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
         Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
         Assertions.assertThat(StripedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isTrue();
 
-        Assertions.checkSame(NonThreadSafePrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(false).primitiveMapFactory(true));
+        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
+                ILockCollectionFactory.getInstance(false).primitiveMap(true));
         Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(true).primitiveMapFactory(false));
+                ILockCollectionFactory.getInstance(true).primitiveMap(false));
         Assertions.checkSame(StripedPrimitiveMapFactory.INSTANCE,
-                ILockCollectionFactory.getInstance(true).primitiveMapFactory(true));
+                ILockCollectionFactory.getInstance(true).primitiveMap(true));
     }
 
     @Test
     public void createsTypedMapsWithMatchingDefaultReturnValuesInEachMode() {
-        final IPrimitiveMapFactory[] factories = { NonThreadSafePrimitiveMapFactory.INSTANCE,
+        final IPrimitiveMapLockCollectionFactory[] factories = { DisabledPrimitiveMapFactory.INSTANCE,
                 SynchronizedPrimitiveMapFactory.INSTANCE, StripedPrimitiveMapFactory.INSTANCE };
-        for (final IPrimitiveMapFactory factory : factories) {
+        for (final IPrimitiveMapLockCollectionFactory factory : factories) {
             final Int2FloatMap intFloat = factory.newInt2FloatMap(32, 0.75f, 4);
             checkDefaultValue(intFloat, 999, ConcurrentInt2FloatMap.DEFAULT_VALUE);
             intFloat.put(1, 2.5f);
@@ -121,19 +121,19 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void factoryDelegationPreservesBackingImplementationClasses() {
-        final IPrimitiveMapFactory nonThreadSafe = IPrimitiveMapFactory.getInstance(false, false);
+        final IPrimitiveMapLockCollectionFactory nonThreadSafe = IPrimitiveMapLockCollectionFactory.getInstance(false, false);
         Assertions.assertThat(nonThreadSafe.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("Object2ObjectOpenHashMap");
         Assertions.assertThat(nonThreadSafe.newInt2FloatMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("Int2FloatOpenHashMap");
 
-        final IPrimitiveMapFactory synchronizedFactory = IPrimitiveMapFactory.getInstance(true, false);
+        final IPrimitiveMapLockCollectionFactory synchronizedFactory = IPrimitiveMapLockCollectionFactory.getInstance(true, false);
         Assertions.assertThat(synchronizedFactory.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
         Assertions.assertThat(synchronizedFactory.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
 
-        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        final IPrimitiveMapLockCollectionFactory striped = IPrimitiveMapLockCollectionFactory.getInstance(true, true);
         Assertions.assertThat(striped.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("ConcurrentObject2ObjectMap");
         Assertions.assertThat(striped.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
@@ -143,7 +143,7 @@ public class PrimitiveMapFactoryTest {
                 .isEqualTo("Object2ObjectOpenHashMap");
         Assertions.assertThat(ILockCollectionFactory.getInstance(true).newMap().getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
-        Assertions.assertThat(IPrimitiveMapFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
+        Assertions.assertThat(IPrimitiveMapLockCollectionFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
     }
 
     @Test
@@ -156,7 +156,7 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void factoryConstructedConcurrentMapsUseBlockingLockingStrategy() {
-        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        final IPrimitiveMapLockCollectionFactory striped = IPrimitiveMapLockCollectionFactory.getInstance(true, true);
         final Object[] maps = { striped.newInt2FloatMap(32, 0.75f, 4), striped.newInt2IntMap(32, 0.75f, 4),
                 striped.newInt2LongMap(32, 0.75f, 4), striped.newInt2ObjectMap(32, 0.75f, 4),
                 striped.newLong2FloatMap(32, 0.75f, 4), striped.newLong2IntMap(32, 0.75f, 4),
