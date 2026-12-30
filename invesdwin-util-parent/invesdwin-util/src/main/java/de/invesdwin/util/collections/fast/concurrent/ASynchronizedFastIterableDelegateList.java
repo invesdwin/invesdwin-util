@@ -20,8 +20,8 @@ public abstract class ASynchronizedFastIterableDelegateList<E> implements IFastI
     //arraylist wins in raw iterator speed compared to bufferingIterator since no remove is needed, though we need protection against concurrent modification
     @GuardedBy("this")
     private transient BufferingIterator<E> fastIterable;
-    @GuardedBy("this")
-    private transient E[] array;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    private transient volatile E[] array;
     @GuardedBy("this")
     private final List<E> delegate;
 
@@ -143,8 +143,14 @@ public abstract class ASynchronizedFastIterableDelegateList<E> implements IFastI
     }
 
     @Override
-    public synchronized boolean isEmpty() {
-        return delegate.isEmpty();
+    public boolean isEmpty() {
+        final E[] arrayCopy = array;
+        if (arrayCopy != null) {
+            return arrayCopy.length == 0;
+        }
+        synchronized (this) {
+            return delegate.isEmpty();
+        }
     }
 
     @Override
@@ -153,16 +159,22 @@ public abstract class ASynchronizedFastIterableDelegateList<E> implements IFastI
     }
 
     @Override
-    public synchronized E[] asArray(final E[] emptyArray) {
-        if (array == null) {
-            if (delegate.isEmpty()) {
-                assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
-                array = emptyArray;
-            } else {
-                array = onArrayCreated(delegate.toArray(emptyArray));
-            }
+    public E[] asArray(final E[] emptyArray) {
+        final E[] arrayCopy = array;
+        if (arrayCopy != null) {
+            return arrayCopy;
         }
-        return array;
+        synchronized (this) {
+            if (array == null) {
+                if (delegate.isEmpty()) {
+                    assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
+                    array = emptyArray;
+                } else {
+                    array = onArrayCreated(delegate.toArray(emptyArray));
+                }
+            }
+            return array;
+        }
     }
 
     protected E[] onArrayCreated(final E[] array) {

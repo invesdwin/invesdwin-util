@@ -29,25 +29,32 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     //arraylist wins in raw iterator speed compared to bufferingIterator since no remove is needed, though we need protection against concurrent modification
     @GuardedBy("this")
     private transient NodeBufferingIterator<NodeImmutableEntry<K, V>> fastIterable;
-    @GuardedBy("this")
-    private transient Entry<K, V>[] entryArray;
-    @GuardedBy("this")
-    private transient K[] keyArray;
-    @GuardedBy("this")
-    private transient V[] valueArray;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    private transient volatile Entry<K, V>[] entryArray;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    private transient volatile K[] keyArray;
+    @GuardedBy("none: volatile snapshot published after refresh")
+    private transient volatile V[] valueArray;
     @GuardedBy("this")
     private final Map<K, V> delegate;
+    private final boolean concurrentDelegate;
     private final Set<Entry<K, V>> entrySet = new EntrySet();
     private final Set<K> keySet = new KeySet();
     private final Collection<V> values = new ValuesCollection();
 
     protected ASynchronizedFastIterableDelegateMap(final Map<K, V> delegate) {
+        this(delegate, false);
+    }
+
+    protected ASynchronizedFastIterableDelegateMap(final Map<K, V> delegate, final boolean concurrentDelegate) {
         this.delegate = delegate;
+        this.concurrentDelegate = concurrentDelegate;
         refreshFastIterable();
     }
 
     public ASynchronizedFastIterableDelegateMap() {
         this.delegate = newDelegate();
+        this.concurrentDelegate = false;
         refreshFastIterable();
     }
 
@@ -132,16 +139,22 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     }
 
     @Override
-    public synchronized V[] asValueArray(final V[] emptyArray) {
-        if (valueArray == null) {
-            if (values.isEmpty()) {
-                assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
-                valueArray = emptyArray;
-            } else {
-                valueArray = onValueArrayCreated(values.toArray(emptyArray));
-            }
+    public V[] asValueArray(final V[] emptyArray) {
+        final V[] arrayCopy = valueArray;
+        if (arrayCopy != null) {
+            return arrayCopy;
         }
-        return valueArray;
+        synchronized (this) {
+            if (valueArray == null) {
+                if (values.isEmpty()) {
+                    assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
+                    valueArray = emptyArray;
+                } else {
+                    valueArray = onValueArrayCreated(values.toArray(emptyArray));
+                }
+            }
+            return valueArray;
+        }
     }
 
     protected V[] onValueArrayCreated(final V[] array) {
@@ -154,16 +167,22 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     }
 
     @Override
-    public synchronized K[] asKeyArray(final K[] emptyArray) {
-        if (keyArray == null) {
-            if (keySet.isEmpty()) {
-                assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
-                keyArray = emptyArray;
-            } else {
-                keyArray = onKeyArrayCreated(keySet.toArray(emptyArray));
-            }
+    public K[] asKeyArray(final K[] emptyArray) {
+        final K[] arrayCopy = keyArray;
+        if (arrayCopy != null) {
+            return arrayCopy;
         }
-        return keyArray;
+        synchronized (this) {
+            if (keyArray == null) {
+                if (keySet.isEmpty()) {
+                    assert emptyArray.length == 0 : "emptyArray.length needs to be 0: " + emptyArray.length;
+                    keyArray = emptyArray;
+                } else {
+                    keyArray = onKeyArrayCreated(keySet.toArray(emptyArray));
+                }
+            }
+            return keyArray;
+        }
     }
 
     protected K[] onKeyArrayCreated(final K[] array) {
@@ -177,21 +196,27 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
     @SuppressWarnings("unchecked")
     @Override
-    public synchronized Entry<K, V>[] asEntryArray() {
-        if (entryArray == null) {
-            if (entrySet.isEmpty()) {
-                entryArray = Collections.EMPTY_ENTRY_ARRAY;
-            } else {
-                final Entry<K, V>[] array = entrySet.toArray(Collections.EMPTY_ENTRY_ARRAY);
-                for (int i = 0; i < array.length; i++) {
-                    final Entry<K, V> e = array[i];
-                    //koloboke and other maps reuse/reset its entries, thus we have to make a safe copy
-                    array[i] = ImmutableEntry.of(e.getKey(), e.getValue());
-                }
-                entryArray = onEntryArrayCreated(array);
-            }
+    public Entry<K, V>[] asEntryArray() {
+        final Entry<K, V>[] arrayCopy = entryArray;
+        if (arrayCopy != null) {
+            return arrayCopy;
         }
-        return entryArray;
+        synchronized (this) {
+            if (entryArray == null) {
+                if (entrySet.isEmpty()) {
+                    entryArray = Collections.EMPTY_ENTRY_ARRAY;
+                } else {
+                    final Entry<K, V>[] array = entrySet.toArray(Collections.EMPTY_ENTRY_ARRAY);
+                    for (int i = 0; i < array.length; i++) {
+                        final Entry<K, V> e = array[i];
+                        //koloboke and other maps reuse/reset its entries, thus we have to make a safe copy
+                        array[i] = ImmutableEntry.of(e.getKey(), e.getValue());
+                    }
+                    entryArray = onEntryArrayCreated(array);
+                }
+            }
+            return entryArray;
+        }
     }
 
     protected Entry<K, V>[] onEntryArrayCreated(final Entry<K, V>[] array) {
@@ -199,13 +224,30 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     }
 
     @Override
-    public synchronized boolean isEmpty() {
-        return delegate.isEmpty();
+    public boolean isEmpty() {
+        if (entryArray != null) {
+            return entryArray.length == 0;
+        } else if (keyArray != null) {
+            return keyArray.length == 0;
+        } else if (valueArray != null) {
+            return valueArray.length == 0;
+        }
+        if (concurrentDelegate) {
+            return delegate.isEmpty();
+        }
+        synchronized (this) {
+            return delegate.isEmpty();
+        }
     }
 
     @Override
-    public synchronized int size() {
-        return delegate.size();
+    public int size() {
+        if (concurrentDelegate) {
+            return delegate.size();
+        }
+        synchronized (this) {
+            return delegate.size();
+        }
     }
 
     private UnsupportedOperationException newUnmodifiableException() {
@@ -213,18 +255,33 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
     }
 
     @Override
-    public synchronized boolean containsKey(final Object key) {
-        return delegate.containsKey(key);
+    public boolean containsKey(final Object key) {
+        if (concurrentDelegate) {
+            return delegate.containsKey(key);
+        }
+        synchronized (this) {
+            return delegate.containsKey(key);
+        }
     }
 
     @Override
-    public synchronized boolean containsValue(final Object value) {
-        return delegate.containsValue(value);
+    public boolean containsValue(final Object value) {
+        if (concurrentDelegate) {
+            return delegate.containsValue(value);
+        }
+        synchronized (this) {
+            return delegate.containsValue(value);
+        }
     }
 
     @Override
-    public synchronized V get(final Object key) {
-        return delegate.get(key);
+    public V get(final Object key) {
+        if (concurrentDelegate) {
+            return delegate.get(key);
+        }
+        synchronized (this) {
+            return delegate.get(key);
+        }
     }
 
     @Override

@@ -113,7 +113,7 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     private IHistoricalCacheShiftKeyProvider<V> shiftKeyProvider = new InnerHistoricalCacheShiftKeyProvider();
     private IHistoricalCacheExtractKeyProvider<V> extractKeyProvider = new InnerHistoricalCacheExtractKeyProvider();
     @GuardedBy("this only during initialization")
-    private IValuesMap<V> valuesMap = new LazyValuesMap();
+    private volatile IValuesMap<V> valuesMap = new LazyValuesMap();
     private boolean alignKeys = DEFAULT_ALIGN_KEYS;
     @GuardedBy("none for performance")
     private IHistoricalCacheRangeQueryInterceptor<V> rangeQueryInterceptor;

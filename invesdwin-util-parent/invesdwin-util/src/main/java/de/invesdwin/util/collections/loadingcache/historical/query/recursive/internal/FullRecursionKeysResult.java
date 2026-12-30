@@ -38,7 +38,7 @@ final class FullRecursionKeysResult
                 .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider(), parent.isThreadSafe());
     }
 
-    public synchronized ICloseableIterator<FDate> getFullRecursionKeys() {
+    public ICloseableIterator<FDate> getFullRecursionKeys() {
         final BufferingIterator<FDate> data = maybeInit();
         return data.snapshot().iterator();
     }

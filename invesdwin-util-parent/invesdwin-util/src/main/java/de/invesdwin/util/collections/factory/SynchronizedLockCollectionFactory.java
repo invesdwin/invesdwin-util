@@ -245,12 +245,20 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public <T> IFastIterableSet<T> newFastIterableSet(final int initialSize, final float loadFactor) {
+        if (highConcurrency) {
+            return new SynchronizedFastIterableDelegateSet<T>(newConcurrentSet(initialSize, loadFactor,
+                    DEFAULT_CONCURRENCY_LEVEL), true);
+        }
         return new SynchronizedFastIterableDelegateSet<T>(
                 DisabledLockCollectionFactory.INSTANCE.newSet(initialSize, loadFactor));
     }
 
     @Override
     public <K, V> IFastIterableMap<K, V> newFastIterableMap(final int initialSize, final float loadFactor) {
+        if (highConcurrency) {
+            return new SynchronizedFastIterableDelegateMap<K, V>(newConcurrentMap(initialSize, loadFactor,
+                    DEFAULT_CONCURRENCY_LEVEL), true);
+        }
         return new SynchronizedFastIterableDelegateMap<K, V>(
                 DisabledLockCollectionFactory.INSTANCE.newMap(initialSize, loadFactor));
     }

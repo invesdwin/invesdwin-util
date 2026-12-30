@@ -8,7 +8,11 @@ import javax.annotation.concurrent.ThreadSafe;
 public class SynchronizedFastIterableDelegateSet<E> extends ASynchronizedFastIterableDelegateSet<E> {
 
     public SynchronizedFastIterableDelegateSet(final Set<E> delegate) {
-        super(delegate);
+        this(delegate, false);
+    }
+
+    public SynchronizedFastIterableDelegateSet(final Set<E> delegate, final boolean concurrentDelegate) {
+        super(delegate, concurrentDelegate);
     }
 
     @Override
