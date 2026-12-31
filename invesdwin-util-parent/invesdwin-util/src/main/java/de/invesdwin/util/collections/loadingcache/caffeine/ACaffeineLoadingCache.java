@@ -50,7 +50,6 @@ public abstract class ACaffeineLoadingCache<K, V> extends ALoadingCache<K, V> {
     @Override
     protected ILoadingCache<K, V> newDelegate() {
         Assertions.checkTrue(isHighConcurrency());
-        Assertions.checkTrue(isThreadSafe());
         final Integer maximumSize = getInitialMaximumSize();
         final Function<K, V> loadValue = newLoadValueF();
         return newConcurrentLoadingCache(loadValue, maximumSize);

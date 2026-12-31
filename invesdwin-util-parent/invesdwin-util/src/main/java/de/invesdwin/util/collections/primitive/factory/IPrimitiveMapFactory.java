@@ -16,7 +16,8 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 /**
  * Selects the low-memory primitive map implementation for the enclosure flags: non-threadsafe maps when thread safety is
  * disabled, monitor-synchronized maps for thread-safe low-concurrency use, and striped concurrent maps for thread-safe
- * high-concurrency use. High concurrency is ignored when thread safety is disabled, mirroring cache selection.
+ * high-concurrency use. This disabled-first dispatch keeps high concurrency ignored when thread safety is disabled;
+ * historical cache backing selects concurrent maps from its direct high decision instead.
  */
 public interface IPrimitiveMapFactory {
 

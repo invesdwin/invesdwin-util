@@ -89,6 +89,17 @@ public class GatedCacheSynchronizationTest {
         Assertions.assertThat((ILock) Reflections.getFieldValue(concurrentMap, "lock")).isNotNull();
         Assertions.assertThat(((ILock) Reflections.getFieldValue(concurrentMap, "lock")).isDisabled()).isFalse();
 
+        final HighConcurrencyThreadUnsafeHistoryFixture highThreadUnsafe =
+                new HighConcurrencyThreadUnsafeHistoryFixture();
+        Assertions.assertThat(highThreadUnsafe.isThreadSafe()).as("high concurrency must not require enabled locks").isFalse();
+        Assertions.assertThat(highThreadUnsafe.isHighConcurrency()).isTrue();
+        final Object directHighThreadUnsafeBackend = valuesLoadingBackend(highThreadUnsafe);
+        Assertions.assertThat(directHighThreadUnsafeBackend).isInstanceOf(EvictionMapLoadingCache.class);
+        final IEvictionMap<?, ?> directHighThreadUnsafeMap = valuesEvictionMap(highThreadUnsafe);
+        Assertions.assertThat(directHighThreadUnsafeMap)
+                .isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(directHighThreadUnsafeMap.isThreadSafe()).isTrue();
+
         final NonThreadSafeHistoryFixture threadUnsafe = new NonThreadSafeHistoryFixture();
         final Object unsafeBackend = valuesLoadingBackend(threadUnsafe);
         Assertions.assertThat(unsafeBackend).isInstanceOf(EvictionMapLoadingCache.class);
@@ -405,6 +416,13 @@ public class GatedCacheSynchronizationTest {
                 }
                 return pKey.asFDate();
             };
+        }
+    }
+
+    private static final class HighConcurrencyThreadUnsafeHistoryFixture extends HighConcurrencyHistoryFixture {
+        @Override
+        public boolean isThreadSafe() {
+            return false;
         }
     }
 

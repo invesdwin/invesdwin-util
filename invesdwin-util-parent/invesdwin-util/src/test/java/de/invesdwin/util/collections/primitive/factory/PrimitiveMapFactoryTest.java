@@ -22,6 +22,7 @@ import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.lang.reflection.Reflections;
@@ -264,6 +265,9 @@ public class PrimitiveMapFactoryTest {
         checkLockingStrategyInvoked(invoked, () -> longObject.put(1L, "one"));
         final ConcurrentObject2LongMap<String> objectLong = new ConcurrentObject2LongMap<>(config, 1L);
         checkLockingStrategyInvoked(invoked, () -> objectLong.put("one", 2L));
+        final ConcurrentObject2ObjectMap<String, Integer> objectObject =
+                new ConcurrentObject2ObjectMap<>(config, null);
+        checkLockingStrategyInvoked(invoked, () -> objectObject.put("one", 2));
     }
 
     private static void checkLockingStrategyInvoked(final boolean[] invoked, final Runnable operation) {
