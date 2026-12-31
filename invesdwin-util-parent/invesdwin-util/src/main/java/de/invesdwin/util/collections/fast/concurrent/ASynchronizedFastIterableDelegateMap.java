@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
@@ -106,6 +108,143 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
         }
         return removed;
     }
+
+    @Override
+    public synchronized boolean replace(final K key, final V oldValue, final V newValue) {
+        final boolean changed = delegate.replace(key, oldValue, newValue);
+        if (changed) {
+            refreshFastIterable();
+        }
+        return changed;
+    }
+
+    @Override
+    public synchronized V replace(final K key, final V value) {
+        final V oldValue = delegate.replace(key, value);
+        refreshFastIterable();
+        return oldValue;
+    }
+
+    @Override
+    public synchronized void replaceAll(final BiFunction<? super K, ? super V, ? extends V> function) {
+        delegate.replaceAll(function);
+        refreshFastIterable();
+    }
+
+    @Override
+public synchronized V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
+        final V oldValue;
+        synchronized (this) {
+            oldValue = delegate.get(key);
+        }
+        if (oldValue != null) {
+            return oldValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(key);
+        if (newValue == null) {
+            return null;
+        }
+        synchronized (this) {
+            final V current = delegate.get(key);
+            if (current != null) {
+                return current;
+            }
+            delegate.put(key, newValue);
+            refreshFastIterable();
+            return newValue;
+        }
+    }
+
+
+    @Override
+public synchronized V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+            synchronized (this) {
+                oldValue = delegate.get(key);
+            }
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            synchronized (this) {
+                final V current = delegate.get(key);
+                if (current == null || !java.util.Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    delegate.remove(key);
+                    refreshFastIterable();
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            }
+        }
+    }
+
+
+    @Override
+public synchronized V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+            synchronized (this) {
+                oldValue = delegate.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            synchronized (this) {
+                if (!java.util.Objects.equals(oldValue, delegate.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        delegate.remove(key);
+                        refreshFastIterable();
+                    }
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            }
+        }
+    }
+
+
+    @Override
+public synchronized V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(value);
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+            synchronized (this) {
+                oldValue = delegate.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+            synchronized (this) {
+                if (!java.util.Objects.equals(oldValue, delegate.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    delegate.remove(key);
+                    refreshFastIterable();
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            }
+        }
+    }
+
 
     /**
      * protected so it can be used inside addToFastIterable to refresh instead if desired by overriding

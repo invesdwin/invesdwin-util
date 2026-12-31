@@ -82,8 +82,8 @@ public class PrimitiveLockCollectionFactoryTest {
         Assertions.assertThat(low.isThreadSafe()).isTrue();
         Assertions.assertThat(low.isHighConcurrency()).isFalse();
         Assertions.checkSame(SynchronizedPrimitiveLockCollectionFactory.INSTANCE, low.primitive());
-        Assertions.assertThat(low.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
-        Assertions.assertThat(high.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
+        Assertions.assertThat(low.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedObject2ObjectMap");
+        Assertions.assertThat(high.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedObject2ObjectMap");
         Assertions.assertThat(high.newMap().getClass()).isSameAs(low.newMap().getClass());
         Assertions.assertThat(high.newConcurrentMap().getClass()).isSameAs(low.newConcurrentMap().getClass());
         Assertions.assertThat(high.primitive().newBitSet(8).getClass().getSimpleName())
@@ -170,9 +170,9 @@ public class PrimitiveLockCollectionFactoryTest {
 
         final IPrimitiveLockCollectionFactory synchronizedFactory = IPrimitiveLockCollectionFactory.getInstance(true, false);
         Assertions.assertThat(synchronizedFactory.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
-                .isEqualTo("SynchronizedMap");
+                .isEqualTo("SynchronizedObject2ObjectMap");
         Assertions.assertThat(synchronizedFactory.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
-                .isEqualTo("SynchronizedMap");
+                .isEqualTo("SynchronizedInt2LongMap");
 
         final IPrimitiveLockCollectionFactory striped = IPrimitiveLockCollectionFactory.getInstance(true, true);
         Assertions.assertThat(striped.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
@@ -183,7 +183,7 @@ public class PrimitiveLockCollectionFactoryTest {
         Assertions.assertThat(ILockCollectionFactory.getInstance(false).newMap().getClass().getSimpleName())
                 .isEqualTo("Object2ObjectOpenHashMap");
         Assertions.assertThat(ILockCollectionFactory.getInstance(true).newMap().getClass().getSimpleName())
-                .isEqualTo("SynchronizedMap");
+                .isEqualTo("SynchronizedObject2ObjectMap");
         Assertions.assertThat(IPrimitiveLockCollectionFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
     }
 

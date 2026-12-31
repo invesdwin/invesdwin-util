@@ -34,7 +34,7 @@ public class AttributesMapRecursiveTest {
     public void constructorSelectsDelegateByThreadSafetyAndHighConcurrency() {
         final String concurrent = "de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap";
         final String unsynchronized = "it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap";
-        final String synchronizedMap = "de.invesdwin.util.collections.fast.concurrent.SynchronizedMap";
+        final String synchronizedMap = "de.invesdwin.util.collections.factory.primitive.SynchronizedTypedMaps$SynchronizedObject2ObjectMap";
         Assertions.assertThat(delegateClassName(new AttributesMap())).isEqualTo(concurrent);
         Assertions.assertThat(delegateClassName(new AttributesMap(false, true))).isEqualTo(unsynchronized);
         Assertions.assertThat(delegateClassName(new AttributesMap(true, false))).isEqualTo(synchronizedMap);

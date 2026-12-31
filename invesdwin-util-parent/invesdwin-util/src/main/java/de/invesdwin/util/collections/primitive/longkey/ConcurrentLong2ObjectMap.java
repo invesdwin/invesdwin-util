@@ -5,6 +5,7 @@ import java.util.AbstractSet;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
@@ -21,6 +22,7 @@ import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
 import de.invesdwin.util.error.FastNoSuchElementException;
+import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Longs;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -154,8 +156,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     public V put(final Long key, final V value) {
         final int bucket = getBucket(key);
         try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(key);
             final V existing = maps[bucket].put(key, value);
-            if (existing == null || existing == defaultValue) {
+            if (!existed) {
                 size.incrementAndGet();
             }
             return existing;
@@ -166,8 +169,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     public V put(final long key, final V value) {
         final int bucket = getBucket(key);
         try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(key);
             final V existing = maps[bucket].put(key, value);
-            if (existing == null || existing == defaultValue) {
+            if (!existed) {
                 size.incrementAndGet();
             }
             return existing;
@@ -179,8 +183,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     public V remove(final Object key) {
         final int bucket = getBucket(key);
         try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(key);
             final V removed = maps[bucket].remove(key);
-            if (removed != null && removed != defaultValue) {
+            if (existed) {
                 size.decrementAndGet();
             }
             return removed;
@@ -191,8 +196,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     public V remove(final long key) {
         final int bucket = getBucket(key);
         try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(key);
             final V removed = maps[bucket].remove(key);
-            if (removed != null && removed != defaultValue) {
+            if (existed) {
                 size.decrementAndGet();
             }
             return removed;
@@ -238,23 +244,26 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
     @Deprecated
     @Override
     public V computeIfAbsent(final Long key, final Function<? super Long, ? extends V> mappingFunction) {
-        final int bucket = getBucket(key);
-        final Long2ObjectOpenHashMap<V> m = mapAt(bucket);
+        java.util.Objects.requireNonNull(mappingFunction);
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
         V v;
         try (ICloseableLock lock = readAt(bucket)) {
             v = m.get(key);
         }
-        if (v == null || v == defaultValue) {
+        if (v == null) {
             //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
             v = mappingFunction.apply(key);
-            if (v != null && v != defaultValue) {
+            if (v != null) {
                 try (ICloseableLock lock = writeAt(bucket)) {
                     final V oldV = m.get(key);
-                    if (oldV != null && oldV != defaultValue) {
+                    if (oldV != null) {
                         v = oldV;
                     } else {
-                        final V existing = m.put(key, v);
-                        if (existing == null || existing == defaultValue) {
+                        final boolean existed = m.containsKey(key);
+                        m.put(unboxedKey, v);
+                        if (!existed) {
                             size.incrementAndGet();
                         }
                     }
@@ -266,58 +275,409 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
 
     @Override
     public V computeIfAbsent(final long key, final Long2ObjectFunction<? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
         final int bucket = getBucket(key);
-        final Long2ObjectOpenHashMap<V> m = mapAt(bucket);
-        V v;
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        final V oldValue;
+        final boolean present;
         try (ICloseableLock lock = readAt(bucket)) {
-            v = m.get(key);
+            present = m.containsKey(key);
+            oldValue = m.get(key);
         }
-        if (v == null || v == defaultValue) {
-            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
-            v = mappingFunction.apply(key);
-            if (v != null && v != defaultValue) {
-                try (ICloseableLock lock = writeAt(bucket)) {
-                    final V oldV = m.get(key);
-                    if (oldV != null && oldV != defaultValue) {
-                        v = oldV;
-                    } else {
-                        final V existing = m.put(key, v);
-                        if (existing == null || existing == defaultValue) {
-                            size.incrementAndGet();
-                        }
-                    }
-                }
+        if (present) {
+            return oldValue;
+        }
+        if (!mappingFunction.containsKey(key)) {
+            return defaultValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.get(key);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            if (m.containsKey(key)) {
+                return m.get(key);
             }
+            m.put(key, newValue);
+            size.incrementAndGet();
+            return newValue;
         }
-        return v;
     }
 
     @Override
     public V computeIfAbsent(final long key, final LongFunction<? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
         final int bucket = getBucket(key);
-        final Long2ObjectOpenHashMap<V> m = mapAt(bucket);
-        V v;
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        final V oldValue;
+        final boolean present;
         try (ICloseableLock lock = readAt(bucket)) {
-            v = m.get(key);
+            present = m.containsKey(key);
+            oldValue = m.get(key);
         }
-        if (v == null || v == defaultValue) {
-            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
-            v = mappingFunction.apply(key);
-            if (v != null && v != defaultValue) {
+        if (present) {
+            return oldValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(Long.valueOf(key));
+        try (ICloseableLock lock = writeAt(bucket)) {
+            if (m.containsKey(key)) {
+                return m.get(key);
+            }
+            m.put(key, newValue);
+            size.incrementAndGet();
+            return newValue;
+        }
+    }
+
+    @Override
+    public V putIfAbsent(final long key, final V value) {
+        final int bucket = getBucket(key);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            if (maps[bucket].containsKey(key)) {
+                return maps[bucket].get(key);
+            }
+            maps[bucket].put(key, value);
+            size.incrementAndGet();
+            return defaultValue;
+        }
+    }
+
+    @Deprecated
+    @Override
+    public V putIfAbsent(final Long key, final V value) {
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final V existing = maps[bucket].get(key);
+            if (existing != null) {
+                return existing;
+            }
+            final boolean existed = maps[bucket].containsKey(key);
+            maps[bucket].put(unboxedKey, value);
+            if (!existed) {
+                size.incrementAndGet();
+            }
+            return null;
+        }
+    }
+
+    @Override
+    public boolean replace(final long key, final V oldValue, final V newValue) {
+        final int bucket = getBucket(key);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final Long2ObjectOpenHashMap<V> m = maps[bucket];
+            if (!m.containsKey(key) || !Objects.equals(m.get(key), oldValue)) {
+                return false;
+            }
+            m.put(key, newValue);
+            return true;
+        }
+    }
+
+    @Override
+    public V replace(final long key, final V value) {
+        final int bucket = getBucket(key);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final Long2ObjectOpenHashMap<V> m = maps[bucket];
+            if (!m.containsKey(key)) {
+                return defaultValue;
+            }
+            final V oldValue = m.get(key);
+            m.put(key, value);
+            return oldValue;
+        }
+    }
+
+    @Deprecated
+    @Override
+    public boolean replace(final Long key, final V oldValue, final V newValue) {
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            if (!maps[bucket].containsKey(key) || !Objects.equals(maps[bucket].get(key), oldValue)) {
+                return false;
+            }
+            maps[bucket].put(unboxedKey, newValue);
+            return true;
+        }
+    }
+
+    @Deprecated
+    @Override
+    public V replace(final Long key, final V value) {
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final Long2ObjectOpenHashMap<V> m = maps[bucket];
+            if (!m.containsKey(key)) {
+                return null;
+            }
+            final V oldValue = m.get(key);
+            m.put(unboxedKey, value);
+            return oldValue;
+        }
+    }
+
+    @Override
+    public V computeIfPresent(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeIfPresentTypedAtomic(key, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V computeIfPresent(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeIfPresentJDKAtomic(key, remappingFunction);
+    }
+
+    @Override
+    public V compute(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeTypedAtomic(key, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V compute(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeJDKAtomic(key, remappingFunction);
+    }
+
+    @Override
+    public V merge(final long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        return mergeTypedAtomic(key, value, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V merge(final Long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        return mergeJDKAtomic(key, value, remappingFunction);
+    }
+
+    @Override
+    public void replaceAll(final BiFunction<? super Long, ? super V, ? extends V> function) {
+        java.util.Objects.requireNonNull(function);
+        final Iterator<Long2ObjectMap.Entry<V>> it = long2ObjectEntrySet.iterator();
+        while (it.hasNext()) {
+            final Long2ObjectMap.Entry<V> snapshot = it.next();
+            final long key = snapshot.getLongKey();
+            final int bucket = getBucket(key);
+            final Long2ObjectOpenHashMap<V> m = maps[bucket];
+            while (true) {
+                final V current;
+                final boolean present;
+                try (ICloseableLock lock = readAt(bucket)) {
+                    present = m.containsKey(key);
+                    current = m.get(key);
+                }
+                if (!present) {
+                    break;
+                }
+                //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+                final V newValue = function.apply(Long.valueOf(key), current);
                 try (ICloseableLock lock = writeAt(bucket)) {
-                    final V oldV = m.get(key);
-                    if (oldV != null && oldV != defaultValue) {
-                        v = oldV;
-                    } else {
-                        final V existing = m.put(key, v);
-                        if (existing == null || existing == defaultValue) {
-                            size.incrementAndGet();
-                        }
+                    if (!m.containsKey(key) || !Objects.equals(current, m.get(key))) {
+                        continue;
                     }
+                    if (newValue == null) {
+                        m.remove(key);
+                        size.decrementAndGet();
+                    } else {
+                        m.put(key, newValue);
+                    }
+                    break;
                 }
             }
         }
-        return v;
+    }
+
+    public V computeIfPresentTypedAtomic(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final int bucket = getBucket(key);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = readAt(bucket)) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            if (!present) {
+                return defaultValue;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Long.valueOf(key), oldValue);
+            try (ICloseableLock lock = writeAt(bucket)) {
+                if (!m.containsKey(key) || !Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(key);
+                    size.decrementAndGet();
+                    return defaultValue;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeTypedAtomic(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final int bucket = getBucket(key);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = readAt(bucket)) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Long.valueOf(key), present ? oldValue : null);
+            try (ICloseableLock lock = writeAt(bucket)) {
+                if (m.containsKey(key) != present || (present && !Objects.equals(oldValue, m.get(key)))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (present) {
+                        m.remove(key);
+                        size.decrementAndGet();
+                    }
+                    return defaultValue;
+                }
+                final boolean wasPresent = present;
+                m.put(key, newValue);
+                if (!wasPresent) {
+                    size.incrementAndGet();
+                }
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeTypedAtomic(final long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        final int bucket = getBucket(key);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = readAt(bucket)) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = present ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = writeAt(bucket)) {
+                if (m.containsKey(key) != present || (present && !Objects.equals(oldValue, m.get(key)))) {
+                    continue;
+                }
+                if (present && newValue == null) {
+                    m.remove(key);
+                    size.decrementAndGet();
+                    return defaultValue;
+                }
+                m.put(key, newValue);
+                if (!present) {
+                    size.incrementAndGet();
+                }
+                return newValue;
+            }
+        }
+    }
+
+    public V computeIfPresentJDKAtomic(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = readAt(bucket)) {
+                oldValue = m.get(key);
+            }
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = writeAt(bucket)) {
+                final V current = m.get(key);
+                if (current == null || !Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(unboxedKey);
+                    size.decrementAndGet();
+                    return null;
+                }
+                m.put(unboxedKey, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeJDKAtomic(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = readAt(bucket)) {
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = writeAt(bucket)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        m.remove(unboxedKey);
+                        size.decrementAndGet();
+                    }
+                    return null;
+                }
+                final boolean existed = m.containsKey(key);
+                m.put(unboxedKey, newValue);
+                if (!existed) {
+                    size.incrementAndGet();
+                }
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeJDKAtomic(final Long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        final long unboxedKey = key.longValue();
+        final int bucket = getBucket(unboxedKey);
+        final Long2ObjectOpenHashMap<V> m = maps[bucket];
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = readAt(bucket)) {
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = writeAt(bucket)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    m.remove(unboxedKey);
+                    size.decrementAndGet();
+                    return null;
+                }
+                final boolean existed = m.containsKey(key);
+                m.put(unboxedKey, newValue);
+                if (!existed) {
+                    size.incrementAndGet();
+                }
+                return newValue;
+            }
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -358,9 +718,16 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public boolean remove(final Object k) {
-            throw newUnmodifiableException();
+    public boolean remove(final Object k) {
+        final Iterator<Long2ObjectMap.Entry<V>> it = long2ObjectEntrySet.iterator();
+        while (it.hasNext()) {
+            final Long2ObjectMap.Entry<V> next = it.next();
+            if (Objects.equals(k, next.getValue())) {
+                return ConcurrentLong2ObjectMap.this.remove(next.getKey(), next.getValue());
+            }
         }
+        return false;
+    }
 
         @Override
         public int size() {
@@ -419,9 +786,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public void clear() {
-            throw newUnmodifiableException();
-        }
+    public void clear() {
+        ConcurrentLong2ObjectMap.this.clear();
+    }
 
         @Override
         public boolean addAll(final Collection<? extends V> c) {
@@ -439,9 +806,18 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public boolean removeIf(final Predicate<? super V> filter) {
-            throw newUnmodifiableException();
+    public boolean removeIf(final Predicate<? super V> filter) {
+        java.util.Objects.requireNonNull(filter);
+        final Iterator<Long2ObjectMap.Entry<V>> it = long2ObjectEntrySet.iterator();
+        boolean removed = false;
+        while (it.hasNext()) {
+            final Long2ObjectMap.Entry<V> next = it.next();
+            if (filter.test(next.getValue())) {
+                removed = ConcurrentLong2ObjectMap.this.remove(next.getKey(), next.getValue()) || removed;
+            }
         }
+        return removed;
+    }
 
     }
 
@@ -521,14 +897,32 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public boolean remove(final Object o) {
-            throw newUnmodifiableException();
+    public boolean remove(final Object o) {
+        final int bucket = getBucket(o);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(o);
+            if (!existed) {
+                return false;
+            }
+            maps[bucket].remove(o);
+            size.decrementAndGet();
+            return true;
         }
+    }
 
         @Override
-        public boolean remove(final long k) {
-            throw newUnmodifiableException();
+    public boolean remove(final long k) {
+        final int bucket = getBucket(k);
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final boolean existed = maps[bucket].containsKey(k);
+            if (!existed) {
+                return false;
+            }
+            maps[bucket].remove(k);
+            size.decrementAndGet();
+            return true;
         }
+    }
 
         @Override
         public boolean addAll(final Collection<? extends Long> c) {
@@ -546,9 +940,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public void clear() {
-            throw newUnmodifiableException();
-        }
+    public void clear() {
+        ConcurrentLong2ObjectMap.this.clear();
+    }
 
         @Override
         public long[] toLongArray() {
@@ -632,14 +1026,12 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
 
         @Override
         public ObjectIterator<Long2ObjectMap.Entry<V>> iterator() {
-            if (isEmpty()) {
-                return it.unimi.dsi.fastutil.objects.ObjectIterators.emptyIterator();
-            }
             return new IObjectIterator<Long2ObjectMap.Entry<V>>() {
                 private int bucketIndex = -1;
                 private Iterator<? extends Long2ObjectMap.Entry<V>> currentIterator = it.unimi.dsi.fastutil.objects.ObjectIterators
                         .emptyIterator();
                 private long seenKey;
+                private boolean seenValid;
 
                 @Override
                 public boolean hasNext() {
@@ -672,13 +1064,18 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
                     }
                     final Long2ObjectMap.Entry<V> next = currentIterator.next();
                     seenKey = next.getLongKey();
+                    seenValid = true;
                     return next;
                 }
 
                 @Override
-                public void remove() {
-                    ConcurrentLong2ObjectMap.this.remove(seenKey);
-                }
+    public void remove() {
+        if (!seenValid) {
+            throw new IllegalStateException("remove() called before next() or twice");
+        }
+        seenValid = false;
+        ConcurrentLong2ObjectMap.this.remove(seenKey);
+    }
 
                 @Override
                 public String toString() {
@@ -693,9 +1090,13 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public boolean remove(final Object o) {
-            throw newUnmodifiableException();
+    public boolean remove(final Object o) {
+        if (!(o instanceof Map.Entry)) {
+            return false;
         }
+        final Map.Entry<?, ?> entry = (Map.Entry<?, ?>) o;
+        return ConcurrentLong2ObjectMap.this.remove(entry.getKey(), entry.getValue());
+    }
 
         @Override
         public boolean addAll(final Collection<? extends Long2ObjectMap.Entry<V>> c) {
@@ -713,9 +1114,9 @@ public class ConcurrentLong2ObjectMap<V> extends APrimitiveConcurrentMap<Long, V
         }
 
         @Override
-        public void clear() {
-            throw newUnmodifiableException();
-        }
+    public void clear() {
+        ConcurrentLong2ObjectMap.this.clear();
+    }
 
     }
 

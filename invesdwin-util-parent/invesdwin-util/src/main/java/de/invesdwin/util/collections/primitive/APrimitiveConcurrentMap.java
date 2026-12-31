@@ -109,12 +109,22 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
     }
 
     private void internalClear() {
-        for (int i = 0; i < locks.length; i++) {
-            try (ICloseableLock lock = writeAt(i)) {
+        final ICloseableLock[] acquiredLocks = new ICloseableLock[locks.length];
+        try {
+            for (int i = 0; i < locks.length; i++) {
+                acquiredLocks[i] = writeAt(i);
+            }
+            for (int i = 0; i < locks.length; i++) {
                 mapAt(i).clear();
             }
+            size.set(0);
+        } finally {
+            for (int i = acquiredLocks.length - 1; i >= 0; i--) {
+                if (acquiredLocks[i] != null) {
+                    acquiredLocks[i].close();
+                }
+            }
         }
-        size.set(0);
     }
 
     protected int getBucket(final long key) {

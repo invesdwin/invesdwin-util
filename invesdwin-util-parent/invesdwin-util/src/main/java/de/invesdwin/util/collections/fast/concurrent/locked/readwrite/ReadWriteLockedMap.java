@@ -175,44 +175,136 @@ public class ReadWriteLockedMap<K, V> implements Map<K, V> {
     }
 
     @Override
-    public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
+        final V oldValue;
+        lock.readLock().lock();
+        try {
+            oldValue = getDelegate().get(key);
+        } finally {
+            lock.readLock().unlock();
+        }
+        if (oldValue != null) {
+            return oldValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(key);
+        if (newValue == null) {
+            return null;
+        }
         lock.writeLock().lock();
         try {
-            return getDelegate().computeIfAbsent(key, mappingFunction);
+            final V current = getDelegate().get(key);
+            if (current != null) {
+                return current;
+            }
+            getDelegate().put(key, newValue);
+                return newValue;
         } finally {
             lock.writeLock().unlock();
         }
     }
 
+
     @Override
-    public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.readLock().lock();
+            try {
+                oldValue = getDelegate().get(key);
+            } finally {
+                lock.readLock().unlock();
+            }
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
         lock.writeLock().lock();
-        try {
-            return getDelegate().computeIfPresent(key, remappingFunction);
-        } finally {
-            lock.writeLock().unlock();
+            try {
+                final V current = getDelegate().get(key);
+                if (current == null || !java.util.Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    getDelegate().remove(key);
+                                return null;
+                }
+                getDelegate().put(key, newValue);
+                        return newValue;
+            } finally {
+                lock.writeLock().unlock();
+            }
         }
     }
 
+
     @Override
-    public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.readLock().lock();
+            try {
+                oldValue = getDelegate().get(key);
+            } finally {
+                lock.readLock().unlock();
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
         lock.writeLock().lock();
-        try {
-            return getDelegate().compute(key, remappingFunction);
-        } finally {
-            lock.writeLock().unlock();
+            try {
+                if (!java.util.Objects.equals(oldValue, getDelegate().get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        getDelegate().remove(key);
+                                    }
+                    return null;
+                }
+                getDelegate().put(key, newValue);
+                        return newValue;
+            } finally {
+                lock.writeLock().unlock();
+            }
         }
     }
 
+
     @Override
-    public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(value);
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.readLock().lock();
+            try {
+                oldValue = getDelegate().get(key);
+            } finally {
+                lock.readLock().unlock();
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
         lock.writeLock().lock();
-        try {
-            return getDelegate().merge(key, value, remappingFunction);
-        } finally {
-            lock.writeLock().unlock();
+            try {
+                if (!java.util.Objects.equals(oldValue, getDelegate().get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    getDelegate().remove(key);
+                                return null;
+                }
+                getDelegate().put(key, newValue);
+                        return newValue;
+            } finally {
+                lock.writeLock().unlock();
+            }
         }
     }
+
 
     @Override
     public void putAll(final Map<? extends K, ? extends V> map) {

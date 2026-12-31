@@ -13,8 +13,10 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import org.jspecify.annotations.Nullable;
 
+import de.invesdwin.util.collections.primitive.intkey.entry.NodeImmutableInt2ObjectEntry;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.CloseableReentrantReadWriteLock;
+import de.invesdwin.util.lang.Objects;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -208,17 +210,27 @@ public class ReadWriteLockedInt2ObjectLinkedMap<V> implements Int2ObjectSortedMa
     /** Full copy ~ snapshot! */
     @Override
     public ObjectSortedSet<Int2ObjectMap.Entry<V>> int2ObjectEntrySet() {
-        return new ObjectLinkedOpenHashSet<>(m.int2ObjectEntrySet());
+        try (ICloseableLock lock = read()) {
+            final ObjectLinkedOpenHashSet<Int2ObjectMap.Entry<V>> entries = new ObjectLinkedOpenHashSet<>(m.size());
+            for (final Int2ObjectMap.Entry<V> entry : m.int2ObjectEntrySet()) {
+                entries.add(NodeImmutableInt2ObjectEntry.of(entry.getIntKey(), entry.getValue()));
+            }
+            return entries;
+        }
     }
 
     @Override
     public void defaultReturnValue(final V rv) {
-        m.defaultReturnValue(rv);
+        try (ICloseableLock lock = write()) {
+            m.defaultReturnValue(rv);
+        }
     }
 
     @Override
     public @Nullable V defaultReturnValue() {
-        return m.defaultReturnValue();
+        try (ICloseableLock lock = read()) {
+            return m.defaultReturnValue();
+        }
     }
 
     @Override
@@ -308,38 +320,228 @@ public class ReadWriteLockedInt2ObjectLinkedMap<V> implements Int2ObjectSortedMa
 
     @Override
     public V computeIfAbsent(final int key, final IntFunction<? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
+        final V oldValue;
+        final boolean present;
+        try (ICloseableLock lock = read()) {
+            present = m.containsKey(key);
+            oldValue = m.get(key);
+        }
+        if (present) {
+            return oldValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(key);
         try (ICloseableLock lock = write()) {
-            return m.computeIfAbsent(key, mappingFunction);
+            if (m.containsKey(key)) {
+                return m.get(key);
+            }
+            m.put(key, newValue);
+            return newValue;
         }
     }
 
     @Override
     public V computeIfAbsent(final int key, final Int2ObjectFunction<? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
+        final V oldValue;
+        final boolean present;
+        try (ICloseableLock lock = read()) {
+            present = m.containsKey(key);
+            oldValue = m.get(key);
+        }
+        if (present) {
+            return oldValue;
+        }
+        if (!mappingFunction.containsKey(key)) {
+            return defaultReturnValue();
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(key);
         try (ICloseableLock lock = write()) {
-            return m.computeIfAbsent(key, mappingFunction);
+            if (m.containsKey(key)) {
+                return m.get(key);
+            }
+            m.put(key, newValue);
+            return newValue;
         }
     }
 
     @Override
-    public V computeIfPresent(final int key,
-            final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.computeIfPresent(key, remappingFunction);
-        }
+    public V computeIfPresent(final int key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        final V newValue = computeIfPresentTypedAtomic(key, remappingFunction);
+        return newValue == null ? defaultReturnValue() : newValue;
     }
 
     @Override
     public V compute(final int key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.compute(key, remappingFunction);
-        }
+        final V newValue = computeTypedAtomic(key, remappingFunction);
+        return newValue == null ? defaultReturnValue() : newValue;
     }
 
     @Override
-    public V merge(final int key, final V value,
-            final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.merge(key, value, remappingFunction);
+    public V merge(final int key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        final V newValue = mergeTypedAtomic(key, value, remappingFunction);
+        return newValue == null ? defaultReturnValue() : newValue;
+    }
+
+    public V computeIfPresentTypedAtomic(final int key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = read()) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            if (!present) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Integer.valueOf(key), oldValue);
+            try (ICloseableLock lock = write()) {
+                if (!m.containsKey(key) || !Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeTypedAtomic(final int key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = read()) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Integer.valueOf(key), present ? oldValue : null);
+            try (ICloseableLock lock = write()) {
+                if (m.containsKey(key) != present || (present && !Objects.equals(oldValue, m.get(key)))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (present) {
+                        m.remove(key);
+                    }
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeTypedAtomic(final int key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        while (true) {
+            final V oldValue;
+            final boolean present;
+            try (ICloseableLock lock = read()) {
+                present = m.containsKey(key);
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = present ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = write()) {
+                if (m.containsKey(key) != present || (present && !Objects.equals(oldValue, m.get(key)))) {
+                    continue;
+                }
+                if (present && newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeIfPresentJDKAtomic(final Integer key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final int unboxedKey = key.intValue();
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = read()) {
+                oldValue = m.get(key);
+            }
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = write()) {
+                final V current = m.get(key);
+                if (current == null || !Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(unboxedKey);
+                    return null;
+                }
+                m.put(unboxedKey, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeJDKAtomic(final Integer key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        final int unboxedKey = key.intValue();
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = read()) {
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = write()) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        m.remove(unboxedKey);
+                    }
+                    return null;
+                }
+                m.put(unboxedKey, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeJDKAtomic(final Integer key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        final int unboxedKey = key.intValue();
+        while (true) {
+            final V oldValue;
+            try (ICloseableLock lock = read()) {
+                oldValue = m.get(key);
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = write()) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    m.remove(unboxedKey);
+                    return null;
+                }
+                m.put(unboxedKey, newValue);
+                return newValue;
+            }
         }
     }
 
@@ -410,32 +612,40 @@ public class ReadWriteLockedInt2ObjectLinkedMap<V> implements Int2ObjectSortedMa
 
     @Override
     public V computeIfAbsent(final Integer key, final Function<? super Integer, ? extends V> mappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.computeIfAbsent(key, mappingFunction);
+        java.util.Objects.requireNonNull(mappingFunction);
+        final int unboxedKey = key.intValue();
+        V v;
+        try (ICloseableLock lock = read()) {
+            v = m.get(key);
         }
+        if (v == null) {
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            v = mappingFunction.apply(key);
+            if (v != null) {
+                try (ICloseableLock lock = write()) {
+                    if (m.get(key) != null) {
+                        return m.get(key);
+                    }
+                    m.put(unboxedKey, v);
+                    return v;
+                }
+            }
+        }
+        return v;
     }
 
     @Override
-    public V computeIfPresent(final Integer key,
-            final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.computeIfPresent(key, remappingFunction);
-        }
+    public V computeIfPresent(final Integer key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        return computeIfPresentJDKAtomic(key, remappingFunction);
     }
 
     @Override
-    public V compute(final Integer key,
-            final BiFunction<? super Integer, ? super @Nullable V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.compute(key, remappingFunction);
-        }
+    public V compute(final Integer key, final BiFunction<? super Integer, ? super V, ? extends V> remappingFunction) {
+        return computeJDKAtomic(key, remappingFunction);
     }
 
     @Override
-    public V merge(final Integer key, final V value,
-            final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
-        try (ICloseableLock lock = write()) {
-            return m.merge(key, value, remappingFunction);
-        }
+    public V merge(final Integer key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        return mergeJDKAtomic(key, value, remappingFunction);
     }
 }

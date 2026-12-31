@@ -30,7 +30,9 @@ public final class PaddedCloseableReentrantLock extends ReentrantLock implements
     /** @see #unlock() */
     @Override
     public void close() {
-        unlock();
+        if (isHeldByCurrentThread()) {
+            unlock();
+        }
     }
 
     public ICloseableLock locked() {

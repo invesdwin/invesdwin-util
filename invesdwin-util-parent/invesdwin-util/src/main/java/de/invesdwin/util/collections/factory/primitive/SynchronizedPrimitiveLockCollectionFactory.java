@@ -138,21 +138,21 @@ public class SynchronizedPrimitiveLockCollectionFactory implements IPrimitiveLoc
     public Int2FloatMap newInt2FloatMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Int2FloatOpenHashMap map = new Int2FloatOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentInt2FloatMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.ints.Int2FloatMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedInt2FloatMap(map);
     }
 
     @Override
     public Int2IntMap newInt2IntMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Int2IntOpenHashMap map = new Int2IntOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentInt2IntMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.ints.Int2IntMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedInt2IntMap(map);
     }
 
     @Override
     public Int2LongMap newInt2LongMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Int2LongOpenHashMap map = new Int2LongOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentInt2LongMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.ints.Int2LongMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedInt2LongMap(map);
     }
 
     @Override
@@ -167,21 +167,21 @@ public class SynchronizedPrimitiveLockCollectionFactory implements IPrimitiveLoc
     public Long2FloatMap newLong2FloatMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Long2FloatOpenHashMap map = new Long2FloatOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentLong2FloatMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.longs.Long2FloatMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedLong2FloatMap(map);
     }
 
     @Override
     public Long2IntMap newLong2IntMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Long2IntOpenHashMap map = new Long2IntOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentLong2IntMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.longs.Long2IntMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedLong2IntMap(map);
     }
 
     @Override
     public Long2LongMap newLong2LongMap(final int initialCapacity, final float loadFactor, final int concurrencyLevel) {
         final Long2LongOpenHashMap map = new Long2LongOpenHashMap(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentLong2LongMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.longs.Long2LongMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedLong2LongMap(map);
     }
 
     @Override
@@ -197,7 +197,7 @@ public class SynchronizedPrimitiveLockCollectionFactory implements IPrimitiveLoc
             final int concurrencyLevel) {
         final Object2ObjectOpenHashMap<K, V> map = new Object2ObjectOpenHashMap<>(initialCapacity, loadFactor);
         map.defaultReturnValue(null);
-        return it.unimi.dsi.fastutil.objects.Object2ObjectMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedObject2ObjectMap<>(map);
     }
 
     @Override
@@ -205,7 +205,7 @@ public class SynchronizedPrimitiveLockCollectionFactory implements IPrimitiveLoc
             final int concurrencyLevel) {
         final Object2LongOpenHashMap<K> map = new Object2LongOpenHashMap<>(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentObject2LongMap.DEFAULT_VALUE);
-        return it.unimi.dsi.fastutil.objects.Object2LongMaps.synchronize(map);
+        return new SynchronizedTypedMaps.SynchronizedObject2LongMap<>(map);
     }
 
 }
