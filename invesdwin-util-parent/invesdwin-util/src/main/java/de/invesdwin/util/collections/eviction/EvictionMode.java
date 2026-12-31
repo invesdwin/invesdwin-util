@@ -21,7 +21,7 @@ public enum EvictionMode {
         @Override
         public <K, V> IEvictionMap<K, V> newMap(final int maximumSize, final boolean threadSafe,
                 final boolean highConcurrency) {
-            if (threadSafe && highConcurrency) {
+            if (highConcurrency) {
                 return new ConcurrentArrayLeastRecentlyAddedMap<>(maximumSize);
             }
             return newMap(maximumSize);
