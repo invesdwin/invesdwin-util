@@ -133,8 +133,9 @@ public abstract class ASynchronizedFastIterableDelegateList<E> implements IFastI
 
     @Override
     public synchronized ICloseableIterator<E> iterator() {
-        if (array != null) {
-            return new ArrayCloseableIterator<>(array);
+        final E[] arrayCopy = array;
+        if (arrayCopy != null) {
+            return new ArrayCloseableIterator<>(arrayCopy);
         }
         if (fastIterable == null) {
             fastIterable = new BufferingIterator<E>(delegate);

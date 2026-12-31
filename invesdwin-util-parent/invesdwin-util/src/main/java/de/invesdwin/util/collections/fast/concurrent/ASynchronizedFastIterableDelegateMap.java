@@ -218,12 +218,17 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
     @Override
     public boolean isEmpty() {
-        if (entryArray != null) {
-            return entryArray.length == 0;
-        } else if (keyArray != null) {
-            return keyArray.length == 0;
-        } else if (valueArray != null) {
-            return valueArray.length == 0;
+        final Entry<K, V>[] entryArrayCopy = entryArray;
+        if (entryArrayCopy != null) {
+            return entryArrayCopy.length == 0;
+        }
+        final K[] keyArrayCopy = keyArray;
+        if (keyArrayCopy != null) {
+            return keyArrayCopy.length == 0;
+        }
+        final V[] valueArrayCopy = valueArray;
+        if (valueArrayCopy != null) {
+            return valueArrayCopy.length == 0;
         }
         synchronized (this) {
             return delegate.isEmpty();
@@ -326,8 +331,9 @@ public abstract class ASynchronizedFastIterableDelegateMap<K, V> implements IFas
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     protected synchronized Iterator<Entry<K, V>> newEntryIterator() {
-        if (entryArray != null) {
-            return new ArrayCloseableIterator<>(entryArray);
+        final Entry<K, V>[] entryArrayCopy = entryArray;
+        if (entryArrayCopy != null) {
+            return new ArrayCloseableIterator<>(entryArrayCopy);
         }
         if (fastIterable == null) {
             fastIterable = new NodeBufferingIterator<NodeImmutableEntry<K, V>>();

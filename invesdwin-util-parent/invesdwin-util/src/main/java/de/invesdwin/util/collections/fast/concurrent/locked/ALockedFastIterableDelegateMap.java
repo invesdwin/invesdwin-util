@@ -622,8 +622,9 @@ public abstract class ALockedFastIterableDelegateMap<K, V> implements IFastItera
         public Iterator<Entry<K, V>> iterator() {
             lock.lock();
             try {
-                if (entryArray != null) {
-                    return new ArrayCloseableIterator<>(entryArray);
+                final Entry<K, V>[] entryArrayCopy = entryArray;
+                if (entryArrayCopy != null) {
+                    return new ArrayCloseableIterator<>(entryArrayCopy);
                 }
                 if (fastIterable == null) {
                     fastIterable = new NodeBufferingIterator<NodeImmutableEntry<K, V>>();

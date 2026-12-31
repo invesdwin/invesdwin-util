@@ -2,7 +2,6 @@ package de.invesdwin.util.collections.attributes;
 
 import java.util.Map;
 import java.util.function.Function;
-import java.util.concurrent.ConcurrentMap;
 import java.util.function.Supplier;
 
 import javax.annotation.concurrent.ThreadSafe;
@@ -24,10 +23,9 @@ public class SoftAttributesMap extends ADelegateMap<String, Object> implements I
      */
     @Deprecated
     @Override
-    @SuppressWarnings("unchecked")
     public Object computeIfAbsent(final String key, final Function<? super String, ? extends Object> mappingFunction) {
         Object v;
-        final ConcurrentMap<String, Object> delegate = (ConcurrentMap<String, Object>) getDelegate();
+        final Map<String, Object> delegate = getDelegate();
         v = delegate.get(key);
         if (v == null) {
             //bad idea to evaluate in the map operation, this might cause deadlocks when threads are used inside of it
@@ -46,7 +44,7 @@ public class SoftAttributesMap extends ADelegateMap<String, Object> implements I
     @SuppressWarnings("unchecked")
     public <T> T getOrCreate(final String key, final Supplier<T> createSupplier) {
         T v;
-        final ConcurrentMap<String, Object> delegate = (ConcurrentMap<String, Object>) getDelegate();
+        final Map<String, Object> delegate = getDelegate();
         v = (T) delegate.get(key);
         if (v == null) {
             //bad idea to evaluate in the map operation, this might cause deadlocks when threads are used inside of it
