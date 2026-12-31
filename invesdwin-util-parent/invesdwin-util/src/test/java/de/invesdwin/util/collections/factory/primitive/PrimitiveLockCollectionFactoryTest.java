@@ -1,4 +1,4 @@
-package de.invesdwin.util.collections.primitive.factory;
+package de.invesdwin.util.collections.factory.primitive;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
@@ -38,33 +38,34 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 @NotThreadSafe
-public class PrimitiveMapFactoryTest {
+public class PrimitiveLockCollectionFactoryTest {
 
     @Test
     public void selectsFactoryImplementationByThreadSafetyAndHighConcurrency() {
-        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(false, false));
-        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(false, true));
-        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE,
-                IPrimitiveMapFactory.getInstance(true, false));
-        Assertions.checkSame(ConcurrentPrimitiveMapFactory.INSTANCE, IPrimitiveMapFactory.getInstance(true, true));
+        Assertions.checkSame(DisabledPrimitiveLockCollectionFactory.INSTANCE,
+                IPrimitiveLockCollectionFactory.getInstance(false, false));
+        Assertions.checkSame(DisabledPrimitiveLockCollectionFactory.INSTANCE,
+                IPrimitiveLockCollectionFactory.getInstance(false, true));
+        Assertions.checkSame(SynchronizedPrimitiveLockCollectionFactory.INSTANCE,
+                IPrimitiveLockCollectionFactory.getInstance(true, false));
+        Assertions.checkSame(HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE,
+                IPrimitiveLockCollectionFactory.getInstance(true, true));
 
-        Assertions.assertThat(DisabledPrimitiveMapFactory.INSTANCE.isThreadSafe()).isFalse();
-        Assertions.assertThat(DisabledPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
-        Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
-        Assertions.assertThat(SynchronizedPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isFalse();
-        Assertions.assertThat(ConcurrentPrimitiveMapFactory.INSTANCE.isThreadSafe()).isTrue();
-        Assertions.assertThat(ConcurrentPrimitiveMapFactory.INSTANCE.isHighConcurrency()).isTrue();
+        Assertions.assertThat(DisabledPrimitiveLockCollectionFactory.INSTANCE.isThreadSafe()).isFalse();
+        Assertions.assertThat(DisabledPrimitiveLockCollectionFactory.INSTANCE.isHighConcurrency()).isFalse();
+        Assertions.assertThat(SynchronizedPrimitiveLockCollectionFactory.INSTANCE.isThreadSafe()).isTrue();
+        Assertions.assertThat(SynchronizedPrimitiveLockCollectionFactory.INSTANCE.isHighConcurrency()).isFalse();
+        Assertions.assertThat(HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE.isThreadSafe()).isTrue();
+        Assertions.assertThat(HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE.isHighConcurrency()).isTrue();
 
         final ILockCollectionFactory disabled = ILockCollectionFactory.getInstance(false);
         Assertions.assertThat(disabled.isThreadSafe()).isFalse();
         Assertions.assertThat(disabled.isHighConcurrency()).isFalse();
         Assertions.checkSame(disabled, ILockCollectionFactory.getInstance(false, true));
         Assertions.checkSame(disabled, ILockCollectionFactory.getInstance(false, false));
-        Assertions.checkSame(DisabledPrimitiveMapFactory.INSTANCE, disabled.primitiveMap());
-        Assertions.assertThat(disabled.primitiveMap().getClass().getSimpleName())
-                .isEqualTo("DisabledPrimitiveMapFactory");
+        Assertions.checkSame(DisabledPrimitiveLockCollectionFactory.INSTANCE, disabled.primitive());
+        Assertions.assertThat(disabled.primitive().getClass().getSimpleName())
+                .isEqualTo("DisabledPrimitiveLockCollectionFactory");
 
         final ILockCollectionFactory high = ILockCollectionFactory.getInstance(true);
         Assertions.checkSame(high, ILockCollectionFactory.getInstance(true, true));
@@ -72,7 +73,7 @@ public class PrimitiveMapFactoryTest {
         Assertions.assertThat(high.getClass().getSimpleName()).isEqualTo("HighConcurrencyLockCollectionFactory");
         Assertions.assertThat(high.isThreadSafe()).isTrue();
         Assertions.assertThat(high.isHighConcurrency()).isTrue();
-        Assertions.checkSame(ConcurrentPrimitiveMapFactory.INSTANCE, high.primitiveMap());
+        Assertions.checkSame(HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE, high.primitive());
 
         final ILockCollectionFactory low = ILockCollectionFactory.getInstance(true, false);
         Assertions.checkSame(low, ILockCollectionFactory.getInstance(true, false));
@@ -80,11 +81,13 @@ public class PrimitiveMapFactoryTest {
         Assertions.assertThat(low.getClass().getSimpleName()).isEqualTo("SynchronizedLockCollectionFactory");
         Assertions.assertThat(low.isThreadSafe()).isTrue();
         Assertions.assertThat(low.isHighConcurrency()).isFalse();
-        Assertions.checkSame(SynchronizedPrimitiveMapFactory.INSTANCE, low.primitiveMap());
+        Assertions.checkSame(SynchronizedPrimitiveLockCollectionFactory.INSTANCE, low.primitive());
         Assertions.assertThat(low.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
         Assertions.assertThat(high.newMap().getClass().getSimpleName()).isEqualTo("SynchronizedMap");
         Assertions.assertThat(high.newMap().getClass()).isSameAs(low.newMap().getClass());
         Assertions.assertThat(high.newConcurrentMap().getClass()).isSameAs(low.newConcurrentMap().getClass());
+        Assertions.assertThat(high.primitive().newBitSet(8).getClass().getSimpleName())
+                .isEqualTo("SynchronizedPrimitiveBitSet");
         Assertions.assertThat(high.newFastIterableMap().getClass().getSimpleName())
                 .isEqualTo("ConcurrentFastIterableDelegateMap");
         Assertions.assertThat(high.newFastIterableSet().getClass().getSimpleName())
@@ -101,9 +104,10 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void createsTypedMapsWithMatchingDefaultReturnValuesInEachMode() {
-        final IPrimitiveMapFactory[] factories = { DisabledPrimitiveMapFactory.INSTANCE,
-                SynchronizedPrimitiveMapFactory.INSTANCE, ConcurrentPrimitiveMapFactory.INSTANCE };
-        for (final IPrimitiveMapFactory factory : factories) {
+        final IPrimitiveLockCollectionFactory[] factories = { DisabledPrimitiveLockCollectionFactory.INSTANCE,
+                SynchronizedPrimitiveLockCollectionFactory.INSTANCE,
+                HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE };
+        for (final IPrimitiveLockCollectionFactory factory : factories) {
             final Int2FloatMap intFloat = factory.newInt2FloatMap(32, 0.75f, 4);
             checkDefaultValue(intFloat, 999, ConcurrentInt2FloatMap.DEFAULT_VALUE);
             intFloat.put(1, 2.5f);
@@ -158,19 +162,19 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void factoryDelegationPreservesBackingImplementationClasses() {
-        final IPrimitiveMapFactory nonThreadSafe = IPrimitiveMapFactory.getInstance(false, false);
+        final IPrimitiveLockCollectionFactory nonThreadSafe = IPrimitiveLockCollectionFactory.getInstance(false, false);
         Assertions.assertThat(nonThreadSafe.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("Object2ObjectOpenHashMap");
         Assertions.assertThat(nonThreadSafe.newInt2FloatMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("Int2FloatOpenHashMap");
 
-        final IPrimitiveMapFactory synchronizedFactory = IPrimitiveMapFactory.getInstance(true, false);
+        final IPrimitiveLockCollectionFactory synchronizedFactory = IPrimitiveLockCollectionFactory.getInstance(true, false);
         Assertions.assertThat(synchronizedFactory.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
         Assertions.assertThat(synchronizedFactory.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
 
-        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        final IPrimitiveLockCollectionFactory striped = IPrimitiveLockCollectionFactory.getInstance(true, true);
         Assertions.assertThat(striped.newObject2ObjectMap(16, 0.75f, 4).getClass().getSimpleName())
                 .isEqualTo("ConcurrentObject2ObjectMap");
         Assertions.assertThat(striped.newInt2LongMap(16, 0.75f, 4).getClass().getSimpleName())
@@ -180,7 +184,7 @@ public class PrimitiveMapFactoryTest {
                 .isEqualTo("Object2ObjectOpenHashMap");
         Assertions.assertThat(ILockCollectionFactory.getInstance(true).newMap().getClass().getSimpleName())
                 .isEqualTo("SynchronizedMap");
-        Assertions.assertThat(IPrimitiveMapFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
+        Assertions.assertThat(IPrimitiveLockCollectionFactory.getConcurrencyLevelForInitialCapacity(256)).isEqualTo(16);
     }
 
     @Test
@@ -193,7 +197,7 @@ public class PrimitiveMapFactoryTest {
 
     @Test
     public void factoryConstructedConcurrentMapsUseBlockingLockingStrategy() {
-        final IPrimitiveMapFactory striped = IPrimitiveMapFactory.getInstance(true, true);
+        final IPrimitiveLockCollectionFactory striped = IPrimitiveLockCollectionFactory.getInstance(true, true);
         final Object[] maps = { striped.newInt2FloatMap(32, 0.75f, 4), striped.newInt2IntMap(32, 0.75f, 4),
                 striped.newInt2LongMap(32, 0.75f, 4), striped.newInt2ObjectMap(32, 0.75f, 4),
                 striped.newLong2FloatMap(32, 0.75f, 4), striped.newLong2IntMap(32, 0.75f, 4),

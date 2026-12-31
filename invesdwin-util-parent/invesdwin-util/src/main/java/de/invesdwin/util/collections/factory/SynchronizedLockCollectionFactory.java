@@ -24,8 +24,6 @@ import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.large.SynchronizedLargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.SynchronizedPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
-import de.invesdwin.util.collections.primitive.factory.SynchronizedPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -59,8 +57,6 @@ import de.invesdwin.util.lang.reflection.Reflections;
 public class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
 
     public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory();
-    private static final SynchronizedPrimitiveMapFactory SYNCHRONIZED_PRIMITIVE_MAP =
-            SynchronizedPrimitiveMapFactory.INSTANCE;
 
     private static final MethodHandle KEYSETVIEW_CONSTRUCTOR;
 
@@ -96,10 +92,6 @@ public class SynchronizedLockCollectionFactory implements ILockCollectionFactory
     public IPrimitiveLockCollectionFactory primitive() {
         return SynchronizedPrimitiveLockCollectionFactory.INSTANCE;
     }
-    @Override
-    public IPrimitiveMapFactory primitiveMap() {
-        return SYNCHRONIZED_PRIMITIVE_MAP;
-    }
 
     @Override
     public ILargeLockCollectionFactory large() {
@@ -131,7 +123,7 @@ public class SynchronizedLockCollectionFactory implements ILockCollectionFactory
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return SYNCHRONIZED_PRIMITIVE_MAP.newObject2ObjectMap(initialSize, loadFactor);
+        return SynchronizedPrimitiveLockCollectionFactory.INSTANCE.newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override

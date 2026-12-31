@@ -12,7 +12,6 @@ import java.util.function.Supplier;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.large.ILargeLockCollectionFactory;
 import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
@@ -50,12 +49,11 @@ public interface ILockCollectionFactory {
     IReentrantReadWriteLock newReadWriteLock(String name);
 
     /**
-     * Int-indexed view for the primitive bitsets and circular queues; this factory stays the single starting point of
-     * the fluent api, so primitive allocations can never be mixed with the long-indexed large ones.
+     * Int-indexed view for the primitive bitsets, circular queues and typed primitive maps; this factory stays the
+     * single starting point of the fluent api, so primitive allocations can never be mixed with the long-indexed large
+     * ones.
      */
     IPrimitiveLockCollectionFactory primitive();
-
-    IPrimitiveMapFactory primitiveMap();
 
     /**
      * Long-indexed view for the large bitsets and circular queues; this factory stays the single starting point of the

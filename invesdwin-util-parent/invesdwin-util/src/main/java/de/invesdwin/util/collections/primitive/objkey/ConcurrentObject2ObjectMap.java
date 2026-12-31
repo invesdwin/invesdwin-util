@@ -125,6 +125,29 @@ public class ConcurrentObject2ObjectMap<K, V> extends APrimitiveConcurrentMap<K,
     }
 
     @Override
+    public V putIfAbsent(final K key, final V value) {
+        final int bucket = getBucket(key);
+        final Object2ObjectOpenHashMap<K, V> m = mapAt(bucket);
+        try (ICloseableLock lock = readAt(bucket)) {
+            final V existing = m.get(key);
+            if (existing != null && existing != defaultValue) {
+                return existing;
+            }
+        }
+        try (ICloseableLock lock = writeAt(bucket)) {
+            final V existing = m.get(key);
+            if (existing != null && existing != defaultValue) {
+                return existing;
+            }
+            final V existingPut = m.put(key, value);
+            if (existingPut == null || existingPut == defaultValue) {
+                size.incrementAndGet();
+            }
+            return existingPut == null || existingPut == defaultValue ? null : existingPut;
+        }
+    }
+
+    @Override
     public V put(final K key, final V value) {
         final int bucket = getBucket(key);
         try (ICloseableLock lock = writeAt(bucket)) {

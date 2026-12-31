@@ -1,4 +1,4 @@
-package de.invesdwin.util.collections.primitive.factory;
+package de.invesdwin.util.collections.factory.primitive;
 
 import javax.annotation.concurrent.Immutable;
 
@@ -24,11 +24,14 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 @Immutable
-public final class ConcurrentPrimitiveMapFactory implements IPrimitiveMapFactory {
+public final class HighConcurrencyPrimitiveLockCollectionFactory extends SynchronizedPrimitiveLockCollectionFactory {
 
-    public static final ConcurrentPrimitiveMapFactory INSTANCE = new ConcurrentPrimitiveMapFactory();
+    public static final HighConcurrencyPrimitiveLockCollectionFactory INSTANCE =
+            new HighConcurrencyPrimitiveLockCollectionFactory();
 
-    private ConcurrentPrimitiveMapFactory() {}
+    private HighConcurrencyPrimitiveLockCollectionFactory() {
+        super();
+    }
 
     @Override
     public boolean isThreadSafe() {

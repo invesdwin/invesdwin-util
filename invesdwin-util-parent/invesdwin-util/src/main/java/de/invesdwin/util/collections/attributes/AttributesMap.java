@@ -8,13 +8,35 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.delegate.ADelegateMap;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.collections.fast.concurrent.SynchronizedMap;
 
 @ThreadSafe
 public class AttributesMap extends ADelegateMap<String, Object> implements IAttributesMap {
 
+    public AttributesMap() {}
+
+    public AttributesMap(final ILockCollectionFactory lockFactory) {
+        super(newDelegate(lockFactory));
+    }
+
+    public AttributesMap(final boolean threadSafe, final boolean highConcurrency) {
+        this(ILockCollectionFactory.getInstance(threadSafe, highConcurrency));
+    }
+
+    private static Map<String, Object> newDelegate(final ILockCollectionFactory lockFactory) {
+        if (!lockFactory.isThreadSafe()) {
+            return lockFactory.primitive().<String, Object>newObject2ObjectMap();
+        }
+        final Map<String, Object> delegate = lockFactory.primitive().<String, Object>newObject2ObjectMap();
+        if (lockFactory.isHighConcurrency()) {
+            return delegate;
+        }
+        return new SynchronizedMap<>(delegate);
+    }
+
     @Override
     protected Map<String, Object> newDelegate() {
-        return ILockCollectionFactory.getInstance(true).newConcurrentMap();
+        return ILockCollectionFactory.getInstance(true).primitive().newObject2ObjectMap();
     }
 
     /**

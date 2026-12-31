@@ -10,6 +10,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
+import de.invesdwin.util.lang.reflection.Reflections;
 
 @NotThreadSafe
 public class AttributesMapRecursiveTest {
@@ -29,10 +31,47 @@ public class AttributesMapRecursiveTest {
     }
 
     @Test
+    public void constructorSelectsDelegateByThreadSafetyAndHighConcurrency() {
+        final String concurrent = "de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap";
+        final String unsynchronized = "it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap";
+        final String synchronizedMap = "de.invesdwin.util.collections.fast.concurrent.SynchronizedMap";
+        Assertions.assertThat(delegateClassName(new AttributesMap())).isEqualTo(concurrent);
+        Assertions.assertThat(delegateClassName(new AttributesMap(false, true))).isEqualTo(unsynchronized);
+        Assertions.assertThat(delegateClassName(new AttributesMap(true, false))).isEqualTo(synchronizedMap);
+        Assertions.assertThat(delegateClassName(new AttributesMap(true, true))).isEqualTo(concurrent);
+        Assertions.assertThat(delegateClassName(new AttributesMap(ILockCollectionFactory.getInstance(false))))
+                .isEqualTo(unsynchronized);
+        Assertions.assertThat(delegateClassName(new AttributesMap(ILockCollectionFactory.getInstance(true, false))))
+                .isEqualTo(synchronizedMap);
+        Assertions.assertThat(delegateClassName(new AttributesMap(ILockCollectionFactory.getInstance(true, true))))
+                .isEqualTo(concurrent);
+    }
+
+    @Test
     public void concurrentGetOrCreatePublishesOneAtomicWinnerForAllCallers() throws Exception {
         assertAtomicWinnerWhenSuppliersOverlap(new AttributesMap());
+        assertAtomicWinnerWhenSuppliersOverlap(new AttributesMap(true, false));
         assertAtomicWinnerWhenSuppliersOverlap(new WeakAttributesMap());
         assertAtomicWinnerWhenSuppliersOverlap(new SoftAttributesMap());
+    }
+
+    @Test
+    public void recursiveGetOrCreateSupportsSameKeyNestedSupplier() {
+        assertSameKeyRecursiveGetOrCreate(new AttributesMap());
+        assertSameKeyRecursiveGetOrCreate(new WeakAttributesMap());
+        assertSameKeyRecursiveGetOrCreate(new SoftAttributesMap());
+    }
+
+    @Test
+    public void recursiveComputeIfAbsentSupportsSameKeyNestedMapping() {
+        assertSameKeyRecursiveComputeIfAbsent(new AttributesMap());
+        assertSameKeyRecursiveComputeIfAbsent(new WeakAttributesMap());
+        assertSameKeyRecursiveComputeIfAbsent(new SoftAttributesMap());
+    }
+
+    private static String delegateClassName(final AttributesMap map) {
+        final Object delegate = Reflections.getFieldValue(map, "delegate");
+        return delegate.getClass().getName();
     }
 
     private static void assertRecursiveGetOrCreate(final IAttributesMapContract map) {
@@ -42,12 +81,26 @@ public class AttributesMapRecursiveTest {
         Assertions.assertThat(map.get("inner")).isEqualTo(1);
     }
 
+    private static void assertSameKeyRecursiveGetOrCreate(final IAttributesMapContract map) {
+        final Object recursive = map.getOrCreate("recursive",
+                () -> map.getOrCreate("recursive", () -> Integer.valueOf(7)));
+        Assertions.assertThat(recursive).isEqualTo(7);
+        Assertions.assertThat(map.get("recursive")).isEqualTo(7);
+    }
+
     private static void assertRecursiveComputeIfAbsent(final Map<String, Object> map) {
         final Object outer = map.computeIfAbsent("outer", key -> map.computeIfAbsent("inner",
                 innerKey -> Integer.valueOf(2)));
         Assertions.assertThat(outer).isEqualTo(2);
         Assertions.assertThat(map.get("outer")).isEqualTo(2);
         Assertions.assertThat(map.get("inner")).isEqualTo(2);
+    }
+
+    private static void assertSameKeyRecursiveComputeIfAbsent(final Map<String, Object> map) {
+        final Object recursive = map.computeIfAbsent("recursive",
+                key -> map.computeIfAbsent("recursive", innerKey -> Integer.valueOf(8)));
+        Assertions.assertThat(recursive).isEqualTo(8);
+        Assertions.assertThat(map.get("recursive")).isEqualTo(8);
     }
 
     private static void assertAtomicWinnerWhenSuppliersOverlap(final IAttributesMapContract map) throws Exception {

@@ -4,29 +4,27 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.fast.IFastIterableMap;
 import de.invesdwin.util.collections.fast.IFastIterableSet;
+import de.invesdwin.util.collections.factory.primitive.HighConcurrencyPrimitiveLockCollectionFactory;
+import de.invesdwin.util.collections.factory.primitive.IPrimitiveLockCollectionFactory;
 import de.invesdwin.util.collections.fast.concurrent.ConcurrentFastIterableDelegateMap;
 import de.invesdwin.util.collections.fast.concurrent.ConcurrentFastIterableDelegateSet;
-import de.invesdwin.util.collections.primitive.factory.ConcurrentPrimitiveMapFactory;
-import de.invesdwin.util.collections.primitive.factory.IPrimitiveMapFactory;
 
 /**
- * Thread-safe lock/collection factory variant optimized for high concurrency: maps, primitive-map factory and unordered
+ * Thread-safe lock/collection factory variant optimized for high concurrency: maps, the primitive factory and unordered
  * fast-iterable wrappers delegate directly to their concurrent implementations with no per-call high-state checks.
  */
 @Immutable
 public final class HighConcurrencyLockCollectionFactory extends SynchronizedLockCollectionFactory {
 
     public static final HighConcurrencyLockCollectionFactory INSTANCE = new HighConcurrencyLockCollectionFactory();
-    private static final ConcurrentPrimitiveMapFactory CONCURRENT_PRIMITIVE_MAP =
-            ConcurrentPrimitiveMapFactory.INSTANCE;
 
     private HighConcurrencyLockCollectionFactory() {
         super();
     }
 
     @Override
-    public IPrimitiveMapFactory primitiveMap() {
-        return CONCURRENT_PRIMITIVE_MAP;
+    public IPrimitiveLockCollectionFactory primitive() {
+        return HighConcurrencyPrimitiveLockCollectionFactory.INSTANCE;
     }
 
     @Override
