@@ -22,7 +22,7 @@ import de.invesdwin.util.collections.loadingcache.ADelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ALoadingCache;
 import de.invesdwin.util.collections.loadingcache.DelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ILoadingCache;
-import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.ConcurrentObject2ObjectMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCache;
@@ -234,7 +234,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
             protected ILoadingCache<FDate, T> newConcurrentLoadingCache(final Function<FDate, T> loadValue,
                     final Integer maximumSize) {
                 if (maximumSize == null) {
-                    return new ConcurrentMapLoadingCache<FDate, T>(loadValue);
+                    return new ConcurrentObject2ObjectMapLoadingCache<FDate, T>(loadValue);
                 }
                 if (maximumSize == 0) {
                     return new NoCachingLoadingCache<FDate, T>(loadValue);
