@@ -13,6 +13,7 @@ import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.DisabledDoubleHistoricalCacheQueryElementFilter;
@@ -471,7 +472,7 @@ public class DoubleHistoricalCacheTest {
 
     }
 
-    private static class GenericDoubleOracle extends AHistoricalCache<Double> {
+    private static class GenericDoubleOracle extends DefaultQueryCoreHistoricalCacheTest<Double> {
 
         private final AtomicInteger loads = new AtomicInteger();
         private final Integer initialMaxSize;
@@ -507,10 +508,6 @@ public class DoubleHistoricalCacheTest {
             };
         }
 
-        @Override
-        protected de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<Double> newQueryCore() {
-            return new de.invesdwin.util.collections.loadingcache.historical.query.internal.core.DefaultHistoricalCacheQueryCore<Double>(internalMethods);
-        }
 
         @Override
         protected FDate innerExtractKey(final Double value) {

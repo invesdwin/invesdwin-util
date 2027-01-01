@@ -13,6 +13,7 @@ import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.DisabledBooleanHistoricalCacheQueryElementFilter;
@@ -468,7 +469,7 @@ public class BooleanHistoricalCacheTest {
 
     }
 
-    private static class GenericBooleanOracle extends AHistoricalCache<Boolean> {
+    private static class GenericBooleanOracle extends DefaultQueryCoreHistoricalCacheTest<Boolean> {
         private final ThreadLocal<FDate> requestedKey = new ThreadLocal<>();
 
         private final AtomicInteger loads = new AtomicInteger();
@@ -506,10 +507,6 @@ public class BooleanHistoricalCacheTest {
             };
         }
 
-        @Override
-        protected de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<Boolean> newQueryCore() {
-            return new de.invesdwin.util.collections.loadingcache.historical.query.internal.core.DefaultHistoricalCacheQueryCore<Boolean>(internalMethods);
-        }
 
         @Override
         protected FDate innerExtractKey(final Boolean value) {

@@ -29,6 +29,7 @@ import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCach
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.TypedHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
@@ -63,7 +64,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
 
     protected final IIntegerHistoricalCacheInternalMethods internalMethods = new IntegerHistoricalCacheInternalMethods();
     private IIntegerHistoricalCacheQueryCore queryCore = newQueryCore();
-    private IHistoricalCacheAdjustKeyProvider adjustKeyProvider = new InnerAdjustKeyProvider();
+    private IHistoricalCacheAdjustKeyProvider adjustKeyProvider = TypedHistoricalCacheAdjustKeyProvider.INSTANCE;
     private final Set<IHistoricalCacheOnClearListener> onClearListeners = newListenerSet();
     private final Set<IHistoricalCacheIncreaseMaximumSizeListener> increaseMaximumSizeListeners = newListenerSet();
     private final IIntegerHistoricalCachePutProvider putProvider = new InnerPutProvider();
@@ -1044,65 +1045,6 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
                 }
                 return true;
             }
-            return false;
-        }
-
-    }
-
-    private final class InnerAdjustKeyProvider implements IHistoricalCacheAdjustKeyProvider {
-
-        @Override
-        public FDate adjustKey(final FDate key) {
-            return key;
-        }
-
-        @Override
-        public boolean isAdjustedKey(final FDate key) {
-            return true;
-        }
-
-        @Override
-        public FDate maybeAdjustKey(final FDate key) {
-            return key;
-        }
-
-        @Override
-        public FDate newAlreadyAdjustedKey(final FDate key) {
-            return key;
-        }
-
-        @Override
-        public void clear() {}
-
-        @Override
-        public FDate getHighestAllowedKey(final boolean forceUpdate) {
-            return null;
-        }
-
-        @Override
-        public FDate getPreviousHighestAllowedKey() {
-            return null;
-        }
-
-        @Override
-        public boolean registerHistoricalCache(
-                final de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache<?> historicalCache) {
-            return true;
-        }
-
-        @Override
-        public de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache<?> getParent() {
-            return null;
-        }
-
-        @Override
-        public <T> de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery<T> newQuery(
-                final de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods<T> internalMethodsArg) {
-            throw new UnsupportedOperationException("Typed cache queries use typed cores");
-        }
-
-        @Override
-        public boolean isAlreadyAdjustingKey() {
             return false;
         }
 

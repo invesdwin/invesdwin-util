@@ -13,6 +13,7 @@ import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.DisabledIntegerHistoricalCacheQueryElementFilter;
@@ -467,7 +468,7 @@ public class IntegerHistoricalCacheTest {
 
     }
 
-    private static class GenericIntegerOracle extends AHistoricalCache<Integer> {
+    private static class GenericIntegerOracle extends DefaultQueryCoreHistoricalCacheTest<Integer> {
         private final ThreadLocal<FDate> requestedKey = new ThreadLocal<>();
 
         private final AtomicInteger loads = new AtomicInteger();
@@ -505,10 +506,6 @@ public class IntegerHistoricalCacheTest {
             };
         }
 
-        @Override
-        protected de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore<Integer> newQueryCore() {
-            return new de.invesdwin.util.collections.loadingcache.historical.query.internal.core.DefaultHistoricalCacheQueryCore<Integer>(internalMethods);
-        }
 
         @Override
         protected FDate innerExtractKey(final Integer value) {
