@@ -1,10 +1,12 @@
 package de.invesdwin.util.collections.loadingcache.historical.query;
 
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IHistoricalCacheQueryWithFuture<V> extends IHistoricalCacheQuery<V> {
+public interface IHistoricalCacheQueryWithFuture<V>
+        extends IBaseHistoricalCacheQueryWithFuture, IHistoricalCacheQuery<V> {
 
     @Override
     IHistoricalCacheQueryWithFuture<V> setElementFilter(IHistoricalCacheQueryElementFilter<V> elementFilter);

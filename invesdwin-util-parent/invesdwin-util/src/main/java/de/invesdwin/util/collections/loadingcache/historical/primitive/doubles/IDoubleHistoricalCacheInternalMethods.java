@@ -1,0 +1,61 @@
+package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
+
+import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryCore;
+import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
+import de.invesdwin.util.time.date.FDate;
+
+public interface IDoubleHistoricalCacheInternalMethods {
+
+    IDoubleHistoricalCacheQueryCore getQueryCore();
+
+    IDoubleHistoricalCacheShiftKeyProvider getShiftKeyProvider();
+
+    IDoubleHistoricalCachePutProvider getPutProvider();
+
+    IDoubleHistoricalValuesMap getValuesMap();
+
+    IEvaluateDoubleNullableFDate newLoadValue();
+
+    IEvaluateGenericFDate<IDoubleHistoricalEntry> newComputeEntry();
+
+    FDate calculatePreviousKey(FDate key);
+
+    FDate calculateNextKey(FDate key);
+
+    FDate innerCalculatePreviousKey(FDate key);
+
+    FDate innerCalculateNextKey(FDate key);
+
+    FDate adjustKey(FDate key);
+
+    FDate getHighestAllowedKey(boolean update);
+
+    boolean isAdjustedKey(FDate key);
+
+    FDate extractKey(FDate key, double value);
+
+    void remove(FDate key);
+
+    void putDirectly(FDate key, IDoubleHistoricalEntry value);
+
+    void invokeRefreshIfRequested();
+
+    boolean isThreadSafe();
+
+    boolean isHighConcurrency();
+
+    Integer getMaximumSize();
+
+    void increaseMaximumSize(int maximumSize, String reason);
+
+    IHistoricalCacheAdjustKeyProvider getAdjustKeyProvider();
+
+    boolean isAlignKeys();
+
+    int getParentIdentityHashCode();
+
+    ADoubleHistoricalCache getParent();
+
+}

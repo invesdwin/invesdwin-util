@@ -10,6 +10,9 @@ import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2FloatMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2BooleanMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2DoubleMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2IntMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
@@ -20,6 +23,9 @@ import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
@@ -95,6 +101,24 @@ public final class HighConcurrencyPrimitiveLockCollectionFactory extends Synchro
     public <K> Object2LongMap<K> newObject2LongMap(final int initialCapacity, final float loadFactor,
             final int concurrencyLevel) {
         return new ConcurrentObject2LongMap<K>(concurrencyLevel, initialCapacity, loadFactor);
+    }
+
+    @Override
+    public <K> Object2IntMap<K> newObject2IntMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        return new ConcurrentObject2IntMap<K>(concurrencyLevel, initialCapacity, loadFactor);
+    }
+
+    @Override
+    public <K> Object2DoubleMap<K> newObject2DoubleMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        return new ConcurrentObject2DoubleMap<K>(concurrencyLevel, initialCapacity, loadFactor);
+    }
+
+    @Override
+    public <K> Object2BooleanMap<K> newObject2BooleanMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        return new ConcurrentObject2BooleanMap<K>(concurrencyLevel, initialCapacity, loadFactor);
     }
 
 }
