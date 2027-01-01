@@ -26,7 +26,13 @@ import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheIncreaseMaximumSizeListener;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCachePutListener;
@@ -67,6 +73,11 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
     private final Integer initialMaximumSize = maximumSize;
     private IDoubleHistoricalCacheShiftKeyProvider shiftKeyProvider = new InnerShiftKeyProvider();
     private IDoubleHistoricalCacheExtractKeyProvider extractKeyProvider = new InnerExtractKeyProvider();
+    private IBaseHistoricalCache shiftKeyDelegate;
+    private boolean shiftKeyDelegateAlsoExtractKey;
+    private IDoubleHistoricalCacheRangeQueryInterceptor rangeQueryInterceptor;
+    private IDoubleHistoricalCacheNextQueryInterceptor nextQueryInterceptor;
+    private IDoubleHistoricalCacheSizeQueryInterceptor sizeQueryInterceptor;
     @GuardedBy("this only during initialization")
     private volatile IDoubleHistoricalValuesMap valuesMap = new LazyDoubleValuesMap();
     private boolean alignKeys = DEFAULT_ALIGN_KEYS;
@@ -143,6 +154,15 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
 
     protected void setAdjustKeyProvider(final IHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
         this.adjustKeyProvider = adjustKeyProvider;
+    }
+
+    protected void setShiftKeyDelegate(final IBaseHistoricalCache shiftKeyDelegate, final boolean alsoExtractKey) {
+        this.shiftKeyDelegate = shiftKeyDelegate;
+        this.shiftKeyDelegateAlsoExtractKey = alsoExtractKey;
+        shiftKeyProvider = new InnerShiftKeyProvider();
+        if (alsoExtractKey) {
+            extractKeyProvider = new InnerExtractKeyProvider();
+        }
     }
 
     protected FDate adjustKey(final FDate key) {
@@ -250,12 +270,71 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         return loadingCache;
     }
 
+    protected final IDoubleHistoricalCacheRangeQueryInterceptor getRangeQueryInterceptor() {
+        if (rangeQueryInterceptor == null) {
+            rangeQueryInterceptor = newRangeQueryInterceptor();
+        }
+        return rangeQueryInterceptor;
+    }
+
+    protected IDoubleHistoricalCacheRangeQueryInterceptor newRangeQueryInterceptor() {
+        return null;
+    }
+
+    protected final IDoubleHistoricalCacheNextQueryInterceptor getNextQueryInterceptor() {
+        if (nextQueryInterceptor == null) {
+            nextQueryInterceptor = newNextQueryInterceptor();
+        }
+        return nextQueryInterceptor;
+    }
+
+    protected IDoubleHistoricalCacheNextQueryInterceptor newNextQueryInterceptor() {
+        return null;
+    }
+
+    protected final IDoubleHistoricalCacheSizeQueryInterceptor getSizeQueryInterceptor() {
+        if (sizeQueryInterceptor == null) {
+            sizeQueryInterceptor = newSizeQueryInterceptor();
+        }
+        return sizeQueryInterceptor;
+    }
+
+    protected IDoubleHistoricalCacheSizeQueryInterceptor newSizeQueryInterceptor() {
+        return null;
+    }
+
     @Override
     public FDate extractKey(final IFDateProvider key, final double value) {
+        if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
+                && shiftKeyDelegate instanceof IHistoricalCache) {
+            return extractDelegateKey(key, value);
+        }
         if (key == null) {
             return adjustKeyProvider.newAlreadyAdjustedKey(extractKeyProvider.extractKey(null, value));
         }
         return adjustKeyProvider.newAlreadyAdjustedKey(key.asFDate());
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private FDate extractDelegateKey(final IFDateProvider key, final double value) {
+        if (key == null) {
+            return null;
+        }
+        final IHistoricalCache<Object> rawDelegate = (IHistoricalCache<Object>) shiftKeyDelegate;
+        final FDate requestKey = key.asFDate();
+        final FDate adjKey = rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(requestKey);
+        final IHistoricalCacheQueryWithFuture<Object> delegateQuery = rawDelegate.query().setFutureEnabled();
+        final IHistoricalEntry<Object> shiftEntry = delegateQuery.getEntry(adjKey);
+        FDate extractedKey;
+        if (shiftEntry != null) {
+            extractedKey = shiftEntry.getKey();
+        } else {
+            return adjKey;
+        }
+        if (extractedKey.equalsNotNullSafe(requestKey)) {
+            extractedKey = requestKey;
+        }
+        return adjustKeyProvider.newAlreadyAdjustedKey(extractedKey);
     }
 
     protected FDate innerExtractKey(final double value) {
@@ -563,6 +642,21 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
+        public IDoubleHistoricalCacheRangeQueryInterceptor getRangeQueryInterceptor() {
+            return ADoubleHistoricalCache.this.getRangeQueryInterceptor();
+        }
+
+        @Override
+        public IDoubleHistoricalCacheNextQueryInterceptor getNextQueryInterceptor() {
+            return ADoubleHistoricalCache.this.getNextQueryInterceptor();
+        }
+
+        @Override
+        public IDoubleHistoricalCacheSizeQueryInterceptor getSizeQueryInterceptor() {
+            return ADoubleHistoricalCache.this.getSizeQueryInterceptor();
+        }
+
+        @Override
         public IEvaluateDoubleNullableFDate newLoadValue() {
             if (loadValueF == null) {
                 loadValueF = ADoubleHistoricalCache.this.newLoadValue();
@@ -716,15 +810,29 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
             nextEntry.setPrevKey(internalMethods, previousKey);
         }
 
+        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public FDate calculatePreviousKey(final FDate key) {
+            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
+                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
+                final IHistoricalCacheShiftKeyProvider delegateShift = rawDelegate.getShiftKeyProvider();
+                final FDate prevKey = delegateShift.calculatePreviousKey(key);
+                return rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
+            }
             final IndexedDoubleHistoricalEntry entry =
                     (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             return entry.getPrevKey(internalMethods);
         }
 
+        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public FDate calculateNextKey(final FDate key) {
+            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
+                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
+                final IHistoricalCacheShiftKeyProvider delegateShift = rawDelegate.getShiftKeyProvider();
+                final FDate nextKey = delegateShift.calculateNextKey(key);
+                return rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
+            }
             final IndexedDoubleHistoricalEntry entry =
                     (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             return entry.getNextKey(internalMethods);
@@ -735,32 +843,72 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
 
         @Override
         public IBaseHistoricalCache getParent() {
+            if (shiftKeyDelegate != null) {
+                return shiftKeyDelegate;
+            }
             return ADoubleHistoricalCache.this;
         }
 
+        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
-        public de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery newKeysQueryInterceptor() {
+        public IBaseHistoricalCacheQuery newKeysQueryInterceptor() {
+            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
+                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
+                if (rawDelegate.getShiftKeyProvider().hasKeysQueryInterceptor()) {
+                    return (IBaseHistoricalCacheQuery) rawDelegate.query().setFutureEnabled();
+                }
+            }
             return null;
         }
 
+        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public boolean hasKeysQueryInterceptor() {
+            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
+                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
+                return rawDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
+            }
             return false;
         }
 
         @Override
         public IDoubleHistoricalEntry maybeWrap(final FDate key, final double value) {
+            if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {
+                final FDate extractedKey = ADoubleHistoricalCache.this.extractKey(key, value);
+                return IndexedDoubleHistoricalEntry.maybeExtractKey(internalMethods, extractedKey, value);
+            }
             return IndexedDoubleHistoricalEntry.maybeExtractKey(internalMethods, key, value);
         }
 
         @Override
         public IDoubleHistoricalEntry maybeWrap(final FDate key, final IDoubleHistoricalEntry value) {
+            if (shiftKeyDelegate != null) {
+                return value;
+            }
             return IndexedDoubleHistoricalEntry.maybeExtractKey(internalMethods, key, value);
         }
 
         @Override
         public IDoubleHistoricalEntry maybeWrapLoadedNull(final FDate key) {
             return IndexedDoubleHistoricalEntry.loadedNull(internalMethods, key);
+        }
+
+        @Override
+        public IDoubleHistoricalEntry putEmpty(final FDate previousKey, final FDate valueKey,
+                final IDoubleHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+            final IndexedDoubleHistoricalEntry entry;
+            if (shiftKeyValueEntry instanceof IndexedDoubleHistoricalEntry) {
+                entry = (IndexedDoubleHistoricalEntry) shiftKeyValueEntry;
+            } else {
+                entry = (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(valueKey, computeEmpty);
+            }
+            if (previousKey != null) {
+                entry.setPrevKey(internalMethods, previousKey);
+            }
+            if (nextKey != null) {
+                entry.setNextKey(internalMethods, nextKey);
+            }
+            return entry;
         }
 
         @Override
@@ -796,9 +944,12 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
 
         @Override
         public IDoubleHistoricalEntry put(final FDate key, final double value) {
+            final FDate extractedKey = shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
+                    ? ADoubleHistoricalCache.this.extractKey(key, value)
+                    : key;
             final IndexedDoubleHistoricalEntry entry =
-                    (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
-            entry.setValue(internalMethods, key, value);
+                    (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(extractedKey, computeEmpty);
+            entry.setValue(internalMethods, extractedKey, value);
             return entry;
         }
 

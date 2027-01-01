@@ -6,7 +6,7 @@ import de.invesdwin.util.time.date.IFDateProvider;
 public interface IEvaluateBooleanNullableFDate {
 
     /**
-     * Double.NaN is interpreted as null.
+     * null is interpreted as loaded-null; the default primitive value stays a legal present value.
      */
     Boolean evaluateBooleanNullable(IFDateProvider key);
 

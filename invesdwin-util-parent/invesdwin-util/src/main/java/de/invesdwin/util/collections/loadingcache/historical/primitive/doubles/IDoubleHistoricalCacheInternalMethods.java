@@ -16,6 +16,12 @@ public interface IDoubleHistoricalCacheInternalMethods {
 
     IDoubleHistoricalValuesMap getValuesMap();
 
+    IDoubleHistoricalCacheRangeQueryInterceptor getRangeQueryInterceptor();
+
+    IDoubleHistoricalCacheNextQueryInterceptor getNextQueryInterceptor();
+
+    IDoubleHistoricalCacheSizeQueryInterceptor getSizeQueryInterceptor();
+
     IEvaluateDoubleNullableFDate newLoadValue();
 
     IEvaluateGenericFDate<IDoubleHistoricalEntry> newComputeEntry();

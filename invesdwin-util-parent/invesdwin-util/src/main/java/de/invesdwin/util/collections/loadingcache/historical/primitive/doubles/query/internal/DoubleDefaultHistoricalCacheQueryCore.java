@@ -90,14 +90,16 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     @Override
     public ICloseableIterable<IDoubleHistoricalEntry> getPreviousEntries(final IDoubleHistoricalCacheQuery query,
             final FDate key, final int shiftBackUnits) {
-        final List<IDoubleHistoricalEntry> trailing = new ArrayList<>();
+        final List<IDoubleHistoricalEntry> trailing = new ArrayList<>(shiftBackUnits);
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         for (int unitsBack = shiftBackUnits - 1; unitsBack >= 0 && !loop.iterationFinished(); unitsBack--) {
             final IDoubleHistoricalEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
-            trailing.add(value);
+            if (!addEntryIfKeyAllowed(trailing, value)) {
+                break;
+            }
         }
         Collections.reverse(trailing);
         return WrapperCloseableIterable.maybeWrap(trailing);
@@ -126,7 +128,9 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
             if (value == null) {
                 break;
             }
-            trailing.add(value);
+            if (!addEntryIfKeyAllowed(trailing, value)) {
+                break;
+            }
         }
         return WrapperCloseableIterable.maybeWrap(trailing);
     }
@@ -181,6 +185,19 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     @Override
     public void putPreviousKey(final FDate previousKey, final FDate valueKey) {
         //noop: the default core retains no query window
+    }
+
+    private static boolean addEntryIfKeyAllowed(final List<IDoubleHistoricalEntry> entries,
+            final IDoubleHistoricalEntry entry) {
+        if (entries.isEmpty()) {
+            return entries.add(entry);
+        }
+        final FDate key = entry.getKey();
+        if (key.equalsNotNullSafe(entries.get(0).getKey())
+                || key.equalsNotNullSafe(entries.get(entries.size() - 1).getKey())) {
+            return false;
+        }
+        return entries.add(entry);
     }
 
     private static final class PreviousEntryLoop {

@@ -159,6 +159,7 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(gq.computeKey(DAYS[4])).as(label + " compute key").isEqualTo(tq.computeKey(DAYS[4]));
 
         assertFilteredParity(label, generic, typed);
+        assertClampedBoundaryDuplicates(label, generic, typed);
 
         final boolean[] genericCleared = { false };
         final boolean[] typedCleared = { false };
@@ -195,6 +196,29 @@ public class DoubleHistoricalCacheTest {
                 typedFilteredPrev.getPreviousValue(DAYS[5], 2));
         assertScalar(label + " filtered previous null", genericFilteredPrev.getPreviousValue(DAYS[2], 2),
                 typedFilteredPrev.getPreviousValue(DAYS[2], 2));
+    }
+
+    private void assertClampedBoundaryDuplicates(final String label, final GenericDoubleOracle generic,
+            final TypedDoubleCache typed) {
+        final IHistoricalCacheQuery<Double> genericQuery = generic.query();
+        final IDoubleHistoricalCacheQuery typedQuery = typed.query();
+        assertEntryScalarList(label + " clamped previous entries", genericQuery.getPreviousEntries(DAYS[1], 4),
+                typedQuery.getPreviousEntries(DAYS[1], 4));
+        final List<Double> genericPrevious = normalizeGenericScalars(genericQuery.getPreviousValues(DAYS[1], 4));
+        final List<Double> typedPrevious = typedScalars(typedQuery.getPreviousValues(DAYS[1], 4));
+        Assertions.assertThat(genericPrevious.size()).as(label + " generic clamped previous size").isEqualTo(1);
+        Assertions.assertThat(typedPrevious.size()).as(label + " typed clamped previous size").isEqualTo(1);
+        assertScalarList(label + " clamped previous values", genericPrevious, typedPrevious);
+        final IHistoricalCacheQueryWithFuture<Double> genericFuture = genericQuery.setFutureEnabled();
+        final IDoubleHistoricalCacheQueryWithFuture typedFuture = typedQuery.setFutureEnabled();
+        assertEntryScalarList(label + " clamped next entries", genericFuture.getNextEntries(DAYS[5], 4),
+                typedFuture.getNextEntries(DAYS[5], 4));
+        Assertions.assertThat(Lists.toListWithoutHasNext(genericFuture.getNextValues(DAYS[5], 4))).as(label + " generic clamped next size")
+                .hasSize(1);
+        final List<Double> genericNext = normalizeGenericScalars(genericFuture.getNextValues(DAYS[5], 4));
+        final List<Double> typedNext = typedScalars(typedFuture.getNextValues(DAYS[5], 4));
+        Assertions.assertThat(typedNext.size()).as(label + " typed clamped next size").isEqualTo(1);
+        assertScalarList(label + " clamped next values", genericNext, typedNext);
     }
 
     private static void assertEntry(final String label, final IHistoricalEntry<Double> genericEntry,
@@ -380,6 +404,13 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(typed.size()).isEqualTo(2);
         Assertions.assertThat(typed.getShiftKeyProvider().getParent()).isSameAs(typed);
         Assertions.assertThat(typed.getExtractKeyProvider()).isNotNull();
+        final IDoubleHistoricalEntry empty = typed.getShiftKeyProvider()
+                .putEmpty(DAYS[1], DAYS[4], null, DAYS[5]);
+        Assertions.assertThat(empty.isLoaded()).isFalse();
+        Assertions.assertThat(empty.isValuePresent()).isFalse();
+        Assertions.assertThat(Double.isNaN(empty.getDoubleValueIfPresent())).isTrue();
+        Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[4]).isLoaded()).isFalse();
+        Assertions.assertThat(typed.getShiftKeyProvider().calculateNextKey(DAYS[4])).isEqualTo(DAYS[5]);
     }
 
     private static class TypedDoubleCache extends ADoubleHistoricalCache {
@@ -424,11 +455,17 @@ public class DoubleHistoricalCacheTest {
 
         @Override
         protected FDate innerCalculatePreviousKey(final FDate key) {
+            if (key.equals(DAYS[1])) {
+                return key;
+            }
             return key.addDays(-1);
         }
 
         @Override
         protected FDate innerCalculateNextKey(final FDate key) {
+            if (key.equals(DAYS[5])) {
+                return key;
+            }
             return key.addDays(1);
         }
 
@@ -487,11 +524,17 @@ public class DoubleHistoricalCacheTest {
 
         @Override
         protected FDate innerCalculatePreviousKey(final FDate key) {
+            if (key.equals(DAYS[1])) {
+                return key;
+            }
             return key.addDays(-1);
         }
 
         @Override
         protected FDate innerCalculateNextKey(final FDate key) {
+            if (key.equals(DAYS[5])) {
+                return key;
+            }
             return key.addDays(1);
         }
 

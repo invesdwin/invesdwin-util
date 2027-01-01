@@ -30,5 +30,7 @@ public interface IDoubleHistoricalCacheShiftKeyProvider {
     IDoubleHistoricalEntry put(FDate key, IDoubleHistoricalEntry value);
 
     IDoubleHistoricalEntry put(FDate key, double value);
+    IDoubleHistoricalEntry putEmpty(FDate previousKey, FDate valueKey, IDoubleHistoricalEntry shiftKeyValueEntry,
+            FDate nextKey);
 
 }
