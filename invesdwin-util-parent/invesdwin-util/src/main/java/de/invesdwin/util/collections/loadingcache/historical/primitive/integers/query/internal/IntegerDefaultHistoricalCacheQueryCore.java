@@ -6,10 +6,10 @@ import java.util.List;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IndexedIntegerHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.DisabledIntegerHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.IIntegerHistoricalCacheQuery;
@@ -33,9 +33,9 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
     }
 
     @Override
-    public IIntegerHistoricalEntry getEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
+    public IIntegerEntry getEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
             final IntegerHistoricalCacheAssertValue assertValue) {
-        IIntegerHistoricalEntry entry = parent.getValuesMap().get(key);
+        IIntegerEntry entry = parent.getValuesMap().get(key);
         if (entry != null) {
             final IIntegerHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter)) {
@@ -43,7 +43,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IIntegerHistoricalEntry previousEntry = parent.getValuesMap().get(previousKey);
+                    final IIntegerEntry previousEntry = parent.getValuesMap().get(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -69,15 +69,15 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
         if (key == null) {
             return Integers.DEFAULT_MISSING_VALUE;
         }
-        final IIntegerHistoricalEntry entry = getEntry(query, key, assertValue);
+        final IIntegerEntry entry = getEntry(query, key, assertValue);
         if (entry == null || !entry.isValuePresent()) {
             return Integers.DEFAULT_MISSING_VALUE;
         }
-        return entry.getIntegerValue();
+        return entry.getValue();
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
+    public IIntegerEntry getPreviousEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
             final int shiftBackUnits) {
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         //CHECKSTYLE:OFF
@@ -89,12 +89,12 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getPreviousEntries(final IIntegerHistoricalCacheQuery query,
+    public IGenericIterable<IIntegerEntry> getPreviousEntries(final IIntegerHistoricalCacheQuery query,
             final FDate key, final int shiftBackUnits) {
-        final List<IIntegerHistoricalEntry> trailing = new ArrayList<>(shiftBackUnits);
+        final List<IIntegerEntry> trailing = new ArrayList<>(shiftBackUnits);
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         for (int unitsBack = shiftBackUnits - 1; unitsBack >= 0 && !loop.iterationFinished(); unitsBack--) {
-            final IIntegerHistoricalEntry value = loop.getResult();
+            final IIntegerEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -107,7 +107,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
     }
 
     @Override
-    public IIntegerHistoricalEntry getNextEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
+    public IIntegerEntry getNextEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
             final int shiftForwardUnits) {
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         //CHECKSTYLE:OFF
@@ -119,13 +119,13 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getNextEntries(final IIntegerHistoricalCacheQuery query,
+    public IGenericIterable<IIntegerEntry> getNextEntries(final IIntegerHistoricalCacheQuery query,
             final FDate key, final int shiftForwardUnits) {
-        final List<IIntegerHistoricalEntry> trailing = new ArrayList<>(shiftForwardUnits);
+        final List<IIntegerEntry> trailing = new ArrayList<>(shiftForwardUnits);
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         for (int unitsForward = shiftForwardUnits - 1; unitsForward >= 0 && !loop.iterationFinished();
                 unitsForward--) {
-            final IIntegerHistoricalEntry value = loop.getResult();
+            final IIntegerEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -137,10 +137,10 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
     }
 
     @Override
-    public IIntegerHistoricalEntry computeEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
+    public IIntegerEntry computeEntry(final IIntegerHistoricalCacheQuery query, final FDate key,
             final IntegerHistoricalCacheAssertValue assertValue) {
-        final IIntegerHistoricalEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
-        IIntegerHistoricalEntry entry = computedEntry;
+        final IIntegerEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
+        IIntegerEntry entry = computedEntry;
         if (entry != null) {
             final IIntegerHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter)) {
@@ -148,7 +148,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IIntegerHistoricalEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
+                    final IIntegerEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -188,8 +188,8 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
         //noop: the default core retains no query window
     }
 
-    private static boolean addEntryIfKeyAllowed(final List<IIntegerHistoricalEntry> entries,
-            final IIntegerHistoricalEntry entry) {
+    private static boolean addEntryIfKeyAllowed(final List<IIntegerEntry> entries,
+            final IIntegerEntry entry) {
         if (entries.isEmpty()) {
             return entries.add(entry);
         }
@@ -208,7 +208,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
         private final FDate key;
         private final int shiftBackUnits;
         private FDate previousKey;
-        private IIntegerHistoricalEntry previousEntry;
+        private IIntegerEntry previousEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -244,9 +244,9 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
                     if (previousPreviousKey == null) {
                         return true;
                     }
-                    final IIntegerHistoricalEntry potentialPreviousPreviousEntry = core.getEntry(query,
+                    final IIntegerEntry potentialPreviousPreviousEntry = core.getEntry(query,
                             previousPreviousKey, IntegerHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IIntegerHistoricalEntry previousPreviousEntry;
+                    final IIntegerEntry previousPreviousEntry;
                     if (potentialPreviousPreviousEntry != null) {
                         previousPreviousEntry = query.getAssertValue()
                                 .assertValue(core.getParent(), key, potentialPreviousPreviousEntry);
@@ -273,7 +273,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
             return true;
         }
 
-        IIntegerHistoricalEntry getResult() {
+        IIntegerEntry getResult() {
             return previousEntry;
         }
 
@@ -287,7 +287,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
         private final int shiftForwardUnits;
         private FDate to;
         private FDate nextKey;
-        private IIntegerHistoricalEntry nextEntry;
+        private IIntegerEntry nextEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -339,9 +339,9 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
                     if (nextNextKey == null) {
                         return true;
                     }
-                    final IIntegerHistoricalEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
+                    final IIntegerEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
                             IntegerHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IIntegerHistoricalEntry nextNextEntry;
+                    final IIntegerEntry nextNextEntry;
                     if (potentialNextNextEntry != null) {
                         nextNextEntry = query.getAssertValue().assertValue(core.getParent(), key,
                                 potentialNextNextEntry);
@@ -366,7 +366,7 @@ public class IntegerDefaultHistoricalCacheQueryCore implements IIntegerHistorica
             return true;
         }
 
-        IIntegerHistoricalEntry getResult() {
+        IIntegerEntry getResult() {
             return nextEntry;
         }
 

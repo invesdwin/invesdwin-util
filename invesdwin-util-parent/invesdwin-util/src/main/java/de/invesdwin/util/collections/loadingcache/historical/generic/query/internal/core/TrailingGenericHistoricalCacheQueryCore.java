@@ -14,8 +14,8 @@ import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
 import de.invesdwin.util.collections.iterable.FlatteningIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.SingleValueIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
@@ -62,7 +62,7 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
             return getDelegate().getPreviousEntry(query, key, 0);
         } else {
             final int incrementedShiftBackUnits = shiftBackUnits + 1;
-            try (ICloseableIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntriesList(query, key,
+            try (IGenericIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntriesList(query, key,
                     incrementedShiftBackUnits).iterator()) {
                 if (previousEntries.hasNext()) {
                     return previousEntries.next();
@@ -73,18 +73,18 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
+    public IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         if (shiftBackUnits == 1) {
             final IGenericHistoricalEntry<V> entry = getDelegate().getPreviousEntry(query, key, 0);
             return new SingleValueIterable<IGenericHistoricalEntry<V>>(entry);
         } else {
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result = getPreviousEntriesList(query, key, shiftBackUnits);
+            final IGenericIterable<IGenericHistoricalEntry<V>> result = getPreviousEntriesList(query, key, shiftBackUnits);
             return result;
         }
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntriesList(
+    private IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntriesList(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         final boolean cachedQueryActiveLocked = cachedQueryActiveLock.tryLock();
         /*
@@ -104,9 +104,9 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
             cachedQueryActive.setTrue();
             boolean unlockDeferred = false;
             try {
-                final ICloseableIterable<IGenericHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query,
+                final IGenericIterable<IGenericHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query,
                         key, shiftBackUnits);
-                final ICloseableIterable<IGenericHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                final IGenericIterable<IGenericHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
                         result);
                 unlockDeferred = true;
                 return unlockingResultIterable;
@@ -124,14 +124,14 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         return delegate.maybeIncreaseMaximumSize(requiredSize);
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
+    private IGenericIterable<IGenericHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         if (!isQueryCacheCompatible(query)) {
             final List<IGenericHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key,
                     shiftBackUnits);
             return WrapperCloseableIterable.maybeWrap(result);
         }
-        final ICloseableIterable<IGenericHistoricalEntry<V>> result;
+        final IGenericIterable<IGenericHistoricalEntry<V>> result;
         if (!cachedPreviousEntries.isEmpty()) {
             result = cachedGetPreviousEntries(query, key, shiftBackUnits);
         } else {
@@ -140,7 +140,7 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         return result;
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> defaultGetPreviousEntries(
+    private IGenericIterable<IGenericHistoricalEntry<V>> defaultGetPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         final List<IGenericHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         //explicitly not calling updateCachedPreviousResult for it to be reset, it will get updated later
@@ -148,17 +148,17 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         return WrapperCloseableIterable.maybeWrap(result);
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> cachedGetPreviousEntries(
+    private IGenericIterable<IGenericHistoricalEntry<V>> cachedGetPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         final IGenericHistoricalEntry<V> firstCachedEntry = getFirstCachedEntry();
         final IGenericHistoricalEntry<V> lastCachedEntry = getLastCachedEntry();
         if (key.equalsNotNullSafe(lastCachedEntry.getKey())) {
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result = cachedGetPreviousEntries_somewhereInTheMiddle(query,
+            final IGenericIterable<IGenericHistoricalEntry<V>> result = cachedGetPreviousEntries_somewhereInTheMiddle(query,
                     key, shiftBackUnits, firstCachedEntry, lastCachedEntry);
             return result;
         } else if (key.isBeforeNotNullSafe(firstCachedEntry.getKey())) {
             //a request that is way too old
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result = getPreviousEntries_tooOldData(query, key,
+            final IGenericIterable<IGenericHistoricalEntry<V>> result = getPreviousEntries_tooOldData(query, key,
                     shiftBackUnits);
             return result;
         } else if (key.isAfterNotNullSafe(lastCachedEntry.getKey())) {
@@ -170,14 +170,14 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
             //somewhere in the middle
             //check units back and either fulfill directly
             //or fill as far as possible, do another request for remaining and then prepend more data as much as size allows
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result = cachedGetPreviousEntries_somewhereInTheMiddle(query,
+            final IGenericIterable<IGenericHistoricalEntry<V>> result = cachedGetPreviousEntries_somewhereInTheMiddle(query,
                     key, shiftBackUnits, firstCachedEntry, lastCachedEntry);
             //like decremented key, not updating cached previous result
             return result;
         }
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> cachedGetPreviousEntries_somewhereInTheMiddle(
+    private IGenericIterable<IGenericHistoricalEntry<V>> cachedGetPreviousEntries_somewhereInTheMiddle(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits,
             final IGenericHistoricalEntry<V> firstCachedEntry, final IGenericHistoricalEntry<V> lastCachedEntry) {
         final CachedEntriesSubListIterable<V> cachedIterable = fillFromCacheAsFarAsPossible(shiftBackUnits, key);
@@ -214,8 +214,8 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         }
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> filterDuplicateKeys(
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result) {
+    private IGenericIterable<IGenericHistoricalEntry<V>> filterDuplicateKeys(
+            final IGenericIterable<IGenericHistoricalEntry<V>> result) {
         return new ASkippingIterable<IGenericHistoricalEntry<V>>(result) {
 
             private FDate prevKey = FDates.MIN_DATE;
@@ -377,7 +377,7 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         prependCachedEntries(key, result, trailingFoundInCache);
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries_tooOldData(
+    private IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries_tooOldData(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         final List<IGenericHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         return WrapperCloseableIterable.maybeWrap(result);
@@ -464,7 +464,7 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         }
     }
 
-    private static class CachedEntriesSubListIterable<_V> implements ICloseableIterable<IGenericHistoricalEntry<_V>> {
+    private static class CachedEntriesSubListIterable<_V> implements IGenericIterable<IGenericHistoricalEntry<_V>> {
 
         private final int fromIndex;
         private final int toIndex;
@@ -491,7 +491,7 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
         }
 
         @Override
-        public ICloseableIterator<IGenericHistoricalEntry<_V>> iterator() {
+        public IGenericIterator<IGenericHistoricalEntry<_V>> iterator() {
             final int modIncrementIndexSnapshot = modIncrementIndex.intValue();
             final List<IGenericHistoricalEntry<_V>> subList = list.subList(fromIndex + modIncrementIndexSnapshot,
                     toIndex + modIncrementIndexSnapshot);
@@ -500,15 +500,15 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
 
     }
 
-    private final class UnlockingResultIterable implements ICloseableIterable<IGenericHistoricalEntry<V>> {
-        private final ICloseableIterable<IGenericHistoricalEntry<V>> result;
+    private final class UnlockingResultIterable implements IGenericIterable<IGenericHistoricalEntry<V>> {
+        private final IGenericIterable<IGenericHistoricalEntry<V>> result;
 
-        private UnlockingResultIterable(final ICloseableIterable<IGenericHistoricalEntry<V>> result) {
+        private UnlockingResultIterable(final IGenericIterable<IGenericHistoricalEntry<V>> result) {
             this.result = result;
         }
 
         @Override
-        public ICloseableIterator<IGenericHistoricalEntry<V>> iterator() {
+        public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
             if (Throwables.isDebugStackTraceEnabled()) {
                 return new ACloseableIterator<IGenericHistoricalEntry<V>>(new TextDescription("%s: %s.%s", getParent(),
                         TrailingGenericHistoricalCacheQueryCore.class.getSimpleName(),
@@ -542,9 +542,9 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
                  * don't register finalizer on unlocking iterator to reduce performance overhead (clients will have to
                  * close the iterator or else there will be deadlocks, use debug stacktraces to get warnings from above
                  */
-                return new ICloseableIterator<IGenericHistoricalEntry<V>>() {
+                return new IGenericIterator<IGenericHistoricalEntry<V>>() {
 
-                    private ICloseableIterator<IGenericHistoricalEntry<V>> iterator = result.iterator();
+                    private IGenericIterator<IGenericHistoricalEntry<V>> iterator = result.iterator();
 
                     @Override
                     public boolean hasNext() {
@@ -573,11 +573,11 @@ public class TrailingGenericHistoricalCacheQueryCore<V> extends ACachedEntriesGe
 
     private static final class UnlockingResultFinalizer<_V> extends AFinalizer {
 
-        private ICloseableIterator<_V> iterator;
+        private IGenericIterator<_V> iterator;
         private final MutableBoolean cachedQueryActive;
         private final ILock cachedQueryActiveLock;
 
-        private UnlockingResultFinalizer(final ICloseableIterator<_V> iterator, final MutableBoolean cachedQueryActive,
+        private UnlockingResultFinalizer(final IGenericIterator<_V> iterator, final MutableBoolean cachedQueryActive,
                 final ILock cachedQueryActiveLock) {
             this.iterator = iterator;
             this.cachedQueryActive = cachedQueryActive;

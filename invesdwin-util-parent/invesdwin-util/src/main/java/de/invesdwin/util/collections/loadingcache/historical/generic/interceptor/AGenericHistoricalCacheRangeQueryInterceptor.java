@@ -2,8 +2,8 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.intercepto
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.time.date.FDate;
@@ -18,12 +18,12 @@ public abstract class AGenericHistoricalCacheRangeQueryInterceptor<V> implements
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeys(final FDate from, final FDate to) {
-        return new ICloseableIterable<FDate>() {
+    public IGenericIterable<FDate> getKeys(final FDate from, final FDate to) {
+        return new IGenericIterable<FDate>() {
             @Override
-            public ICloseableIterator<FDate> iterator() {
-                return new ICloseableIterator<FDate>() {
-                    private final ICloseableIterator<? extends IGenericHistoricalEntry<V>> entriesIterator = getEntries(from,
+            public IGenericIterator<FDate> iterator() {
+                return new IGenericIterator<FDate>() {
+                    private final IGenericIterator<? extends IGenericHistoricalEntry<V>> entriesIterator = getEntries(from,
                             to).iterator();
 
                     @Override
@@ -52,10 +52,10 @@ public abstract class AGenericHistoricalCacheRangeQueryInterceptor<V> implements
 
     @SuppressWarnings("unchecked")
     @Override
-    public final ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
-        return (ICloseableIterable<IGenericHistoricalEntry<V>>) innerGetEntries(from, to);
+    public final IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
+        return (IGenericIterable<IGenericHistoricalEntry<V>>) innerGetEntries(from, to);
     }
 
-    protected abstract ICloseableIterable<? extends IGenericHistoricalEntry<V>> innerGetEntries(FDate from, FDate to);
+    protected abstract IGenericIterable<? extends IGenericHistoricalEntry<V>> innerGetEntries(FDate from, FDate to);
 
 }

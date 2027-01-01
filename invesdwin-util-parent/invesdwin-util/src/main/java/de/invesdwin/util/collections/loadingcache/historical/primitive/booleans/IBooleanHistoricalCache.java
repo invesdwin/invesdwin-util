@@ -17,12 +17,12 @@ public interface IBooleanHistoricalCache extends IBaseHistoricalCache {
 
     IBooleanHistoricalCacheQuery query();
 
-    IBooleanHistoricalEntry getEntryIfPresentUnadjusted(FDate key);
+    IBooleanEntry getEntryIfPresentUnadjusted(FDate key);
 
     void remove(FDate key);
 
-    IBooleanHistoricalEntry putEntry(FDate key, boolean value, boolean notifyPutListeners);
+    IBooleanEntry putEntry(FDate key, boolean value, boolean notifyPutListeners);
 
-    IBooleanHistoricalEntry putLoadedNullEntry(FDate key, boolean notifyPutListeners);
+    IBooleanEntry putMissingEntry(FDate key, boolean notifyPutListeners);
 
 }

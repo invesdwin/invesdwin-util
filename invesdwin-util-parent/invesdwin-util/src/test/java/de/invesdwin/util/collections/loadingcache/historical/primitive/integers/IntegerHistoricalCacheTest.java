@@ -1,5 +1,7 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers;
 
+import de.invesdwin.util.collections.iterable.IIntegerIterator;
+import de.invesdwin.util.collections.iterable.IIntegerIterable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -9,8 +11,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
@@ -24,7 +26,7 @@ import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGene
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.math.Integers;
-import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
@@ -57,6 +59,19 @@ public class IntegerHistoricalCacheTest {
             }
         }
         return null;
+    }
+
+    private static int loadPrimitive(final IFDateProvider key) {
+        final FDate date = key.asFDate();
+        for (int i = 0; i < DAYS.length; i++) {
+            if (DAYS[i].equals(date)) {
+                if (!PRESENT[i]) {
+                    return Integers.DEFAULT_MISSING_VALUE;
+                }
+                return VALUES[i];
+            }
+        }
+        return Integers.DEFAULT_MISSING_VALUE;
     }
 
     @Test
@@ -186,7 +201,7 @@ public class IntegerHistoricalCacheTest {
         final IGenericHistoricalCacheQueryElementFilter<Integer> genericFilter = (valueKey, value) -> value != null
                 && value.intValue() >= 2;
         final IIntegerHistoricalCacheQueryElementFilter typedFilter =
-                (valueKey, entry) -> entry.isValuePresent() && entry.getIntegerValue() >= 2;
+                (valueKey, entry) -> entry.isValuePresent() && entry.getValue() >= 2;
         assertScalar(label + " filtered future", generic.query().setFutureEnabled().setElementFilter(genericFilter)
                 .getNextValue(DAYS[2], 2), typed.query().setFutureEnabled().setElementFilter(typedFilter)
                         .getNextValue(DAYS[2], 2));
@@ -222,7 +237,7 @@ public class IntegerHistoricalCacheTest {
     }
 
     private static void assertEntry(final String label, final IGenericHistoricalEntry<Integer> genericEntry,
-            final IIntegerHistoricalEntry typedEntry) {
+            final IIntegerEntry typedEntry) {
         assertEntryScalar(label, genericEntry, typedEntry);
         final boolean expectedPresent = genericEntry != null && genericEntry.getValue() != null;
         if (typedEntry != null) {
@@ -239,10 +254,10 @@ public class IntegerHistoricalCacheTest {
     }
 
     private static void assertEntryScalar(final String label, final IGenericHistoricalEntry<Integer> genericEntry,
-            final IIntegerHistoricalEntry typedEntry) {
+            final IIntegerEntry typedEntry) {
         final Integer genericValue = genericEntry == null ? null : genericEntry.getValue();
         final int typedValue = typedEntry == null || !typedEntry.isValuePresent() ? Integers.DEFAULT_MISSING_VALUE
-                : typedEntry.getIntegerValue();
+                : typedEntry.getValue();
         assertScalar(label, genericValue, typedValue);
     }
 
@@ -253,17 +268,17 @@ public class IntegerHistoricalCacheTest {
     }
 
     private static void assertEntryScalarList(final String label,
-            final ICloseableIterable<IGenericHistoricalEntry<Integer>> genericEntries,
-            final ICloseableIterable<IIntegerHistoricalEntry> typedEntries) {
+            final IGenericIterable<IGenericHistoricalEntry<Integer>> genericEntries,
+            final IGenericIterable<IIntegerEntry> typedEntries) {
         final List<Integer> genericScalars = normalizeGenericEntries(genericEntries);
         final List<Integer> typedScalars = typedEntryScalars(typedEntries);
         assertScalarList(label, genericScalars, typedScalars);
     }
 
     private static List<Integer> normalizeGenericEntries(
-            final ICloseableIterable<IGenericHistoricalEntry<Integer>> entries) {
+            final IGenericIterable<IGenericHistoricalEntry<Integer>> entries) {
         final List<Integer> scalars = new ArrayList<>();
-        try (ICloseableIterator<IGenericHistoricalEntry<Integer>> iterator = entries.iterator()) {
+        try (IGenericIterator<IGenericHistoricalEntry<Integer>> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
                 final IGenericHistoricalEntry<Integer> entry = iterator.next();
                 final Integer value = entry == null || entry.getValue() == null ? null : entry.getValue();
@@ -273,9 +288,9 @@ public class IntegerHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Integer> normalizeGenericScalars(final ICloseableIterable<Integer> values) {
+    private static List<Integer> normalizeGenericScalars(final IGenericIterable<Integer> values) {
         final List<Integer> scalars = new ArrayList<>();
-        try (ICloseableIterator<Integer> iterator = values.iterator()) {
+        try (IGenericIterator<Integer> iterator = values.iterator()) {
             while (iterator.hasNext()) {
                 scalars.add(Integers.nullToZero(iterator.next()));
             }
@@ -283,26 +298,26 @@ public class IntegerHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Integer> typedEntryScalars(final ICloseableIterable<IIntegerHistoricalEntry> entries) {
+    private static List<Integer> typedEntryScalars(final IGenericIterable<IIntegerEntry> entries) {
         final List<Integer> scalars = new ArrayList<>();
         if (entries == null) {
             return scalars;
         }
-        try (ICloseableIterator<IIntegerHistoricalEntry> iterator = entries.iterator()) {
+        try (IGenericIterator<IIntegerEntry> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
-                final IIntegerHistoricalEntry entry = iterator.next();
+                final IIntegerEntry entry = iterator.next();
                 scalars.add(Integer.valueOf(entry == null || !entry.isValuePresent() ? Integers.DEFAULT_MISSING_VALUE
-                        : entry.getIntegerValue()));
+                        : entry.getValue()));
             }
         }
         return scalars;
     }
 
-    private static List<Integer> typedScalars(final IIntegerCloseableIterable values) {
+    private static List<Integer> typedScalars(final IIntegerIterable values) {
         final List<Integer> scalars = new ArrayList<>();
-        try (IIntegerCloseableIterator iterator = values.iterator()) {
+        try (IIntegerIterator iterator = values.iterator()) {
             while (iterator.hasNext()) {
-                scalars.add(Integer.valueOf(iterator.nextInteger()));
+                scalars.add(Integer.valueOf(iterator.next()));
             }
         }
         return scalars;
@@ -317,60 +332,60 @@ public class IntegerHistoricalCacheTest {
     }
 
     @Test
-    public void typedEntriesKeepLoadedNullZeroAndBoundaryPresence() {
+    public void typedEntriesDerivePresenceFromMissingSentinel() {
         final FDate key = DAY_ZERO;
         final ImmutableIntegerHistoricalEntry zero = ImmutableIntegerHistoricalEntry.of(key, 0);
         Assertions.assertThat(zero.isLoaded()).isTrue();
-        Assertions.assertThat(zero.isValuePresent()).isTrue();
-        Assertions.assertThat(zero.getIntegerValue()).isEqualTo(0);
+        Assertions.assertThat(zero.isValuePresent()).isFalse();
+        Assertions.assertThat(zero.getValue()).isEqualTo(0);
         final ImmutableIntegerHistoricalEntry negative = ImmutableIntegerHistoricalEntry.of(key, -7);
-        Assertions.assertThat(negative.getIntegerValue()).isEqualTo(-7);
+        Assertions.assertThat(negative.getValue()).isEqualTo(-7);
         Assertions.assertThat(negative.equals(zero)).isFalse();
-        final ImmutableIntegerHistoricalEntry loadedNull = ImmutableIntegerHistoricalEntry.ofLoadedNull(key);
-        Assertions.assertThat(loadedNull.isLoaded()).isTrue();
-        Assertions.assertThat(loadedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(loadedNull.getIntegerValue()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
-        Assertions.assertThat(loadedNull.asBoxedEntry().getValue()).isNull();
-        Assertions.assertThat(zero.asBoxedEntry().getValue()).isEqualTo(Integer.valueOf(0));
+        final ImmutableIntegerHistoricalEntry loadedMissing = ImmutableIntegerHistoricalEntry.ofMissing(key);
+        Assertions.assertThat(loadedMissing.isLoaded()).isTrue();
+        Assertions.assertThat(loadedMissing.isValuePresent()).isFalse();
+        Assertions.assertThat(loadedMissing.getValue()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(loadedMissing.asBoxedEntry().getValue()).isNull();
+        Assertions.assertThat(zero.asBoxedEntry().getValue()).isNull();
 
         final IIntegerHistoricalCacheQueryElementFilter disabled = DisabledIntegerHistoricalCacheQueryElementFilter
                 .getInstance();
-        Assertions.assertThat(disabled.isValid(key, loadedNull)).isTrue();
-        final ImmutableIntegerHistoricalEntry ghost = ImmutableIntegerHistoricalEntry.ofNullable(key, null);
+        Assertions.assertThat(disabled.isValid(key, loadedMissing)).isTrue();
+        final ImmutableIntegerHistoricalEntry ghost = ImmutableIntegerHistoricalEntry.ofMissing(key);
         Assertions.assertThat(ghost.isValuePresent()).isFalse();
 
         final TypedIntegerCache typed = new TypedIntegerCache(null, true, false);
         final IIntegerHistoricalCacheQuery query = typed.query();
-        final IIntegerHistoricalEntry typedNull = query.getEntry(DAYS[0]);
+        final IIntegerEntry typedNull = query.getEntry(DAYS[0]);
         Assertions.assertThat(typedNull.isLoaded()).isTrue();
         Assertions.assertThat(typedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(typedNull.getIntegerValue()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(typedNull.getValue()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0])).isNotNull();
         Assertions.assertThat(typed.containsKey(DAYS[0])).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(1);
-        final IIntegerHistoricalEntry typedZero = query.getEntry(DAYS[1]);
-        Assertions.assertThat(typedZero.isValuePresent()).isTrue();
-        Assertions.assertThat(typedZero.getIntegerValue()).isEqualTo(0);
-        final IIntegerHistoricalEntry typedNegative = query.getEntry(DAYS[2]);
+        final IIntegerEntry typedZero = query.getEntry(DAYS[1]);
+        Assertions.assertThat(typedZero.isValuePresent()).isFalse();
+        Assertions.assertThat(typedZero.getValue()).isEqualTo(0);
+        final IIntegerEntry typedNegative = query.getEntry(DAYS[2]);
         Assertions.assertThat(typedNegative.isValuePresent()).isTrue();
-        Assertions.assertThat(typedNegative.getIntegerValue()).isEqualTo(-7);
+        Assertions.assertThat(typedNegative.getValue()).isEqualTo(-7);
         Assertions.assertThat(query.getValue(DAYS[2])).isEqualTo(-7);
 
         final IndexedIntegerHistoricalEntry lazy = new IndexedIntegerHistoricalEntry(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isFalse();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
-        Assertions.assertThat(lazy.getIntegerValueIfPresent()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(lazy.getValueIfPresent()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
         lazy.setValue(typed.internalMethods(), DAYS[4], 0);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
-        Assertions.assertThat(lazy.isValuePresent()).isTrue();
-        Assertions.assertThat(lazy.getIntegerValue()).isEqualTo(0);
+        Assertions.assertThat(lazy.isValuePresent()).isFalse();
+        Assertions.assertThat(lazy.getValue()).isEqualTo(0);
         lazy.setValue(typed.internalMethods(), DAYS[4], -7);
-        Assertions.assertThat(lazy.getIntegerValue()).isEqualTo(-7);
-        lazy.setLoadedNull(typed.internalMethods(), DAYS[4]);
+        Assertions.assertThat(lazy.getValue()).isEqualTo(-7);
+        lazy.setLoadedMissing(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
 
-        final IIntegerCloseableIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
+        final IIntegerIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
         final List<Integer> previous = typedScalars(previousValues);
         Assertions.assertThat(previous.size()).isEqualTo(3);
         Assertions.assertThat(previous.get(0)).isEqualTo(-7);
@@ -379,7 +394,7 @@ public class IntegerHistoricalCacheTest {
         rawKeys.add(DAYS[0]);
         rawKeys.add(DAYS[1]);
         rawKeys.add(DAYS[2]);
-        final IIntegerCloseableIterable rawValues = typed.query().getValues(rawKeys);
+        final IIntegerIterable rawValues = typed.query().getValues(rawKeys);
         final List<Integer> raw = typedScalars(rawValues);
         Assertions.assertThat(raw.get(0)).isEqualTo(0);
         Assertions.assertThat(raw.get(1)).isEqualTo(0);
@@ -387,13 +402,13 @@ public class IntegerHistoricalCacheTest {
     }
 
     @Test
-    public void typedPutAndLoadedNullHooksKeepPresenceIndependentFromPayload() {
+    public void typedPutAndMissingEntryHooksUseSentinelPresence() {
         final TypedIntegerCache typed = new TypedIntegerCache(null, true, false);
-        Assertions.assertThat(typed.putEntry(DAYS[1], 0, false).isValuePresent()).isTrue();
+        Assertions.assertThat(typed.putEntry(DAYS[1], 0, false).isValuePresent()).isFalse();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[1]).isValuePresent()).isTrue();
         Assertions.assertThat(typed.putEntry(DAYS[2], -7, false).isValuePresent()).isTrue();
         Assertions.assertThat(typed.query().getValue(DAYS[2])).isEqualTo(-7);
-        Assertions.assertThat(typed.putLoadedNullEntry(DAYS[0], false).isValuePresent()).isFalse();
+        Assertions.assertThat(typed.putMissingEntry(DAYS[0], false).isValuePresent()).isFalse();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0]).isLoaded()).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(3);
         typed.remove(DAYS[1]);
@@ -401,11 +416,11 @@ public class IntegerHistoricalCacheTest {
         Assertions.assertThat(typed.size()).isEqualTo(2);
         Assertions.assertThat(typed.getShiftKeyProvider().getParent()).isSameAs(typed);
         Assertions.assertThat(typed.getExtractKeyProvider()).isNotNull();
-        final IIntegerHistoricalEntry empty = typed.getShiftKeyProvider()
-                .putEmpty(DAYS[1], DAYS[4], null, DAYS[5]);
+        final IIntegerEntry empty = typed.getShiftKeyProvider()
+                .putMissing(DAYS[1], DAYS[4], null, DAYS[5]);
         Assertions.assertThat(empty.isLoaded()).isFalse();
         Assertions.assertThat(empty.isValuePresent()).isFalse();
-        Assertions.assertThat(empty.getIntegerValueIfPresent()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(empty.getValueIfPresent()).isEqualTo(Integers.DEFAULT_MISSING_VALUE);
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[4]).isLoaded()).isFalse();
         Assertions.assertThat(typed.getShiftKeyProvider().calculateNextKey(DAYS[4])).isEqualTo(DAYS[5]);
     }
@@ -439,10 +454,10 @@ public class IntegerHistoricalCacheTest {
         }
 
         @Override
-        protected IEvaluateIntegerNullableFDate newLoadValue() {
+        protected IEvaluateIntegerFDate newLoadValue() {
             return key -> {
                 loads.incrementAndGet();
-                return loadNullable(key);
+                return loadPrimitive(key);
             };
         }
 

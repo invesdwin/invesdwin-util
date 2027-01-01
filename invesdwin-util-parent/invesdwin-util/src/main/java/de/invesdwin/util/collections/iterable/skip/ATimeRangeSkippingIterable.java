@@ -2,8 +2,8 @@ package de.invesdwin.util.collections.iterable.skip;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.IReverseCloseableIterable;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
@@ -11,17 +11,17 @@ import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.range.TimeRange;
 
 @NotThreadSafe
-public abstract class ATimeRangeSkippingIterable<E> implements ICloseableIterable<E>, IReverseCloseableIterable<E> {
+public abstract class ATimeRangeSkippingIterable<E> implements IGenericIterable<E>, IReverseCloseableIterable<E> {
 
-    protected final ICloseableIterable<? extends E> delegate;
+    protected final IGenericIterable<? extends E> delegate;
     protected final FDate from;
     protected final FDate to;
 
-    public ATimeRangeSkippingIterable(final ICloseableIterable<? extends E> delegate, final TimeRange timeRange) {
+    public ATimeRangeSkippingIterable(final IGenericIterable<? extends E> delegate, final TimeRange timeRange) {
         this(delegate, timeRange.getFrom(), timeRange.getTo());
     }
 
-    public ATimeRangeSkippingIterable(final ICloseableIterable<? extends E> delegate, final FDate from,
+    public ATimeRangeSkippingIterable(final IGenericIterable<? extends E> delegate, final FDate from,
             final FDate to) {
         this.delegate = delegate;
         this.from = from;
@@ -32,9 +32,9 @@ public abstract class ATimeRangeSkippingIterable<E> implements ICloseableIterabl
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         if (from == null && to == null) {
-            return (ICloseableIterator<E>) delegate.iterator();
+            return (IGenericIterator<E>) delegate.iterator();
         } else if (from != null && to != null) {
             return new ASkippingIterator<E>(delegate.iterator()) {
                 @Override
@@ -77,12 +77,12 @@ public abstract class ATimeRangeSkippingIterable<E> implements ICloseableIterabl
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private ICloseableIterator<E> reverseDelegateIterator() {
+    private IGenericIterator<E> reverseDelegateIterator() {
         if (delegate instanceof IReverseCloseableIterable) {
             return ((IReverseCloseableIterable) delegate).reverseIterator();
         }
         final BufferingIterator<E> reversed = new BufferingIterator<>();
-        try (ICloseableIterator<? extends E> iterator = delegate.iterator()) {
+        try (IGenericIterator<? extends E> iterator = delegate.iterator()) {
             while (iterator.hasNext()) {
                 reversed.prepend(iterator.next());
             }
@@ -92,8 +92,8 @@ public abstract class ATimeRangeSkippingIterable<E> implements ICloseableIterabl
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> reverseIterator() {
-        final ICloseableIterator<E> delegateIterator = reverseDelegateIterator();
+    public IGenericIterator<E> reverseIterator() {
+        final IGenericIterator<E> delegateIterator = reverseDelegateIterator();
         if (from == null && to == null) {
             return delegateIterator;
         } else if (from != null && to != null) {

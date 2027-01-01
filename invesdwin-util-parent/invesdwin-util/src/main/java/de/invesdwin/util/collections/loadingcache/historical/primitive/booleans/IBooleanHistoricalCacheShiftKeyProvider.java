@@ -19,19 +19,19 @@ public interface IBooleanHistoricalCacheShiftKeyProvider extends IBaseHistorical
 
     boolean hasKeysQueryInterceptor();
 
-    IBooleanHistoricalEntry maybeWrap(FDate key, boolean value);
+    IBooleanEntry maybeWrap(FDate key, boolean value);
 
-    IBooleanHistoricalEntry maybeWrap(FDate key, IBooleanHistoricalEntry value);
+    IBooleanEntry maybeWrap(FDate key, IBooleanEntry value);
 
-    IBooleanHistoricalEntry maybeWrapLoadedNull(FDate key);
+    IBooleanEntry maybeWrapMissing(FDate key);
 
-    IBooleanHistoricalEntry put(FDate previousKey, FDate valueKey, boolean value, IBooleanHistoricalEntry shiftKeyValueEntry,
+    IBooleanEntry put(FDate previousKey, FDate valueKey, boolean value, IBooleanEntry shiftKeyValueEntry,
             FDate nextKey);
 
-    IBooleanHistoricalEntry put(FDate key, IBooleanHistoricalEntry value);
+    IBooleanEntry put(FDate key, IBooleanEntry value);
 
-    IBooleanHistoricalEntry put(FDate key, boolean value);
-    IBooleanHistoricalEntry putEmpty(FDate previousKey, FDate valueKey, IBooleanHistoricalEntry shiftKeyValueEntry,
+    IBooleanEntry put(FDate key, boolean value);
+    IBooleanEntry putMissing(FDate previousKey, FDate valueKey, IBooleanEntry shiftKeyValueEntry,
             FDate nextKey);
 
 }

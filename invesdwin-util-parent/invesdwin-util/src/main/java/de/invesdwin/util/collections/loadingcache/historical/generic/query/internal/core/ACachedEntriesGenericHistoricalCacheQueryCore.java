@@ -8,7 +8,7 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import org.apache.commons.lang3.mutable.MutableInt;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
@@ -138,7 +138,7 @@ public abstract class ACachedEntriesGenericHistoricalCacheQueryCore<V> implement
     }
 
     @Override
-    public final ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntries(
+    public final IGenericIterable<IGenericHistoricalEntry<V>> getNextEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftForwardUnits) {
         return getDelegate().getNextEntries(query, key, shiftForwardUnits);
     }

@@ -12,7 +12,7 @@ import de.invesdwin.util.lang.finalizer.AFinalizer;
 import de.invesdwin.util.lang.string.description.TextDescription;
 
 @NotThreadSafe
-public abstract class ACloseableIterator<E> implements ICloseableIterator<E> {
+public abstract class ACloseableIterator<E> implements IGenericIterator<E> {
 
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager
             .getLogger(ACloseableIterator.class);

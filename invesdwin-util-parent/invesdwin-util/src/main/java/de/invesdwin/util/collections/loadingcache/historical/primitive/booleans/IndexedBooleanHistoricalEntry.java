@@ -9,11 +9,10 @@ import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
-public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEntry {
+public final class IndexedBooleanHistoricalEntry implements IBooleanEntry {
 
     private static final byte UNLOADED = 0;
-    private static final byte LOADED_NULL = 1;
-    private static final byte LOADED_PRESENT = 2;
+    private static final byte LOADED = 1;
 
     private final int parentIdentityHashCode;
     private final ILock lock;
@@ -41,14 +40,15 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
         this.lock = newLock(internalMethods);
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
-        this.valueState = LOADED_PRESENT;
+        this.valueState = LOADED;
         this.value = value;
     }
 
-    public static IndexedBooleanHistoricalEntry loadedNull(final IBooleanHistoricalCacheInternalMethods internalMethods,
+    public static IndexedBooleanHistoricalEntry loadedMissing(final IBooleanHistoricalCacheInternalMethods internalMethods,
             final FDate key) {
         final IndexedBooleanHistoricalEntry entry = new IndexedBooleanHistoricalEntry(internalMethods, key);
-        entry.valueState = LOADED_NULL;
+        entry.valueState = LOADED;
+        entry.value = Booleans.DEFAULT_MISSING_VALUE;
         entry.loadValueInternalMethods = null;
         return entry;
     }
@@ -64,27 +64,18 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
     }
 
     @Override
-    public boolean isValuePresent() {
-        return valueState == LOADED_PRESENT;
-    }
-
-    @Override
-    public boolean getBooleanValue() {
+    public boolean getValue() {
         final IBooleanHistoricalCacheInternalMethods loadValueInternalMethodsCopy = loadValueInternalMethods;
         if (loadValueInternalMethodsCopy != null) {
             loadValue(loadValueInternalMethodsCopy);
             loadValueInternalMethods = null;
         }
-        if (valueState == LOADED_PRESENT) {
-            return value;
-        } else {
-            return Booleans.DEFAULT_MISSING_VALUE;
-        }
+        return value;
     }
 
     @Override
-    public boolean getBooleanValueIfPresent() {
-        if (valueState == LOADED_PRESENT) {
+    public boolean getValueIfPresent() {
+        if (valueState == LOADED) {
             return value;
         } else {
             return Booleans.DEFAULT_MISSING_VALUE;
@@ -103,7 +94,7 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_PRESENT;
+            this.valueState = LOADED;
             this.value = value;
             this.loadValueInternalMethods = null;
         } finally {
@@ -111,13 +102,13 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
         }
     }
 
-    public void setLoadedNull(final IBooleanHistoricalCacheInternalMethods internalMethods, final FDate key) {
+    public void setLoadedMissing(final IBooleanHistoricalCacheInternalMethods internalMethods, final FDate key) {
         lock.lock();
         try {
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_NULL;
+            this.valueState = LOADED;
             this.value = Booleans.DEFAULT_MISSING_VALUE;
             this.loadValueInternalMethods = null;
         } finally {
@@ -146,19 +137,14 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
         }
         final FDate loadingKey = key;
         final long observedRevision = valueRevision;
-        final Boolean loaded = internalMethods.newLoadValue().evaluateBooleanNullable(loadingKey);
+        final boolean loaded = internalMethods.newLoadValue().evaluateBoolean(loadingKey);
         lock.lock();
         try {
             if (valueState != UNLOADED || observedRevision != valueRevision) {
                 return;
             }
-            if (loaded == null) {
-                valueState = LOADED_NULL;
-                value = Booleans.DEFAULT_MISSING_VALUE;
-            } else {
-                valueState = LOADED_PRESENT;
-                value = loaded.booleanValue();
-            }
+            valueState = LOADED;
+            value = loaded;
             loadValueInternalMethods = null;
         } finally {
             lock.unlock();
@@ -293,27 +279,25 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(IndexedBooleanHistoricalEntry.class, Boolean.valueOf(isValuePresent()),
-                Boolean.valueOf(getBooleanValue()));
+        return Objects.hashCode(IndexedBooleanHistoricalEntry.class, Boolean.valueOf(getValue()));
     }
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof IBooleanHistoricalEntry) {
-            final IBooleanHistoricalEntry cObj = (IBooleanHistoricalEntry) obj;
-            return Objects.equals(getKey(), cObj.getKey()) && isValuePresent() == cObj.isValuePresent()
-                    && (!isValuePresent() || getBooleanValue() == cObj.getBooleanValue());
+        if (obj instanceof IBooleanEntry) {
+            final IBooleanEntry cObj = (IBooleanEntry) obj;
+            return Objects.equals(getKey(), cObj.getKey()) && getValue() == cObj.getValue();
         }
         return false;
     }
 
-    public static IBooleanHistoricalEntry maybeExtractKey(final IBooleanHistoricalCacheInternalMethods internalMethods,
+    public static IBooleanEntry maybeExtractKey(final IBooleanHistoricalCacheInternalMethods internalMethods,
             final FDate key, final boolean value) {
         return new IndexedBooleanHistoricalEntry(internalMethods, key, value);
     }
 
-    public static IBooleanHistoricalEntry maybeExtractKey(final IBooleanHistoricalCacheInternalMethods internalMethods,
-            final FDate key, final IBooleanHistoricalEntry value) {
+    public static IBooleanEntry maybeExtractKey(final IBooleanHistoricalCacheInternalMethods internalMethods,
+            final FDate key, final IBooleanEntry value) {
         if (value == null) {
             return null;
         }
@@ -324,15 +308,15 @@ public final class IndexedBooleanHistoricalEntry implements IBooleanHistoricalEn
             }
         }
         if (value.isValuePresent()) {
-            return new IndexedBooleanHistoricalEntry(internalMethods, value.getKey(), value.getBooleanValue());
+            return new IndexedBooleanHistoricalEntry(internalMethods, value.getKey(), value.getValue());
         } else {
-            return loadedNull(internalMethods, value.getKey());
+            return loadedMissing(internalMethods, value.getKey());
         }
     }
 
     @Override
     public String toString() {
-        return key + " -> " + (valueState == LOADED_PRESENT ? Boolean.toString(value) : "null");
+        return key + " -> " + Boolean.toString(getValue());
     }
 
 }

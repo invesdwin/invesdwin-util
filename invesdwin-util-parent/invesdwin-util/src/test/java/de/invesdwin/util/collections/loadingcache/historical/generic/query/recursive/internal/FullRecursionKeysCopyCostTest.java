@@ -10,8 +10,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.generic.interceptor.IGenericHistoricalCachePreviousKeysQueryInterceptor;
@@ -156,7 +156,7 @@ public class FullRecursionKeysCopyCostTest {
 
     private static List<FDate> keysOf(final FullRecursionKeysResult result) {
         final List<FDate> keys = new ArrayList<>();
-        try (ICloseableIterator<FDate> iterator = result.getFullRecursionKeys()) {
+        try (IGenericIterator<FDate> iterator = result.getFullRecursionKeys()) {
             while (iterator.hasNext()) {
                 keys.add(iterator.next());
             }
@@ -237,7 +237,7 @@ public class FullRecursionKeysCopyCostTest {
             }
 
             @Override
-            public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+            public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
                 previousKeysCalls.incrementAndGet();
                 return null;
             }

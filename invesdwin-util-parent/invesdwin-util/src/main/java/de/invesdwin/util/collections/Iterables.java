@@ -5,8 +5,8 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.norva.apt.staticfacade.StaticFacadeDefinition;
 import de.invesdwin.util.collections.internal.AIterablesStaticFacade;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.count.CountingCloseableIterator;
 import de.invesdwin.util.lang.string.description.TextDescription;
@@ -40,7 +40,7 @@ public final class Iterables extends AIterablesStaticFacade {
 
     public static <T> String toStringPrefixed(final String prefix, final Iterable<T> iterable) {
         final StringBuilder sb = new StringBuilder();
-        try (ICloseableIterator<T> it = WrapperCloseableIterable.maybeWrap(iterable).iterator()) {
+        try (IGenericIterator<T> it = WrapperCloseableIterable.maybeWrap(iterable).iterator()) {
             while (it.hasNext()) {
                 final T next = it.next();
                 sb.append(prefix);
@@ -50,11 +50,11 @@ public final class Iterables extends AIterablesStaticFacade {
         return sb.toString();
     }
 
-    public static <T> long sizeLong(final ILog log, final TextDescription name, final ICloseableIterable<T> iterable) {
+    public static <T> long sizeLong(final ILog log, final TextDescription name, final IGenericIterable<T> iterable) {
         return sizeLong(log, name, iterable.iterator());
     }
 
-    public static <T> long sizeLong(final ILog log, final TextDescription name, final ICloseableIterator<T> iterator) {
+    public static <T> long sizeLong(final ILog log, final TextDescription name, final IGenericIterator<T> iterator) {
         try (CountingCloseableIterator<T> it = new CountingCloseableIterator<T>(log, name, iterator)) {
             while (it.hasNext()) {
                 it.next();

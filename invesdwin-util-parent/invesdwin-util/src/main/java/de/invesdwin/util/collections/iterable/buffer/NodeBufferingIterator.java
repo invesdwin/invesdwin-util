@@ -6,8 +6,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.norva.marker.ISerializableValueObject;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterator;
 import de.invesdwin.util.collections.iterable.buffer.NodeBufferingIterator.INode;
@@ -37,7 +37,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
         addAll(iterable);
     }
 
-    public NodeBufferingIterator(final ICloseableIterator<? extends E> iterator) {
+    public NodeBufferingIterator(final IGenericIterator<? extends E> iterator) {
         addAll(iterator);
     }
 
@@ -46,7 +46,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
         addAll(iterator);
     }
 
-    public NodeBufferingIterator(final ICloseableIterable<? extends E> iterable) {
+    public NodeBufferingIterator(final IGenericIterable<? extends E> iterable) {
         addAll(iterable);
     }
 
@@ -167,7 +167,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
     }
 
     @Override
-    public boolean addAll(final ICloseableIterable<? extends E> iterable) {
+    public boolean addAll(final IGenericIterable<? extends E> iterable) {
         if (iterable == null) {
             return false;
         } else {
@@ -195,7 +195,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
     }
 
     @Override
-    public boolean addAll(final ICloseableIterator<? extends E> iterator) {
+    public boolean addAll(final IGenericIterator<? extends E> iterator) {
         if (iterator == null) {
             return false;
         } else {
@@ -270,7 +270,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
             iterator.clear();
             return sizeBefore < size;
         } else {
-            return addAll((ICloseableIterator<E>) iterator);
+            return addAll((IGenericIterator<E>) iterator);
         }
     }
 
@@ -345,7 +345,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         if (head == null) {
             return EmptyCloseableIterator.getInstance();
         } else {
@@ -353,7 +353,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
         }
     }
 
-    private final class BufferingIteratorIterator implements ICloseableIterator<E> {
+    private final class BufferingIteratorIterator implements IGenericIterator<E> {
         private E innerRemovablePrev;
         private E innerRemovable;
         private E innerHead;
@@ -415,7 +415,7 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
         }
     }
 
-    private final class SnapshotBufferingIteratorIterator implements ICloseableIterator<E> {
+    private final class SnapshotBufferingIteratorIterator implements IGenericIterator<E> {
         private E innerRemovablePrev;
         private E innerRemovable;
         private E innerHead;
@@ -484,12 +484,12 @@ public class NodeBufferingIterator<E extends INode<E>> implements IBufferingIter
     }
 
     @Override
-    public ICloseableIterable<E> snapshot() {
+    public IGenericIterable<E> snapshot() {
         final E head = this.head;
         final E tail = this.tail;
-        return new ICloseableIterable<E>() {
+        return new IGenericIterable<E>() {
             @Override
-            public ICloseableIterator<E> iterator() {
+            public IGenericIterator<E> iterator() {
                 return new SnapshotBufferingIteratorIterator(head, tail);
             }
         };

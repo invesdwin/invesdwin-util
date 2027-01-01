@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.iterable.sort;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.HighLowSortedList;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.lang.comparator.IComparator;
@@ -13,9 +13,9 @@ import de.invesdwin.util.math.Integers;
  * Keeps a buffer that can sort items coming in an occasionally semi random order
  */
 @NotThreadSafe
-public class SortedBufferingIterator<E> implements ICloseableIterator<E> {
+public class SortedBufferingIterator<E> implements IGenericIterator<E> {
 
-    private ICloseableIterator<? extends E> delegate;
+    private IGenericIterator<? extends E> delegate;
     private final IComparator<E> comparator;
     private final HighLowSortedList<E> buffer;
     private final int bufferSize;
@@ -25,7 +25,7 @@ public class SortedBufferingIterator<E> implements ICloseableIterator<E> {
     private boolean prefetched = false;
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
-    public SortedBufferingIterator(final ICloseableIterator<? extends E> delegate, final IComparator<E> comparator,
+    public SortedBufferingIterator(final IGenericIterator<? extends E> delegate, final IComparator<E> comparator,
             final int bufferSize) {
         this.delegate = delegate;
         this.comparator = comparator;

@@ -1,9 +1,9 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.iterable.IBooleanIterable;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
@@ -18,12 +18,12 @@ public interface IBooleanHistoricalCacheQuery
 
     IBooleanHistoricalCacheQueryWithFuture setFutureEnabled();
 
-    IBooleanHistoricalEntry getEntry(FDate key);
+    IBooleanEntry getEntry(FDate key);
 
     /**
      * Gets the entry only if it is available in cache, otherwise returns null if it would require computation.
      */
-    IBooleanHistoricalEntry getEntryIfPresent(FDate key);
+    IBooleanEntry getEntryIfPresent(FDate key);
 
     boolean getValue(FDate key);
 
@@ -31,11 +31,11 @@ public interface IBooleanHistoricalCacheQuery
 
     IEvaluateGenericFDate<FDate> newGetKey();
 
-    IEvaluateGenericFDate<IBooleanHistoricalEntry> newGetEntry();
+    IEvaluateGenericFDate<IBooleanEntry> newGetEntry();
 
-    ICloseableIterable<IBooleanHistoricalEntry> getEntries(Iterable<FDate> keys);
+    IGenericIterable<IBooleanEntry> getEntries(Iterable<FDate> keys);
 
-    IBooleanCloseableIterable getValues(Iterable<FDate> keys);
+    IBooleanIterable getValues(Iterable<FDate> keys);
 
     FDate getKey(FDate key);
 
@@ -51,7 +51,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    ICloseableIterable<FDate> getPreviousKeys(FDate key, int shiftBackUnits);
+    IGenericIterable<FDate> getPreviousKeys(FDate key, int shiftBackUnits);
 
     /**
      * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
@@ -60,7 +60,7 @@ public interface IBooleanHistoricalCacheQuery
      * 
      * index 0 is the current value (below or equal to key), index 1 the previous value and so on
      */
-    IBooleanHistoricalEntry getPreviousEntry(FDate key, int shiftBackUnits);
+    IBooleanEntry getPreviousEntry(FDate key, int shiftBackUnits);
 
     /**
      * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
@@ -74,27 +74,27 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    ICloseableIterable<IBooleanHistoricalEntry> getPreviousEntries(FDate key, int shiftBackUnits);
+    IGenericIterable<IBooleanEntry> getPreviousEntries(FDate key, int shiftBackUnits);
 
     /**
      * key is inclusive. Null values are skipped.
      */
-    IBooleanCloseableIterable getPreviousValues(FDate key, int shiftBackUnits);
+    IBooleanIterable getPreviousValues(FDate key, int shiftBackUnits);
 
     /**
      * from and to are inclusive
      */
-    ICloseableIterable<FDate> getKeys(FDate from, FDate to);
+    IGenericIterable<FDate> getKeys(FDate from, FDate to);
 
     /**
      * from and to are inclusive
      */
-    ICloseableIterable<IBooleanHistoricalEntry> getEntries(FDate from, FDate to);
+    IGenericIterable<IBooleanEntry> getEntries(FDate from, FDate to);
 
     /**
      * from and to are inclusive. Null values are skipped.
      */
-    IBooleanCloseableIterable getValues(FDate from, FDate to);
+    IBooleanIterable getValues(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -105,7 +105,7 @@ public interface IBooleanHistoricalCacheQuery
      * 
      * from and to are inclusive
      */
-    ICloseableIterable<FDate> getKeysCached(FDate from, FDate to);
+    IGenericIterable<FDate> getKeysCached(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -116,7 +116,7 @@ public interface IBooleanHistoricalCacheQuery
      * 
      * from and to are inclusive
      */
-    ICloseableIterable<IBooleanHistoricalEntry> getEntriesCached(FDate from, FDate to);
+    IGenericIterable<IBooleanEntry> getEntriesCached(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -127,7 +127,7 @@ public interface IBooleanHistoricalCacheQuery
      * 
      * from and to are inclusive. Null values are skipped.
      */
-    IBooleanCloseableIterable getValuesCached(FDate from, FDate to);
+    IBooleanIterable getValuesCached(FDate from, FDate to);
 
     /**
      * from and to are inclusive
@@ -142,7 +142,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * from and to are inclusive
      */
-    IBooleanHistoricalEntry getPreviousEntryWithSameValueBetween(FDate from, FDate to, boolean value);
+    IBooleanEntry getPreviousEntryWithSameValueBetween(FDate from, FDate to, boolean value);
 
     /**
      * from and to are inclusive
@@ -157,7 +157,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * from and to are inclusive
      */
-    IBooleanHistoricalEntry getPreviousEntryWithDifferentValueBetween(FDate from, FDate to, boolean value);
+    IBooleanEntry getPreviousEntryWithDifferentValueBetween(FDate from, FDate to, boolean value);
 
     /**
      * key is inclusive
@@ -172,7 +172,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    IBooleanHistoricalEntry getPreviousEntryWithSameValue(FDate key, int maxShiftBackUnits, boolean value);
+    IBooleanEntry getPreviousEntryWithSameValue(FDate key, int maxShiftBackUnits, boolean value);
 
     /**
      * key is inclusive
@@ -187,7 +187,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    IBooleanHistoricalEntry getPreviousEntryWithDifferentValue(FDate key, int maxShiftBackUnits, boolean value);
+    IBooleanEntry getPreviousEntryWithDifferentValue(FDate key, int maxShiftBackUnits, boolean value);
 
     @SuppressWarnings("rawtypes")
     void copyQuerySettings(IBooleanHistoricalCacheQuery copyFrom);
@@ -197,7 +197,7 @@ public interface IBooleanHistoricalCacheQuery
     /**
      * This method bypasses the cache and directly computes the entry.
      */
-    IBooleanHistoricalEntry computeEntry(FDate key);
+    IBooleanEntry computeEntry(FDate key);
 
     /**
      * This method bypasses the cache and directly computes the key.

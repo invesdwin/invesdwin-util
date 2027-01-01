@@ -7,7 +7,7 @@ import java.util.List;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.math.decimal.ADecimal;
@@ -601,7 +601,7 @@ public class DecimalAggregate<E extends ADecimal<E>> implements IDecimalAggregat
 
     @Override
     public IDecimalAggregate<E> removeFlatSequences() {
-        final ICloseableIterator<E> removeFlatSequences = new DecimalStreamRemoveFlatSequences<E>()
+        final IGenericIterator<E> removeFlatSequences = new DecimalStreamRemoveFlatSequences<E>()
                 .asIterator(WrapperCloseableIterable.maybeWrap(values).iterator());
         final List<E> deflattened = Lists.toListWithoutHasNext(removeFlatSequences, new ArrayList<E>(size()));
         return new DecimalAggregate<E>(deflattened, getConverter());

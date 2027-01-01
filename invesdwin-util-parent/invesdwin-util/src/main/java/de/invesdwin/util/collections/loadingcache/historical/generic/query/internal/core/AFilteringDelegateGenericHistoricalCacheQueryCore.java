@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.query.inte
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
@@ -44,7 +44,7 @@ public abstract class AFilteringDelegateGenericHistoricalCacheQueryCore<V> imple
         return entry;
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> filter(final ICloseableIterable<IGenericHistoricalEntry<V>> entries) {
+    private IGenericIterable<IGenericHistoricalEntry<V>> filter(final IGenericIterable<IGenericHistoricalEntry<V>> entries) {
         return new ASkippingIterable<IGenericHistoricalEntry<V>>(entries) {
             @Override
             protected boolean skip(final IGenericHistoricalEntry<V> element) {
@@ -65,7 +65,7 @@ public abstract class AFilteringDelegateGenericHistoricalCacheQueryCore<V> imple
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
+    public IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         return filter(getDelegate().getPreviousEntries(query, key, shiftBackUnits));
     }
@@ -98,7 +98,7 @@ public abstract class AFilteringDelegateGenericHistoricalCacheQueryCore<V> imple
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntries(final IGenericHistoricalCacheQueryInternalMethods<V> query,
+    public IGenericIterable<IGenericHistoricalEntry<V>> getNextEntries(final IGenericHistoricalCacheQueryInternalMethods<V> query,
             final FDate key, final int shiftForwardUnits) {
         return filter(getDelegate().getNextEntries(query, key, shiftForwardUnits));
     }

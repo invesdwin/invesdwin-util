@@ -9,10 +9,10 @@ import de.invesdwin.util.collections.Iterators;
 @NotThreadSafe
 public class PeekingCloseableIterator<E> implements IPeekingCloseableIterator<E> {
 
-    private final ICloseableIterator<? extends E> delegate;
+    private final IGenericIterator<? extends E> delegate;
     private final PeekingIterator<E> peekingDelegate;
 
-    public PeekingCloseableIterator(final ICloseableIterator<? extends E> delegate) {
+    public PeekingCloseableIterator(final IGenericIterator<? extends E> delegate) {
         this.delegate = delegate;
         this.peekingDelegate = Iterators.peekingIterator(delegate);
     }

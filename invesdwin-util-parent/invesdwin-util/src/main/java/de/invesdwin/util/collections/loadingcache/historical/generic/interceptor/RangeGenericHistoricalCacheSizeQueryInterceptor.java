@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.intercepto
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Iterables;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.lang.string.description.TextDescription;
@@ -27,7 +27,7 @@ public class RangeGenericHistoricalCacheSizeQueryInterceptor implements IGeneric
 
     @Override
     public long size(final FDate from, final FDate to) {
-        final ICloseableIterable<? extends IGenericHistoricalEntry<?>> delegate = rangeQueryInterceptor.getEntries(from, to);
+        final IGenericIterable<? extends IGenericHistoricalEntry<?>> delegate = rangeQueryInterceptor.getEntries(from, to);
         if (delegate == null) {
             return Long.MIN_VALUE;
         }

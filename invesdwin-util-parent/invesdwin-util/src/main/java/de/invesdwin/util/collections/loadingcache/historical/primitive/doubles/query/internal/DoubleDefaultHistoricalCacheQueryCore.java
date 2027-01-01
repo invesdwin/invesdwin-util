@@ -6,10 +6,10 @@ import java.util.List;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IndexedDoubleHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.DisabledDoubleHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQuery;
@@ -32,9 +32,9 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     }
 
     @Override
-    public IDoubleHistoricalEntry getEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
+    public IDoubleEntry getEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
             final DoubleHistoricalCacheAssertValue assertValue) {
-        IDoubleHistoricalEntry entry = parent.getValuesMap().get(key);
+        IDoubleEntry entry = parent.getValuesMap().get(key);
         if (entry != null) {
             final IDoubleHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledDoubleHistoricalCacheQueryElementFilter)) {
@@ -42,7 +42,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IDoubleHistoricalEntry previousEntry = parent.getValuesMap().get(previousKey);
+                    final IDoubleEntry previousEntry = parent.getValuesMap().get(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -68,15 +68,15 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
         if (key == null) {
             return Double.NaN;
         }
-        final IDoubleHistoricalEntry entry = getEntry(query, key, assertValue);
+        final IDoubleEntry entry = getEntry(query, key, assertValue);
         if (entry == null || !entry.isValuePresent()) {
             return Double.NaN;
         }
-        return entry.getDoubleValue();
+        return entry.getValue();
     }
 
     @Override
-    public IDoubleHistoricalEntry getPreviousEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
+    public IDoubleEntry getPreviousEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
             final int shiftBackUnits) {
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         //CHECKSTYLE:OFF
@@ -88,12 +88,12 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     }
 
     @Override
-    public ICloseableIterable<IDoubleHistoricalEntry> getPreviousEntries(final IDoubleHistoricalCacheQuery query,
+    public IGenericIterable<IDoubleEntry> getPreviousEntries(final IDoubleHistoricalCacheQuery query,
             final FDate key, final int shiftBackUnits) {
-        final List<IDoubleHistoricalEntry> trailing = new ArrayList<>(shiftBackUnits);
+        final List<IDoubleEntry> trailing = new ArrayList<>(shiftBackUnits);
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         for (int unitsBack = shiftBackUnits - 1; unitsBack >= 0 && !loop.iterationFinished(); unitsBack--) {
-            final IDoubleHistoricalEntry value = loop.getResult();
+            final IDoubleEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -106,7 +106,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     }
 
     @Override
-    public IDoubleHistoricalEntry getNextEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
+    public IDoubleEntry getNextEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
             final int shiftForwardUnits) {
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         //CHECKSTYLE:OFF
@@ -118,13 +118,13 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     }
 
     @Override
-    public ICloseableIterable<IDoubleHistoricalEntry> getNextEntries(final IDoubleHistoricalCacheQuery query,
+    public IGenericIterable<IDoubleEntry> getNextEntries(final IDoubleHistoricalCacheQuery query,
             final FDate key, final int shiftForwardUnits) {
-        final List<IDoubleHistoricalEntry> trailing = new ArrayList<>(shiftForwardUnits);
+        final List<IDoubleEntry> trailing = new ArrayList<>(shiftForwardUnits);
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         for (int unitsForward = shiftForwardUnits - 1; unitsForward >= 0 && !loop.iterationFinished();
                 unitsForward--) {
-            final IDoubleHistoricalEntry value = loop.getResult();
+            final IDoubleEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -136,10 +136,10 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
     }
 
     @Override
-    public IDoubleHistoricalEntry computeEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
+    public IDoubleEntry computeEntry(final IDoubleHistoricalCacheQuery query, final FDate key,
             final DoubleHistoricalCacheAssertValue assertValue) {
-        final IDoubleHistoricalEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
-        IDoubleHistoricalEntry entry = computedEntry;
+        final IDoubleEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
+        IDoubleEntry entry = computedEntry;
         if (entry != null) {
             final IDoubleHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledDoubleHistoricalCacheQueryElementFilter)) {
@@ -147,7 +147,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IDoubleHistoricalEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
+                    final IDoubleEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -187,8 +187,8 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
         //noop: the default core retains no query window
     }
 
-    private static boolean addEntryIfKeyAllowed(final List<IDoubleHistoricalEntry> entries,
-            final IDoubleHistoricalEntry entry) {
+    private static boolean addEntryIfKeyAllowed(final List<IDoubleEntry> entries,
+            final IDoubleEntry entry) {
         if (entries.isEmpty()) {
             return entries.add(entry);
         }
@@ -207,7 +207,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
         private final FDate key;
         private final int shiftBackUnits;
         private FDate previousKey;
-        private IDoubleHistoricalEntry previousEntry;
+        private IDoubleEntry previousEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -243,9 +243,9 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
                     if (previousPreviousKey == null) {
                         return true;
                     }
-                    final IDoubleHistoricalEntry potentialPreviousPreviousEntry = core.getEntry(query,
+                    final IDoubleEntry potentialPreviousPreviousEntry = core.getEntry(query,
                             previousPreviousKey, DoubleHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IDoubleHistoricalEntry previousPreviousEntry;
+                    final IDoubleEntry previousPreviousEntry;
                     if (potentialPreviousPreviousEntry != null) {
                         previousPreviousEntry = query.getAssertValue()
                                 .assertValue(core.getParent(), key, potentialPreviousPreviousEntry);
@@ -272,7 +272,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
             return true;
         }
 
-        IDoubleHistoricalEntry getResult() {
+        IDoubleEntry getResult() {
             return previousEntry;
         }
 
@@ -286,7 +286,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
         private final int shiftForwardUnits;
         private FDate to;
         private FDate nextKey;
-        private IDoubleHistoricalEntry nextEntry;
+        private IDoubleEntry nextEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -338,9 +338,9 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
                     if (nextNextKey == null) {
                         return true;
                     }
-                    final IDoubleHistoricalEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
+                    final IDoubleEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
                             DoubleHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IDoubleHistoricalEntry nextNextEntry;
+                    final IDoubleEntry nextNextEntry;
                     if (potentialNextNextEntry != null) {
                         nextNextEntry = query.getAssertValue().assertValue(core.getParent(), key,
                                 potentialNextNextEntry);
@@ -365,7 +365,7 @@ public class DoubleDefaultHistoricalCacheQueryCore implements IDoubleHistoricalC
             return true;
         }
 
-        IDoubleHistoricalEntry getResult() {
+        IDoubleEntry getResult() {
             return nextEntry;
         }
 

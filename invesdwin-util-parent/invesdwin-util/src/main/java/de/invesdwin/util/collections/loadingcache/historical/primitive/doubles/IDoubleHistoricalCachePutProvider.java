@@ -9,7 +9,7 @@ public interface IDoubleHistoricalCachePutProvider {
 
     void put(FDate newKey, double newValue, FDate prevKey, double prevValue, boolean notifyPutListeners);
 
-    void put(FDate key, IDoubleHistoricalEntry newEntry, IDoubleHistoricalEntry prevEntry, boolean notifyPutListeners);
+    void put(FDate key, IDoubleEntry newEntry, IDoubleEntry prevEntry, boolean notifyPutListeners);
 
     void put(double newValue, boolean notifyPutListeners);
 

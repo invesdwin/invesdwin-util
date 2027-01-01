@@ -1,9 +1,9 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.iterable.IDoubleIterable;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IDoubleHistoricalCacheQueryWithFuture
@@ -44,7 +44,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<FDate> getNextKeys(FDate key, int shiftForwardUnits);
+    IGenericIterable<FDate> getNextKeys(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -56,7 +56,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
-    IDoubleHistoricalEntry getNextEntry(FDate key, int shiftForwardUnits);
+    IDoubleEntry getNextEntry(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -66,7 +66,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    IDoubleCloseableIterable getNextValues(FDate key, int shiftForwardUnits);
+    IDoubleIterable getNextValues(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -78,7 +78,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<IDoubleHistoricalEntry> getNextEntries(FDate key, int shiftForwardUnits);
+    IGenericIterable<IDoubleEntry> getNextEntries(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -108,7 +108,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<FDate> getNextKeysCached(FDate key, int shiftForwardUnits);
+    IGenericIterable<FDate> getNextKeysCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit.
@@ -117,14 +117,14 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
-    IDoubleHistoricalEntry getNextEntryCached(FDate key, int shiftForwardUnits);
+    IDoubleEntry getNextEntryCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit. Null values are skipped.
      * 
      * key is inclusive
      */
-    IDoubleCloseableIterable getNextValuesCached(FDate key, int shiftForwardUnits);
+    IDoubleIterable getNextValuesCached(FDate key, int shiftForwardUnits);
 
     /**
      * Skips null values for keys.
@@ -133,7 +133,7 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<IDoubleHistoricalEntry> getNextEntriesCached(FDate key, int shiftForwardUnits);
+    IGenericIterable<IDoubleEntry> getNextEntriesCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit.

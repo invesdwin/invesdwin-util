@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.fast.concurrent.locked.readwrite;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.fast.IFastIterableList;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.concurrent.readwrite.ReadWriteLockedCloseableIterator;
 import de.invesdwin.util.concurrent.lock.readwrite.IReadWriteLock;
 
@@ -30,10 +30,10 @@ public class ReadWriteLockedFastIterableList<E> extends ReadWriteLockedList<E> i
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         getLock().readLock().lock();
         try {
-            final ICloseableIterator<E> iterator = getDelegate().iterator();
+            final IGenericIterator<E> iterator = getDelegate().iterator();
             return new ReadWriteLockedCloseableIterator<E>(iterator, getLock());
         } finally {
             getLock().readLock().unlock();

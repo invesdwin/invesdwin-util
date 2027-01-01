@@ -12,7 +12,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.lang.reflection.Reflections;
 
 @NotThreadSafe
-public final class WrapperCloseableIterator<E> implements ICloseableIterator<E> {
+public final class WrapperCloseableIterator<E> implements IGenericIterator<E> {
 
     private Iterator<? extends E> delegate;
 
@@ -73,11 +73,11 @@ public final class WrapperCloseableIterator<E> implements ICloseableIterator<E> 
      */
     @Deprecated
     @SuppressWarnings("unchecked")
-    public static <T> ICloseableIterator<T> maybeWrap(final Iterator<? extends T> iterator) {
+    public static <T> IGenericIterator<T> maybeWrap(final Iterator<? extends T> iterator) {
         if (iterator == null) {
             return EmptyCloseableIterator.getInstance();
-        } else if (iterator instanceof ICloseableIterator) {
-            return (ICloseableIterator<T>) iterator;
+        } else if (iterator instanceof IGenericIterator) {
+            return (IGenericIterator<T>) iterator;
         } else {
             return new WrapperCloseableIterator<T>(iterator);
         }

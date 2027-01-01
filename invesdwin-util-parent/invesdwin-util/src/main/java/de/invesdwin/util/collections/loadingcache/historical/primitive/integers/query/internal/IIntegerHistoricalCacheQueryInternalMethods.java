@@ -1,6 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal;
 
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.IIntegerHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.time.date.FDate;
 
@@ -14,7 +14,7 @@ public interface IIntegerHistoricalCacheQueryInternalMethods {
         return null;
     }
 
-    default IIntegerHistoricalEntry getNextEntryInitialEntry() {
+    default IIntegerEntry getNextEntryInitialEntry() {
         return null;
     }
 

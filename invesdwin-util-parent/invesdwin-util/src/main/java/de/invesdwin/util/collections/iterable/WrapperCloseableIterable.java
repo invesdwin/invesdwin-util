@@ -15,7 +15,7 @@ import de.invesdwin.util.collections.iterable.collection.ListCloseableIterable;
 import de.invesdwin.util.collections.iterable.collection.arraylist.ArrayListCloseableIterable;
 
 @NotThreadSafe
-public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> {
+public final class WrapperCloseableIterable<E> implements IGenericIterable<E> {
 
     private final Iterable<? extends E> delegate;
 
@@ -25,12 +25,12 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
 
     @SuppressWarnings("deprecation")
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return WrapperCloseableIterator.maybeWrap(delegate.iterator());
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> Iterable<T> maybeUnwrap(final ICloseableIterable<? extends T> iterator) {
+    public static <T> Iterable<T> maybeUnwrap(final IGenericIterable<? extends T> iterator) {
         if (iterator instanceof WrapperCloseableIterable) {
             final WrapperCloseableIterable<T> it = (WrapperCloseableIterable<T>) iterator;
             return (Iterable<T>) it.delegate;
@@ -40,7 +40,7 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> ICloseableIterable<T> maybeWrap(final T... iterable) {
+    public static <T> IGenericIterable<T> maybeWrap(final T... iterable) {
         if (iterable == null || iterable.length == 0) {
             return EmptyCloseableIterable.getInstance();
         } else {
@@ -49,11 +49,11 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> ICloseableIterable<T> maybeWrap(final Iterable<? extends T> iterable) {
+    public static <T> IGenericIterable<T> maybeWrap(final Iterable<? extends T> iterable) {
         if (iterable == null) {
             return EmptyCloseableIterable.getInstance();
-        } else if (iterable instanceof ICloseableIterable) {
-            return (ICloseableIterable<T>) iterable;
+        } else if (iterable instanceof IGenericIterable) {
+            return (IGenericIterable<T>) iterable;
         } else if (iterable instanceof Collection) {
             return maybeWrap((Collection<T>) iterable);
         } else {
@@ -62,15 +62,15 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> ICloseableIterable<T> maybeWrap(final List<? extends T> iterable) {
+    public static <T> IGenericIterable<T> maybeWrap(final List<? extends T> iterable) {
         if (iterable == null) {
             return EmptyCloseableIterable.getInstance();
-        } else if (iterable instanceof ICloseableIterable) {
-            return (ICloseableIterable<T>) iterable;
+        } else if (iterable instanceof IGenericIterable) {
+            return (IGenericIterable<T>) iterable;
         }
         final List<? extends T> unwrappedList = ADelegateList.maybeUnwrapToRoot(iterable);
-        if (unwrappedList instanceof ICloseableIterable) {
-            return (ICloseableIterable<T>) unwrappedList;
+        if (unwrappedList instanceof IGenericIterable) {
+            return (IGenericIterable<T>) unwrappedList;
         } else if (unwrappedList instanceof ArrayList) {
             return new ArrayListCloseableIterable<T>((ArrayList<T>) unwrappedList);
         } else if (unwrappedList.getClass().equals(ArraySubListCloseableIterable.SUBLIST_CLASS)) {
@@ -83,13 +83,13 @@ public final class WrapperCloseableIterable<E> implements ICloseableIterable<E> 
     }
 
     @SuppressWarnings("unchecked")
-    public static <T> ICloseableIterable<T> maybeWrap(final Collection<? extends T> iterable) {
+    public static <T> IGenericIterable<T> maybeWrap(final Collection<? extends T> iterable) {
         if (iterable == null) {
             return EmptyCloseableIterable.getInstance();
         } else if (iterable instanceof List) {
             return maybeWrap((List<T>) iterable);
-        } else if (iterable instanceof ICloseableIterable) {
-            return (ICloseableIterable<T>) iterable;
+        } else if (iterable instanceof IGenericIterable) {
+            return (IGenericIterable<T>) iterable;
         } else {
             return new CollectionCloseableIterable<T>(iterable);
         }

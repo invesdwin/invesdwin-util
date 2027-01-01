@@ -10,7 +10,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.graph.WaitForGraph;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
@@ -93,8 +93,8 @@ public class ProducerQueueIteratorWaitEdgesTest {
         }
 
         @Override
-        protected ICloseableIterator<String> newProducer() {
-            return new ICloseableIterator<String>() {
+        protected IGenericIterator<String> newProducer() {
+            return new IGenericIterator<String>() {
 
                 @Override
                 public boolean hasNext() {

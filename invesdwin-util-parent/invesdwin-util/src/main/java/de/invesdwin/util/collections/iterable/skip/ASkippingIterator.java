@@ -4,16 +4,16 @@ import java.util.NoSuchElementException;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
-public abstract class ASkippingIterator<E> implements ICloseableIterator<E> {
+public abstract class ASkippingIterator<E> implements IGenericIterator<E> {
 
-    private final ICloseableIterator<? extends E> delegate;
+    private final IGenericIterator<? extends E> delegate;
     private E cachedReadNext;
 
-    public ASkippingIterator(final ICloseableIterator<? extends E> delegate) {
+    public ASkippingIterator(final IGenericIterator<? extends E> delegate) {
         this.delegate = delegate;
     }
 

@@ -6,8 +6,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ATransformingIterable;
 import de.invesdwin.util.collections.iterable.ATransformingIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
 public abstract class ATransformingBufferingIterator<S, R> implements IBufferingIterator<R> {
@@ -34,7 +34,7 @@ public abstract class ATransformingBufferingIterator<S, R> implements IBuffering
     }
 
     @Override
-    public ICloseableIterator<R> iterator() {
+    public IGenericIterator<R> iterator() {
         return new ATransformingIterator<S, R>(delegate.iterator()) {
             @Override
             protected R transform(final S value) {
@@ -111,13 +111,13 @@ public abstract class ATransformingBufferingIterator<S, R> implements IBuffering
 
     @Deprecated
     @Override
-    public boolean addAll(final ICloseableIterable<? extends R> iterable) {
+    public boolean addAll(final IGenericIterable<? extends R> iterable) {
         throw new UnsupportedOperationException("can not add");
     }
 
     @Deprecated
     @Override
-    public boolean addAll(final ICloseableIterator<? extends R> iterator) {
+    public boolean addAll(final IGenericIterator<? extends R> iterator) {
         throw new UnsupportedOperationException("can not add");
     }
 
@@ -147,7 +147,7 @@ public abstract class ATransformingBufferingIterator<S, R> implements IBuffering
     }
 
     @Override
-    public ICloseableIterable<R> snapshot() {
+    public IGenericIterable<R> snapshot() {
         return new ATransformingIterable<S, R>(delegate.snapshot()) {
             @Override
             protected R transform(final S value) {

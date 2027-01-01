@@ -1,12 +1,12 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IBooleanHistoricalCacheRangeQueryInterceptor {
 
-    ICloseableIterable<FDate> getKeys(FDate from, FDate to);
+    IGenericIterable<FDate> getKeys(FDate from, FDate to);
 
-    ICloseableIterable<IBooleanHistoricalEntry> getEntries(FDate from, FDate to);
+    IGenericIterable<IBooleanEntry> getEntries(FDate from, FDate to);
 
 }

@@ -7,7 +7,7 @@ import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.fast.IFastIterableSet;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 import de.invesdwin.util.concurrent.lock.Locks;
@@ -148,7 +148,7 @@ public abstract class AReadWriteLockedFastIterableDelegateSet<E> implements IFas
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         lock.readLock().lock();
         try {
             final E[] arrayCopy = array;

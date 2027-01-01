@@ -6,10 +6,10 @@ import java.util.List;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IndexedBooleanHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.DisabledBooleanHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.IBooleanHistoricalCacheQuery;
@@ -33,9 +33,9 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
     }
 
     @Override
-    public IBooleanHistoricalEntry getEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
+    public IBooleanEntry getEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
             final BooleanHistoricalCacheAssertValue assertValue) {
-        IBooleanHistoricalEntry entry = parent.getValuesMap().get(key);
+        IBooleanEntry entry = parent.getValuesMap().get(key);
         if (entry != null) {
             final IBooleanHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter)) {
@@ -43,7 +43,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IBooleanHistoricalEntry previousEntry = parent.getValuesMap().get(previousKey);
+                    final IBooleanEntry previousEntry = parent.getValuesMap().get(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -69,15 +69,15 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
         if (key == null) {
             return Booleans.DEFAULT_MISSING_VALUE;
         }
-        final IBooleanHistoricalEntry entry = getEntry(query, key, assertValue);
+        final IBooleanEntry entry = getEntry(query, key, assertValue);
         if (entry == null || !entry.isValuePresent()) {
             return Booleans.DEFAULT_MISSING_VALUE;
         }
-        return entry.getBooleanValue();
+        return entry.getValue();
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
+    public IBooleanEntry getPreviousEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
             final int shiftBackUnits) {
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         //CHECKSTYLE:OFF
@@ -89,12 +89,12 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getPreviousEntries(final IBooleanHistoricalCacheQuery query,
+    public IGenericIterable<IBooleanEntry> getPreviousEntries(final IBooleanHistoricalCacheQuery query,
             final FDate key, final int shiftBackUnits) {
-        final List<IBooleanHistoricalEntry> trailing = new ArrayList<>(shiftBackUnits);
+        final List<IBooleanEntry> trailing = new ArrayList<>(shiftBackUnits);
         final PreviousEntryLoop loop = new PreviousEntryLoop(this, query, key, shiftBackUnits);
         for (int unitsBack = shiftBackUnits - 1; unitsBack >= 0 && !loop.iterationFinished(); unitsBack--) {
-            final IBooleanHistoricalEntry value = loop.getResult();
+            final IBooleanEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -107,7 +107,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
     }
 
     @Override
-    public IBooleanHistoricalEntry getNextEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
+    public IBooleanEntry getNextEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
             final int shiftForwardUnits) {
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         //CHECKSTYLE:OFF
@@ -119,13 +119,13 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getNextEntries(final IBooleanHistoricalCacheQuery query,
+    public IGenericIterable<IBooleanEntry> getNextEntries(final IBooleanHistoricalCacheQuery query,
             final FDate key, final int shiftForwardUnits) {
-        final List<IBooleanHistoricalEntry> trailing = new ArrayList<>(shiftForwardUnits);
+        final List<IBooleanEntry> trailing = new ArrayList<>(shiftForwardUnits);
         final NextEntryLoop loop = new NextEntryLoop(this, query, key, shiftForwardUnits);
         for (int unitsForward = shiftForwardUnits - 1; unitsForward >= 0 && !loop.iterationFinished();
                 unitsForward--) {
-            final IBooleanHistoricalEntry value = loop.getResult();
+            final IBooleanEntry value = loop.getResult();
             if (value == null) {
                 break;
             }
@@ -137,10 +137,10 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
     }
 
     @Override
-    public IBooleanHistoricalEntry computeEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
+    public IBooleanEntry computeEntry(final IBooleanHistoricalCacheQuery query, final FDate key,
             final BooleanHistoricalCacheAssertValue assertValue) {
-        final IBooleanHistoricalEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
-        IBooleanHistoricalEntry entry = computedEntry;
+        final IBooleanEntry computedEntry = parent.newComputeEntry().evaluateGeneric(key);
+        IBooleanEntry entry = computedEntry;
         if (entry != null) {
             final IBooleanHistoricalCacheQueryElementFilter elementFilter = query.getElementFilter();
             if (elementFilter != null && !(elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter)) {
@@ -148,7 +148,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
                 while (!elementFilter.isValid(entryKey, entry)) {
                     entry = null;
                     final FDate previousKey = parent.calculatePreviousKey(entryKey);
-                    final IBooleanHistoricalEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
+                    final IBooleanEntry previousEntry = parent.newComputeEntry().evaluateGeneric(previousKey);
                     if (previousEntry == null) {
                         break;
                     }
@@ -188,8 +188,8 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
         //noop: the default core retains no query window
     }
 
-    private static boolean addEntryIfKeyAllowed(final List<IBooleanHistoricalEntry> entries,
-            final IBooleanHistoricalEntry entry) {
+    private static boolean addEntryIfKeyAllowed(final List<IBooleanEntry> entries,
+            final IBooleanEntry entry) {
         if (entries.isEmpty()) {
             return entries.add(entry);
         }
@@ -208,7 +208,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
         private final FDate key;
         private final int shiftBackUnits;
         private FDate previousKey;
-        private IBooleanHistoricalEntry previousEntry;
+        private IBooleanEntry previousEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -244,9 +244,9 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
                     if (previousPreviousKey == null) {
                         return true;
                     }
-                    final IBooleanHistoricalEntry potentialPreviousPreviousEntry = core.getEntry(query,
+                    final IBooleanEntry potentialPreviousPreviousEntry = core.getEntry(query,
                             previousPreviousKey, BooleanHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IBooleanHistoricalEntry previousPreviousEntry;
+                    final IBooleanEntry previousPreviousEntry;
                     if (potentialPreviousPreviousEntry != null) {
                         previousPreviousEntry = query.getAssertValue()
                                 .assertValue(core.getParent(), key, potentialPreviousPreviousEntry);
@@ -273,7 +273,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
             return true;
         }
 
-        IBooleanHistoricalEntry getResult() {
+        IBooleanEntry getResult() {
             return previousEntry;
         }
 
@@ -287,7 +287,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
         private final int shiftForwardUnits;
         private FDate to;
         private FDate nextKey;
-        private IBooleanHistoricalEntry nextEntry;
+        private IBooleanEntry nextEntry;
         private int iterations;
         private boolean duplicateEncountered;
 
@@ -339,9 +339,9 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
                     if (nextNextKey == null) {
                         return true;
                     }
-                    final IBooleanHistoricalEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
+                    final IBooleanEntry potentialNextNextEntry = core.getEntry(query, nextNextKey,
                             BooleanHistoricalCacheAssertValue.WITH_FUTURE);
-                    final IBooleanHistoricalEntry nextNextEntry;
+                    final IBooleanEntry nextNextEntry;
                     if (potentialNextNextEntry != null) {
                         nextNextEntry = query.getAssertValue().assertValue(core.getParent(), key,
                                 potentialNextNextEntry);
@@ -366,7 +366,7 @@ public class BooleanDefaultHistoricalCacheQueryCore implements IBooleanHistorica
             return true;
         }
 
-        IBooleanHistoricalEntry getResult() {
+        IBooleanEntry getResult() {
             return nextEntry;
         }
 

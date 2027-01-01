@@ -2,11 +2,11 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanCloseableIterator;
+import de.invesdwin.util.collections.iterable.IBooleanIterable;
+import de.invesdwin.util.collections.iterable.IBooleanIterator;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheShiftKeyProvider;
@@ -14,7 +14,7 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheNextQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheRangeQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheSizeQueryInterceptor;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IndexedBooleanHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.BooleanHistoricalCacheAssertValue;
 import de.invesdwin.util.error.FastNoSuchElementException;
@@ -33,7 +33,7 @@ public class BooleanHistoricalCacheQuery
     private IBooleanHistoricalCacheQueryElementFilter elementFilter = DisabledBooleanHistoricalCacheQueryElementFilter
             .getInstance();
     private FDate nextEntryHighestAllowedKeySnapshot;
-    private IBooleanHistoricalEntry nextEntryInitialEntry;
+    private IBooleanEntry nextEntryInitialEntry;
     private int nextEntryInitialIterations;
 
     public BooleanHistoricalCacheQuery(final IBooleanHistoricalCacheInternalMethods internalMethods) {
@@ -65,7 +65,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getNextEntryInitialEntry() {
+    public IBooleanEntry getNextEntryInitialEntry() {
         return nextEntryInitialEntry;
     }
 
@@ -75,7 +75,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     private void setNextEntryWalkState(final FDate highestAllowedKeySnapshot, final int initialIterations,
-            final IBooleanHistoricalEntry initialEntry) {
+            final IBooleanEntry initialEntry) {
         this.nextEntryHighestAllowedKeySnapshot = highestAllowedKeySnapshot;
         this.nextEntryInitialIterations = initialIterations;
         this.nextEntryInitialEntry = initialEntry;
@@ -118,7 +118,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IEvaluateGenericFDate<IBooleanHistoricalEntry> newGetEntry() {
+    public IEvaluateGenericFDate<IBooleanEntry> newGetEntry() {
         return key -> getEntry(key.asFDate());
     }
 
@@ -133,12 +133,12 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getEntry(final FDate key) {
+    public IBooleanEntry getEntry(final FDate key) {
         return internalMethods.getQueryCore().getEntry(this, key, assertValue);
     }
 
     @Override
-    public IBooleanHistoricalEntry getEntryIfPresent(final FDate key) {
+    public IBooleanEntry getEntryIfPresent(final FDate key) {
         return internalMethods.getValuesMap().getIfPresent(key);
     }
 
@@ -148,12 +148,12 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getEntries(final Iterable<FDate> keys) {
+    public IGenericIterable<IBooleanEntry> getEntries(final Iterable<FDate> keys) {
         return new KeyEntriesIterable(keys, assertValue);
     }
 
     @Override
-    public IBooleanCloseableIterable getValues(final Iterable<FDate> keys) {
+    public IBooleanIterable getValues(final Iterable<FDate> keys) {
         return new ScalarValuesIterable(getEntries(keys), false);
     }
 
@@ -166,7 +166,7 @@ public class BooleanHistoricalCacheQuery
         if (key == null) {
             return null;
         }
-        final IBooleanHistoricalEntry entry = internalMethods.getQueryCore().getEntry(this, key, assertValue);
+        final IBooleanEntry entry = internalMethods.getQueryCore().getEntry(this, key, assertValue);
         return entry == null ? null : entry.getKey();
     }
 
@@ -181,7 +181,7 @@ public class BooleanHistoricalCacheQuery
             return intercepted;
         }
         assertShiftUnitsPositive(shiftBackUnits);
-        final IBooleanHistoricalEntry entry = getPreviousEntry(key, shiftBackUnits);
+        final IBooleanEntry entry = getPreviousEntry(key, shiftBackUnits);
         final FDate result = entry == null ? null : entry.getKey();
         if (result == null || result.isAfterNotNullSafe(key)) {
             return key;
@@ -190,13 +190,13 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getPreviousKeys(key, shiftBackUnits), null, key);
         }
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
-        final IBooleanHistoricalEntry result = getPreviousEntry(key, shiftBackUnits);
+        final IBooleanEntry result = getPreviousEntry(key, shiftBackUnits);
         if (result == null) {
             return null;
         }
@@ -204,9 +204,9 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntry(final FDate key, final int shiftBackUnits) {
+    public IBooleanEntry getPreviousEntry(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositive(shiftBackUnits);
-        final IBooleanHistoricalEntry result = internalMethods.getQueryCore().getPreviousEntry(this, key,
+        final IBooleanEntry result = internalMethods.getQueryCore().getPreviousEntry(this, key,
                 shiftBackUnits);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
@@ -220,27 +220,27 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getPreviousEntries(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<IBooleanEntry> getPreviousEntries(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
         return filterRangeEntries(
                 internalMethods.getQueryCore().getPreviousEntries(this, key, shiftBackUnits), null, key);
     }
 
     @Override
-    public IBooleanCloseableIterable getPreviousValues(final FDate key, final int shiftBackUnits) {
+    public IBooleanIterable getPreviousValues(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
         return new ScalarValuesIterable(getPreviousEntries(key, shiftBackUnits), true);
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeys(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeys(final FDate from, final FDate to) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getKeys(from, to), from, to);
         }
         final IBooleanHistoricalCacheRangeQueryInterceptor rangeInterceptor = internalMethods.getRangeQueryInterceptor();
         if (rangeInterceptor != null) {
-            final ICloseableIterable<FDate> intercepted = rangeInterceptor.getKeys(from, to);
+            final IGenericIterable<FDate> intercepted = rangeInterceptor.getKeys(from, to);
             if (intercepted != null) {
                 return filterRangeKeys(intercepted, from, to);
             }
@@ -249,10 +249,10 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getEntries(final FDate from, final FDate to) {
+    public IGenericIterable<IBooleanEntry> getEntries(final FDate from, final FDate to) {
         final IBooleanHistoricalCacheRangeQueryInterceptor rangeInterceptor = internalMethods.getRangeQueryInterceptor();
         if (rangeInterceptor != null) {
-            final ICloseableIterable<IBooleanHistoricalEntry> intercepted = rangeInterceptor.getEntries(from, to);
+            final IGenericIterable<IBooleanEntry> intercepted = rangeInterceptor.getEntries(from, to);
             if (intercepted != null) {
                 return filterRangeEntries(validateElementFilterEntries(intercepted), from, to);
             }
@@ -261,12 +261,12 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanCloseableIterable getValues(final FDate from, final FDate to) {
+    public IBooleanIterable getValues(final FDate from, final FDate to) {
         return new ScalarValuesIterable(getEntries(from, to), true);
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeysCached(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeysCached(final FDate from, final FDate to) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getKeysCached(from, to), from, to);
@@ -275,16 +275,16 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getEntriesCached(final FDate from, final FDate to) {
+    public IGenericIterable<IBooleanEntry> getEntriesCached(final FDate from, final FDate to) {
         return filterRangeEntries(getEntriesCachedRaw(from, to), from, to);
     }
 
     @Override
-    public IBooleanCloseableIterable getValuesCached(final FDate from, final FDate to) {
+    public IBooleanIterable getValuesCached(final FDate from, final FDate to) {
         return new ScalarValuesIterable(getEntriesCached(from, to), true);
     }
 
-    private ICloseableIterable<IBooleanHistoricalEntry> getEntriesCachedRaw(final FDate from, final FDate to) {
+    private IGenericIterable<IBooleanEntry> getEntriesCachedRaw(final FDate from, final FDate to) {
         final FDate adjFrom = FDates.max(FDates.MIN_DATE, from);
         final FDate highestAllowedKey = internalMethods.getHighestAllowedKey(true);
         final FDate adjTo = FDates.min(FDates.MAX_DATE, to, highestAllowedKey);
@@ -308,7 +308,7 @@ public class BooleanHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithSameValueBetween(final FDate from, final FDate to, final boolean value) {
-        final IBooleanHistoricalEntry entry = getPreviousEntryWithSameValueBetween(from, to, value);
+        final IBooleanEntry entry = getPreviousEntryWithSameValueBetween(from, to, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -318,9 +318,9 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntryWithSameValueBetween(final FDate from, final FDate to,
+    public IBooleanEntry getPreviousEntryWithSameValueBetween(final FDate from, final FDate to,
             final boolean value) {
-        final IBooleanHistoricalEntry result = findPreviousEntryWithValue(from, to, value, true);
+        final IBooleanEntry result = findPreviousEntryWithValue(from, to, value, true);
         if (result == null || result.getKey().isBeforeNotNullSafe(from) || result.getKey().isAfterNotNullSafe(to)) {
             return null;
         }
@@ -329,7 +329,7 @@ public class BooleanHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithDifferentValueBetween(final FDate from, final FDate to, final boolean value) {
-        final IBooleanHistoricalEntry entry = getPreviousEntryWithDifferentValueBetween(from, to, value);
+        final IBooleanEntry entry = getPreviousEntryWithDifferentValueBetween(from, to, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -339,19 +339,19 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
+    public IBooleanEntry getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
             final boolean value) {
-        final IBooleanHistoricalEntry result = findPreviousEntryWithValue(from, to, value, false);
+        final IBooleanEntry result = findPreviousEntryWithValue(from, to, value, false);
         if (result == null || result.getKey().isBeforeNotNullSafe(from) || result.getKey().isAfterNotNullSafe(to)) {
             return null;
         }
         return result;
     }
 
-    private IBooleanHistoricalEntry findPreviousEntryWithValue(final FDate from, final FDate to, final boolean value,
+    private IBooleanEntry findPreviousEntryWithValue(final FDate from, final FDate to, final boolean value,
             final boolean same) {
         FDate curKey = to;
-        IBooleanHistoricalEntry previousEntry = getPreviousEntry(curKey, 0);
+        IBooleanEntry previousEntry = getPreviousEntry(curKey, 0);
         boolean firstTry = true;
         while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
@@ -371,16 +371,16 @@ public class BooleanHistoricalCacheQuery
         return null;
     }
 
-    private boolean matchesValue(final IBooleanHistoricalEntry entry, final boolean value, final boolean same) {
+    private boolean matchesValue(final IBooleanEntry entry, final boolean value, final boolean same) {
         if (!entry.isValuePresent()) {
             return !same;
         }
-        final boolean equal = entry.getBooleanValue() == value;
+        final boolean equal = entry.getValue() == value;
         return same ? equal : !equal;
     }
 
-    private IBooleanHistoricalEntry getPreviousEntryBefore(final FDate curKey,
-            final IBooleanHistoricalEntry previousEntry) {
+    private IBooleanEntry getPreviousEntryBefore(final FDate curKey,
+            final IBooleanEntry previousEntry) {
         final IndexedBooleanHistoricalEntry indexedPreviousEntry =
                 previousEntry instanceof IndexedBooleanHistoricalEntry
                         && curKey.equalsNotNullSafe(previousEntry.getKey())
@@ -395,7 +395,7 @@ public class BooleanHistoricalCacheQuery
         if (previousKey == null) {
             return null;
         }
-        final IBooleanHistoricalEntry potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
+        final IBooleanEntry potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
                 BooleanHistoricalCacheAssertValue.WITH_FUTURE);
         if (potentialPreviousEntry == null) {
             return null;
@@ -405,7 +405,7 @@ public class BooleanHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithSameValue(final FDate key, final int maxShiftBackUnits, final boolean value) {
-        final IBooleanHistoricalEntry entry = getPreviousEntryWithSameValue(key, maxShiftBackUnits, value);
+        final IBooleanEntry entry = getPreviousEntryWithSameValue(key, maxShiftBackUnits, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -415,9 +415,9 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
+    public IBooleanEntry getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
             final boolean value) {
-        final IBooleanHistoricalEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, true);
+        final IBooleanEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, true);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
         }
@@ -426,7 +426,7 @@ public class BooleanHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithDifferentValue(final FDate key, final int maxShiftBackUnits, final boolean value) {
-        final IBooleanHistoricalEntry entry = getPreviousEntryWithDifferentValue(key, maxShiftBackUnits, value);
+        final IBooleanEntry entry = getPreviousEntryWithDifferentValue(key, maxShiftBackUnits, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -436,20 +436,20 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
+    public IBooleanEntry getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
             final boolean value) {
-        final IBooleanHistoricalEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, false);
+        final IBooleanEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, false);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
         }
         return result;
     }
 
-    private IBooleanHistoricalEntry findPreviousEntryWithValue(final FDate key, final int maxShiftBackUnits,
+    private IBooleanEntry findPreviousEntryWithValue(final FDate key, final int maxShiftBackUnits,
             final boolean value, final boolean same) {
         FDate curKey = key;
         int curTry = 0;
-        IBooleanHistoricalEntry previousEntry = getPreviousEntry(curKey, 0);
+        IBooleanEntry previousEntry = getPreviousEntry(curKey, 0);
         while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
@@ -475,7 +475,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanHistoricalEntry computeEntry(final FDate key) {
+    public IBooleanEntry computeEntry(final FDate key) {
         return internalMethods.getQueryCore().computeEntry(this, key, assertValue);
     }
 
@@ -486,7 +486,7 @@ public class BooleanHistoricalCacheQuery
 
     @Override
     public FDate computeKey(final FDate key) {
-        final IBooleanHistoricalEntry entry = computeEntry(key);
+        final IBooleanEntry entry = computeEntry(key);
         return entry == null ? null : entry.getKey();
     }
 
@@ -505,7 +505,7 @@ public class BooleanHistoricalCacheQuery
     @Override
     public long sizeCached(final FDate from, final FDate to) {
         long size = 0;
-        try (ICloseableIterator<IBooleanHistoricalEntry> iterator = getEntriesCached(from, to).iterator()) {
+        try (IGenericIterator<IBooleanEntry> iterator = getEntriesCached(from, to).iterator()) {
             while (iterator.hasNext()) {
                 iterator.next();
                 size++;
@@ -536,7 +536,7 @@ public class BooleanHistoricalCacheQuery
             }
             return intercepted;
         }
-        final IBooleanHistoricalEntry result = nextEntryCoreOrInterceptor(curKey, adjShiftForwardUnits);
+        final IBooleanEntry result = nextEntryCoreOrInterceptor(curKey, adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
         }
@@ -544,7 +544,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
         final FDate curKey = getKey(key);
         if (curKey == null) {
             return null;
@@ -555,14 +555,14 @@ public class BooleanHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IBooleanHistoricalEntry> result = nextEntriesCoreOrInterceptor(curKey,
+        final IGenericIterable<IBooleanEntry> result = nextEntriesCoreOrInterceptor(curKey,
                 adjShiftForwardUnits);
         return keyIterable(filterRangeEntries(result, key, null));
     }
 
     @Override
-    public IBooleanHistoricalEntry getNextEntry(final FDate key, final int shiftForwardUnits) {
-        final IBooleanHistoricalEntry curEntry = getEntry(key);
+    public IBooleanEntry getNextEntry(final FDate key, final int shiftForwardUnits) {
+        final IBooleanEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -574,7 +574,7 @@ public class BooleanHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final IBooleanHistoricalEntry result = nextEntryCoreOrInterceptor(curEntry.getKey(), adjShiftForwardUnits);
+        final IBooleanEntry result = nextEntryCoreOrInterceptor(curEntry.getKey(), adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
         }
@@ -587,8 +587,8 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getNextEntries(final FDate key, final int shiftForwardUnits) {
-        final IBooleanHistoricalEntry curEntry = getEntry(key);
+    public IGenericIterable<IBooleanEntry> getNextEntries(final FDate key, final int shiftForwardUnits) {
+        final IBooleanEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -598,13 +598,13 @@ public class BooleanHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IBooleanHistoricalEntry> result = nextEntriesCoreOrInterceptor(curEntry.getKey(),
+        final IGenericIterable<IBooleanEntry> result = nextEntriesCoreOrInterceptor(curEntry.getKey(),
                 adjShiftForwardUnits);
         return filterRangeEntries(result, key, null);
     }
 
     @Override
-    public IBooleanCloseableIterable getNextValues(final FDate key, final int shiftForwardUnits) {
+    public IBooleanIterable getNextValues(final FDate key, final int shiftForwardUnits) {
         return new ScalarValuesIterable(getNextEntries(key, shiftForwardUnits), true);
     }
 
@@ -630,7 +630,7 @@ public class BooleanHistoricalCacheQuery
             }
             return intercepted;
         }
-        final IBooleanHistoricalEntry result = internalMethods.getQueryCore().getNextEntry(this, curKey,
+        final IBooleanEntry result = internalMethods.getQueryCore().getNextEntry(this, curKey,
                 adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
@@ -639,7 +639,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
         final FDate curKey = getKey(key);
         if (curKey == null) {
             return null;
@@ -652,18 +652,18 @@ public class BooleanHistoricalCacheQuery
         }
         final IBaseHistoricalCacheQueryWithFuture interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            final ICloseableIterable<FDate> intercepted = interceptor.getNextKeysCached(curKey,
+            final IGenericIterable<FDate> intercepted = interceptor.getNextKeysCached(curKey,
                     adjShiftForwardUnits);
             return filterRangeKeys(intercepted, key, null);
         }
-        final ICloseableIterable<IBooleanHistoricalEntry> result = internalMethods.getQueryCore().getNextEntries(this,
+        final IGenericIterable<IBooleanEntry> result = internalMethods.getQueryCore().getNextEntries(this,
                 curKey, adjShiftForwardUnits);
         return keyIterable(filterRangeEntries(result, key, null));
     }
 
     @Override
-    public IBooleanHistoricalEntry getNextEntryCached(final FDate key, final int shiftForwardUnits) {
-        final IBooleanHistoricalEntry curEntry = getEntry(key);
+    public IBooleanEntry getNextEntryCached(final FDate key, final int shiftForwardUnits) {
+        final IBooleanEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -675,7 +675,7 @@ public class BooleanHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final IBooleanHistoricalEntry result = internalMethods.getQueryCore().getNextEntry(this, curEntry.getKey(),
+        final IBooleanEntry result = internalMethods.getQueryCore().getNextEntry(this, curEntry.getKey(),
                 adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
@@ -684,14 +684,14 @@ public class BooleanHistoricalCacheQuery
     }
 
     @Override
-    public IBooleanCloseableIterable getNextValuesCached(final FDate key, final int shiftForwardUnits) {
+    public IBooleanIterable getNextValuesCached(final FDate key, final int shiftForwardUnits) {
         return new ScalarValuesIterable(getNextEntriesCached(key, shiftForwardUnits), true);
     }
 
     @Override
-    public ICloseableIterable<IBooleanHistoricalEntry> getNextEntriesCached(final FDate key,
+    public IGenericIterable<IBooleanEntry> getNextEntriesCached(final FDate key,
             final int shiftForwardUnits) {
-        final IBooleanHistoricalEntry curEntry = getEntry(key);
+        final IBooleanEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -701,7 +701,7 @@ public class BooleanHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IBooleanHistoricalEntry> result = internalMethods.getQueryCore().getNextEntries(this,
+        final IGenericIterable<IBooleanEntry> result = internalMethods.getQueryCore().getNextEntries(this,
                 curEntry.getKey(), adjShiftForwardUnits);
         return filterRangeEntries(result, key, null);
     }
@@ -730,20 +730,20 @@ public class BooleanHistoricalCacheQuery
         return null;
     }
 
-    private IBooleanHistoricalEntry nextEntryCoreOrInterceptor(final FDate curKey, final int shiftForwardUnits) {
+    private IBooleanEntry nextEntryCoreOrInterceptor(final FDate curKey, final int shiftForwardUnits) {
         final IBooleanHistoricalCacheNextQueryInterceptor nextInterceptor = internalMethods.getNextQueryInterceptor();
         if (nextInterceptor != null) {
-            final IBooleanHistoricalEntry intercepted = nextInterceptor.getNextEntry(curKey, shiftForwardUnits);
+            final IBooleanEntry intercepted = nextInterceptor.getNextEntry(curKey, shiftForwardUnits);
             return filterNextEntry(intercepted);
         }
         return internalMethods.getQueryCore().getNextEntry(this, curKey, shiftForwardUnits);
     }
 
-    private ICloseableIterable<IBooleanHistoricalEntry> nextEntriesCoreOrInterceptor(final FDate curKey,
+    private IGenericIterable<IBooleanEntry> nextEntriesCoreOrInterceptor(final FDate curKey,
             final int shiftForwardUnits) {
         final IBooleanHistoricalCacheNextQueryInterceptor nextInterceptor = internalMethods.getNextQueryInterceptor();
         if (nextInterceptor != null) {
-            final ICloseableIterable<IBooleanHistoricalEntry> intercepted = nextInterceptor.getNextEntries(curKey,
+            final IGenericIterable<IBooleanEntry> intercepted = nextInterceptor.getNextEntries(curKey,
                     shiftForwardUnits);
             if (intercepted == null) {
                 return null;
@@ -753,7 +753,7 @@ public class BooleanHistoricalCacheQuery
         return internalMethods.getQueryCore().getNextEntries(this, curKey, shiftForwardUnits);
     }
 
-    private IBooleanHistoricalEntry filterNextEntry(final IBooleanHistoricalEntry entry) {
+    private IBooleanEntry filterNextEntry(final IBooleanEntry entry) {
         if (entry == null || elementFilter == null
                 || elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter) {
             return entry;
@@ -764,8 +764,8 @@ public class BooleanHistoricalCacheQuery
         return entry;
     }
 
-    private ICloseableIterable<IBooleanHistoricalEntry> validateElementFilterEntries(
-            final ICloseableIterable<IBooleanHistoricalEntry> entries) {
+    private IGenericIterable<IBooleanEntry> validateElementFilterEntries(
+            final IGenericIterable<IBooleanEntry> entries) {
         if (entries == null || elementFilter == null
                 || elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter) {
             return entries;
@@ -773,7 +773,7 @@ public class BooleanHistoricalCacheQuery
         return new ElementFilterValidatingEntriesIterable(entries);
     }
 
-    private static ICloseableIterable<FDate> filterRangeKeys(final ICloseableIterable<FDate> keys, final FDate from,
+    private static IGenericIterable<FDate> filterRangeKeys(final IGenericIterable<FDate> keys, final FDate from,
             final FDate to) {
         if (keys == null) {
             return null;
@@ -781,11 +781,11 @@ public class BooleanHistoricalCacheQuery
         return new RangeFilteredKeysIterable(keys, from, to);
     }
 
-    private static boolean scalarValue(final IBooleanHistoricalEntry entry) {
+    private static boolean scalarValue(final IBooleanEntry entry) {
         if (entry == null || !entry.isValuePresent()) {
             return Booleans.DEFAULT_MISSING_VALUE;
         }
-        return entry.getBooleanValue();
+        return entry.getValue();
     }
 
     private void assertShiftUnitsPositiveNonZero(final int shiftUnits) {
@@ -800,22 +800,22 @@ public class BooleanHistoricalCacheQuery
         }
     }
 
-    private static ICloseableIterable<IBooleanHistoricalEntry> filterRangeEntries(
-            final ICloseableIterable<IBooleanHistoricalEntry> entries, final FDate from, final FDate to) {
+    private static IGenericIterable<IBooleanEntry> filterRangeEntries(
+            final IGenericIterable<IBooleanEntry> entries, final FDate from, final FDate to) {
         if (entries == null) {
             return null;
         }
         return new RangeFilteredEntriesIterable(entries, from, to);
     }
 
-    private ICloseableIterable<FDate> keyIterable(final ICloseableIterable<IBooleanHistoricalEntry> entries) {
+    private IGenericIterable<FDate> keyIterable(final IGenericIterable<IBooleanEntry> entries) {
         if (entries == null) {
             return null;
         }
         return new KeyMappingIterable(entries);
     }
 
-    private final class KeyEntriesIterable implements ICloseableIterable<IBooleanHistoricalEntry> {
+    private final class KeyEntriesIterable implements IGenericIterable<IBooleanEntry> {
 
         private final Iterable<FDate> keys;
         private final BooleanHistoricalCacheAssertValue expectedAssertValue;
@@ -826,11 +826,11 @@ public class BooleanHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IBooleanHistoricalEntry> iterator() {
-            return new ICloseableIterator<IBooleanHistoricalEntry>() {
-                private final ICloseableIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
+        public IGenericIterator<IBooleanEntry> iterator() {
+            return new IGenericIterator<IBooleanEntry>() {
+                private final IGenericIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
                         .iterator();
-                private IBooleanHistoricalEntry pendingEntry;
+                private IBooleanEntry pendingEntry;
 
                 @Override
                 public boolean hasNext() {
@@ -839,7 +839,7 @@ public class BooleanHistoricalCacheQuery
                     }
                     while (keysIterator.hasNext()) {
                         final FDate key = keysIterator.next();
-                        final IBooleanHistoricalEntry entry = internalMethods.getQueryCore().getEntry(
+                        final IBooleanEntry entry = internalMethods.getQueryCore().getEntry(
                                 BooleanHistoricalCacheQuery.this, key, expectedAssertValue);
                         if (entry != null) {
                             pendingEntry = entry;
@@ -850,12 +850,12 @@ public class BooleanHistoricalCacheQuery
                 }
 
                 @Override
-                public IBooleanHistoricalEntry next() {
+                public IBooleanEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "BooleanHistoricalCacheQuery.getEntries iterator end reached");
                     }
-                    final IBooleanHistoricalEntry result = pendingEntry;
+                    final IBooleanEntry result = pendingEntry;
                     pendingEntry = null;
                     return result;
                 }
@@ -870,13 +870,13 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private static final class RangeFilteredEntriesIterable implements ICloseableIterable<IBooleanHistoricalEntry> {
+    private static final class RangeFilteredEntriesIterable implements IGenericIterable<IBooleanEntry> {
 
-        private final ICloseableIterable<IBooleanHistoricalEntry> delegate;
+        private final IGenericIterable<IBooleanEntry> delegate;
         private final FDate from;
         private final FDate to;
 
-        RangeFilteredEntriesIterable(final ICloseableIterable<IBooleanHistoricalEntry> delegate, final FDate from,
+        RangeFilteredEntriesIterable(final IGenericIterable<IBooleanEntry> delegate, final FDate from,
                 final FDate to) {
             this.delegate = delegate;
             this.from = from;
@@ -884,10 +884,10 @@ public class BooleanHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IBooleanHistoricalEntry> iterator() {
-            return new ICloseableIterator<IBooleanHistoricalEntry>() {
-                private final ICloseableIterator<IBooleanHistoricalEntry> iterator = delegate.iterator();
-                private IBooleanHistoricalEntry pending;
+        public IGenericIterator<IBooleanEntry> iterator() {
+            return new IGenericIterator<IBooleanEntry>() {
+                private final IGenericIterator<IBooleanEntry> iterator = delegate.iterator();
+                private IBooleanEntry pending;
                 private boolean endReached;
 
                 @Override
@@ -896,7 +896,7 @@ public class BooleanHistoricalCacheQuery
                         return true;
                     }
                     while (!endReached && iterator.hasNext()) {
-                        final IBooleanHistoricalEntry entry = iterator.next();
+                        final IBooleanEntry entry = iterator.next();
                         final FDate key = entry.getKey();
                         if (from != null && key.isBeforeNotNullSafe(from)) {
                             continue;
@@ -912,12 +912,12 @@ public class BooleanHistoricalCacheQuery
                 }
 
                 @Override
-                public IBooleanHistoricalEntry next() {
+                public IBooleanEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "BooleanHistoricalCacheQuery range entries iterator end reached");
                     }
-                    final IBooleanHistoricalEntry result = pending;
+                    final IBooleanEntry result = pending;
                     pending = null;
                     return result;
                 }
@@ -932,18 +932,18 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private static final class KeyMappingIterable implements ICloseableIterable<FDate> {
+    private static final class KeyMappingIterable implements IGenericIterable<FDate> {
 
-        private final ICloseableIterable<IBooleanHistoricalEntry> entries;
+        private final IGenericIterable<IBooleanEntry> entries;
 
-        KeyMappingIterable(final ICloseableIterable<IBooleanHistoricalEntry> entries) {
+        KeyMappingIterable(final IGenericIterable<IBooleanEntry> entries) {
             this.entries = entries;
         }
 
         @Override
-        public ICloseableIterator<FDate> iterator() {
-            final ICloseableIterator<IBooleanHistoricalEntry> entryIterator = entries.iterator();
-            return new ICloseableIterator<FDate>() {
+        public IGenericIterator<FDate> iterator() {
+            final IGenericIterator<IBooleanEntry> entryIterator = entries.iterator();
+            return new IGenericIterator<FDate>() {
                 @Override
                 public boolean hasNext() {
                     return entryIterator.hasNext();
@@ -951,7 +951,7 @@ public class BooleanHistoricalCacheQuery
 
                 @Override
                 public FDate next() {
-                    final IBooleanHistoricalEntry entry = entryIterator.next();
+                    final IBooleanEntry entry = entryIterator.next();
                     return entry == null ? null : entry.getKey();
                 }
 
@@ -964,22 +964,22 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private static final class ScalarValuesIterable implements IBooleanCloseableIterable {
+    private static final class ScalarValuesIterable implements IBooleanIterable {
 
-        private final ICloseableIterable<IBooleanHistoricalEntry> entries;
+        private final IGenericIterable<IBooleanEntry> entries;
         private final boolean skipEmpty;
 
-        ScalarValuesIterable(final ICloseableIterable<IBooleanHistoricalEntry> entries, final boolean skipEmpty) {
+        ScalarValuesIterable(final IGenericIterable<IBooleanEntry> entries, final boolean skipEmpty) {
             this.entries = entries;
             this.skipEmpty = skipEmpty;
         }
 
         @Override
-        public IBooleanCloseableIterator iterator() {
-            final ICloseableIterator<IBooleanHistoricalEntry> entryIterator = entries == null ? null
+        public IBooleanIterator iterator() {
+            final IGenericIterator<IBooleanEntry> entryIterator = entries == null ? null
                     : entries.iterator();
-            return new IBooleanCloseableIterator() {
-                private IBooleanHistoricalEntry pending;
+            return new IBooleanIterator() {
+                private IBooleanEntry pending;
                 private boolean finished;
 
                 @Override
@@ -991,7 +991,7 @@ public class BooleanHistoricalCacheQuery
                         return false;
                     }
                     while (entryIterator.hasNext()) {
-                        final IBooleanHistoricalEntry entry = entryIterator.next();
+                        final IBooleanEntry entry = entryIterator.next();
                         if (skipEmpty && (entry == null || !entry.isValuePresent())) {
                             continue;
                         }
@@ -1003,7 +1003,7 @@ public class BooleanHistoricalCacheQuery
                 }
 
                 @Override
-                public boolean nextBoolean() {
+                public boolean next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "BooleanHistoricalCacheQuery scalar values iterator end reached");
@@ -1026,22 +1026,22 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private static final class RangeFilteredKeysIterable implements ICloseableIterable<FDate> {
+    private static final class RangeFilteredKeysIterable implements IGenericIterable<FDate> {
 
-        private final ICloseableIterable<FDate> delegate;
+        private final IGenericIterable<FDate> delegate;
         private final FDate from;
         private final FDate to;
 
-        RangeFilteredKeysIterable(final ICloseableIterable<FDate> delegate, final FDate from, final FDate to) {
+        RangeFilteredKeysIterable(final IGenericIterable<FDate> delegate, final FDate from, final FDate to) {
             this.delegate = delegate;
             this.from = from;
             this.to = to;
         }
 
         @Override
-        public ICloseableIterator<FDate> iterator() {
-            final ICloseableIterator<FDate> iterator = delegate.iterator();
-            return new ICloseableIterator<FDate>() {
+        public IGenericIterator<FDate> iterator() {
+            final IGenericIterator<FDate> iterator = delegate.iterator();
+            return new IGenericIterator<FDate>() {
                 private FDate pending;
                 private boolean endReached;
 
@@ -1087,19 +1087,19 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private final class ElementFilterValidatingEntriesIterable implements ICloseableIterable<IBooleanHistoricalEntry> {
+    private final class ElementFilterValidatingEntriesIterable implements IGenericIterable<IBooleanEntry> {
 
-        private final ICloseableIterable<IBooleanHistoricalEntry> delegate;
+        private final IGenericIterable<IBooleanEntry> delegate;
 
-        ElementFilterValidatingEntriesIterable(final ICloseableIterable<IBooleanHistoricalEntry> delegate) {
+        ElementFilterValidatingEntriesIterable(final IGenericIterable<IBooleanEntry> delegate) {
             this.delegate = delegate;
         }
 
         @Override
-        public ICloseableIterator<IBooleanHistoricalEntry> iterator() {
-            final ICloseableIterator<IBooleanHistoricalEntry> iterator = delegate.iterator();
-            return new ICloseableIterator<IBooleanHistoricalEntry>() {
-                private IBooleanHistoricalEntry pending;
+        public IGenericIterator<IBooleanEntry> iterator() {
+            final IGenericIterator<IBooleanEntry> iterator = delegate.iterator();
+            return new IGenericIterator<IBooleanEntry>() {
+                private IBooleanEntry pending;
 
                 @Override
                 public boolean hasNext() {
@@ -1107,7 +1107,7 @@ public class BooleanHistoricalCacheQuery
                         return true;
                     }
                     while (iterator.hasNext()) {
-                        final IBooleanHistoricalEntry entry = iterator.next();
+                        final IBooleanEntry entry = iterator.next();
                         if (!elementFilter.isValid(entry.getKey(), entry)) {
                             throw FastNoSuchElementException.getInstance(
                                     "BooleanHistoricalCacheQuery: getEntries elementFilter found not valid element");
@@ -1119,12 +1119,12 @@ public class BooleanHistoricalCacheQuery
                 }
 
                 @Override
-                public IBooleanHistoricalEntry next() {
+                public IBooleanEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException
                                 .getInstance("BooleanHistoricalCacheQuery validated entries end reached");
                     }
-                    final IBooleanHistoricalEntry result = pending;
+                    final IBooleanEntry result = pending;
                     pending = null;
                     return result;
                 }
@@ -1139,7 +1139,7 @@ public class BooleanHistoricalCacheQuery
 
     }
 
-    private static final class CachedRangeEntriesIterable implements ICloseableIterable<IBooleanHistoricalEntry> {
+    private static final class CachedRangeEntriesIterable implements IGenericIterable<IBooleanEntry> {
 
         private final BooleanHistoricalCacheQuery future;
         private final FDate adjFrom;
@@ -1152,10 +1152,10 @@ public class BooleanHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IBooleanHistoricalEntry> iterator() {
-            return new ICloseableIterator<IBooleanHistoricalEntry>() {
+        public IGenericIterator<IBooleanEntry> iterator() {
+            return new IGenericIterator<IBooleanEntry>() {
                 private final FDate snapshot = future.getNextEntryHighestAllowedKeySnapshot();
-                private IBooleanHistoricalEntry nextEntry;
+                private IBooleanEntry nextEntry;
                 private FDate nextEntryKey;
 
                 {
@@ -1176,12 +1176,12 @@ public class BooleanHistoricalCacheQuery
                 }
 
                 @Override
-                public IBooleanHistoricalEntry next() {
+                public IBooleanEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "BooleanHistoricalCacheQuery cached range iterator end reached");
                     }
-                    final IBooleanHistoricalEntry currentEntry = nextEntry;
+                    final IBooleanEntry currentEntry = nextEntry;
                     final FDate currentEntryKey = nextEntryKey;
                     if (currentEntryKey.isAfterOrEqualToNotNullSafe(adjTo)) {
                         nextEntry = null;

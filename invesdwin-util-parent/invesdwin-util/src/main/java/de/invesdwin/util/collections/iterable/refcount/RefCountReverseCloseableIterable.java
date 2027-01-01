@@ -4,8 +4,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.IReverseCloseableIterable;
 import de.invesdwin.util.lang.string.description.TextDescription;
 
@@ -17,7 +17,7 @@ public class RefCountReverseCloseableIterable<E> extends RefCountCloseableIterab
         super(name, delegate);
     }
 
-    public RefCountReverseCloseableIterable(final TextDescription name, final ICloseableIterable<E> delegate,
+    public RefCountReverseCloseableIterable(final TextDescription name, final IGenericIterable<E> delegate,
             final AtomicInteger refCount) {
         super(name, delegate, refCount);
     }
@@ -28,7 +28,7 @@ public class RefCountReverseCloseableIterable<E> extends RefCountCloseableIterab
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         used = true;
         return new RefCountCloseableIterator<E>(name, getDelegate().reverseIterator(), getRefCount());
     }

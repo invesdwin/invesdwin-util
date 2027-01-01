@@ -5,20 +5,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.lang.string.description.TextDescription;
 
 @NotThreadSafe
 public class RefCountCloseableIterator<E> extends ACloseableIterator<E> {
 
-    private final ICloseableIterator<E> delegate;
+    private final IGenericIterator<E> delegate;
     private AtomicInteger refCount;
 
-    public RefCountCloseableIterator(final TextDescription name, final ICloseableIterator<E> delegate) {
+    public RefCountCloseableIterator(final TextDescription name, final IGenericIterator<E> delegate) {
         this(name, delegate, new AtomicInteger());
     }
 
-    public RefCountCloseableIterator(final TextDescription name, final ICloseableIterator<E> delegate,
+    public RefCountCloseableIterator(final TextDescription name, final IGenericIterator<E> delegate,
             final AtomicInteger refCount) {
         super(name);
         this.delegate = delegate;

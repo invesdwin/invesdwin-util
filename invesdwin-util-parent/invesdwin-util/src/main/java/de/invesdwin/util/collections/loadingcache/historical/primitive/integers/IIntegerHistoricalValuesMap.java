@@ -3,8 +3,8 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.integers
 import de.invesdwin.util.collections.loadingcache.ILoadingCache;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IIntegerHistoricalValuesMap extends ILoadingCache<FDate, IIntegerHistoricalEntry> {
+public interface IIntegerHistoricalValuesMap extends ILoadingCache<FDate, IIntegerEntry> {
 
-    void putDirectly(FDate key, IIntegerHistoricalEntry value);
+    void putDirectly(FDate key, IIntegerEntry value);
 
 }

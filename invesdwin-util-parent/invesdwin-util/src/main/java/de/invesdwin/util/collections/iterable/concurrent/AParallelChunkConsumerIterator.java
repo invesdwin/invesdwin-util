@@ -10,7 +10,7 @@ import javax.annotation.concurrent.ThreadSafe;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.Executors;
 import de.invesdwin.util.concurrent.Threads;
 import de.invesdwin.util.concurrent.WrappedExecutorService;
@@ -29,16 +29,16 @@ public abstract class AParallelChunkConsumerIterator<R, E> extends ACloseableIte
     @GuardedBy("this")
     private final List<Future<E>> futures;
 
-    public AParallelChunkConsumerIterator(final String name, final ICloseableIterator<R> requests) {
+    public AParallelChunkConsumerIterator(final String name, final IGenericIterator<R> requests) {
         this(name, requests, DEFAULT_CONSUMER_COUNT);
     }
 
-    public AParallelChunkConsumerIterator(final String name, final ICloseableIterator<R> requests,
+    public AParallelChunkConsumerIterator(final String name, final IGenericIterator<R> requests,
             final int chunkSize) {
         this(name, requests, chunkSize, null);
     }
 
-    public AParallelChunkConsumerIterator(final String name, final ICloseableIterator<R> requests, final int chunkSize,
+    public AParallelChunkConsumerIterator(final String name, final IGenericIterator<R> requests, final int chunkSize,
             final WrappedExecutorService limitExecutor) {
         super(new TextDescription(name));
         this.finalizer = new ParallelChunkConsumerIteratorFinalizer<>(name, requests, chunkSize, limitExecutor);
@@ -83,11 +83,11 @@ public abstract class AParallelChunkConsumerIterator<R, E> extends ACloseableIte
     private static final class ParallelChunkConsumerIteratorFinalizer<_R> extends AFinalizer {
 
         private final int chunkSize;
-        private ICloseableIterator<_R> requests;
+        private IGenericIterator<_R> requests;
         private WrappedExecutorService limitExecutor;
         private WrappedExecutorService consumerExecutor;
 
-        private ParallelChunkConsumerIteratorFinalizer(final String name, final ICloseableIterator<_R> requests,
+        private ParallelChunkConsumerIteratorFinalizer(final String name, final IGenericIterator<_R> requests,
                 final int chunkSize, final WrappedExecutorService limitExecutor) {
             this.chunkSize = chunkSize;
             this.requests = requests;

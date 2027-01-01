@@ -11,7 +11,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.delegate.DelegateList;
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.lang.string.description.TextDescription;
 
 @NotThreadSafe
@@ -105,7 +105,7 @@ public class DebugConcurrentModificationList<E> extends DelegateList<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         openReaders.incrementAndGet();
         return new ACloseableIterator<E>(
                 new TextDescription("%s: iterator()", DebugConcurrentModificationList.class.getSimpleName())) {

@@ -2,13 +2,13 @@ package de.invesdwin.util.collections.iterable.buffer;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.time.date.FDate;
 
 @NotThreadSafe
-public abstract class ABufferingRetrievalCloseableIterable<T> implements ICloseableIterable<T> {
+public abstract class ABufferingRetrievalCloseableIterable<T> implements IGenericIterable<T> {
 
     private final FDate fromDate;
     private final FDate toDate;
@@ -25,8 +25,8 @@ public abstract class ABufferingRetrievalCloseableIterable<T> implements IClosea
     }
 
     @Override
-    public ICloseableIterator<T> iterator() {
-        return new ICloseableIterator<T>() {
+    public IGenericIterator<T> iterator() {
+        return new IGenericIterator<T>() {
 
             private FDate curDate = fromDate;
             private IBufferingIterator<? extends T> curList = new ADelegateBufferingIterator<T>() {

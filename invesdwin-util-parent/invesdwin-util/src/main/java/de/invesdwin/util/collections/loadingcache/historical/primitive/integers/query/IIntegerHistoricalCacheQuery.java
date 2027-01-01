@@ -1,9 +1,9 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
+import de.invesdwin.util.collections.iterable.IIntegerIterable;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IIntegerHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
@@ -18,12 +18,12 @@ public interface IIntegerHistoricalCacheQuery
 
     IIntegerHistoricalCacheQueryWithFuture setFutureEnabled();
 
-    IIntegerHistoricalEntry getEntry(FDate key);
+    IIntegerEntry getEntry(FDate key);
 
     /**
      * Gets the entry only if it is available in cache, otherwise returns null if it would require computation.
      */
-    IIntegerHistoricalEntry getEntryIfPresent(FDate key);
+    IIntegerEntry getEntryIfPresent(FDate key);
 
     int getValue(FDate key);
 
@@ -31,11 +31,11 @@ public interface IIntegerHistoricalCacheQuery
 
     IEvaluateGenericFDate<FDate> newGetKey();
 
-    IEvaluateGenericFDate<IIntegerHistoricalEntry> newGetEntry();
+    IEvaluateGenericFDate<IIntegerEntry> newGetEntry();
 
-    ICloseableIterable<IIntegerHistoricalEntry> getEntries(Iterable<FDate> keys);
+    IGenericIterable<IIntegerEntry> getEntries(Iterable<FDate> keys);
 
-    IIntegerCloseableIterable getValues(Iterable<FDate> keys);
+    IIntegerIterable getValues(Iterable<FDate> keys);
 
     FDate getKey(FDate key);
 
@@ -51,7 +51,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    ICloseableIterable<FDate> getPreviousKeys(FDate key, int shiftBackUnits);
+    IGenericIterable<FDate> getPreviousKeys(FDate key, int shiftBackUnits);
 
     /**
      * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
@@ -60,7 +60,7 @@ public interface IIntegerHistoricalCacheQuery
      * 
      * index 0 is the current value (below or equal to key), index 1 the previous value and so on
      */
-    IIntegerHistoricalEntry getPreviousEntry(FDate key, int shiftBackUnits);
+    IIntegerEntry getPreviousEntry(FDate key, int shiftBackUnits);
 
     /**
      * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
@@ -74,27 +74,27 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    ICloseableIterable<IIntegerHistoricalEntry> getPreviousEntries(FDate key, int shiftBackUnits);
+    IGenericIterable<IIntegerEntry> getPreviousEntries(FDate key, int shiftBackUnits);
 
     /**
      * key is inclusive. Null values are skipped.
      */
-    IIntegerCloseableIterable getPreviousValues(FDate key, int shiftBackUnits);
+    IIntegerIterable getPreviousValues(FDate key, int shiftBackUnits);
 
     /**
      * from and to are inclusive
      */
-    ICloseableIterable<FDate> getKeys(FDate from, FDate to);
+    IGenericIterable<FDate> getKeys(FDate from, FDate to);
 
     /**
      * from and to are inclusive
      */
-    ICloseableIterable<IIntegerHistoricalEntry> getEntries(FDate from, FDate to);
+    IGenericIterable<IIntegerEntry> getEntries(FDate from, FDate to);
 
     /**
      * from and to are inclusive. Null values are skipped.
      */
-    IIntegerCloseableIterable getValues(FDate from, FDate to);
+    IIntegerIterable getValues(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -105,7 +105,7 @@ public interface IIntegerHistoricalCacheQuery
      * 
      * from and to are inclusive
      */
-    ICloseableIterable<FDate> getKeysCached(FDate from, FDate to);
+    IGenericIterable<FDate> getKeysCached(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -116,7 +116,7 @@ public interface IIntegerHistoricalCacheQuery
      * 
      * from and to are inclusive
      */
-    ICloseableIterable<IIntegerHistoricalEntry> getEntriesCached(FDate from, FDate to);
+    IGenericIterable<IIntegerEntry> getEntriesCached(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -127,7 +127,7 @@ public interface IIntegerHistoricalCacheQuery
      * 
      * from and to are inclusive. Null values are skipped.
      */
-    IIntegerCloseableIterable getValuesCached(FDate from, FDate to);
+    IIntegerIterable getValuesCached(FDate from, FDate to);
 
     /**
      * from and to are inclusive
@@ -142,7 +142,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * from and to are inclusive
      */
-    IIntegerHistoricalEntry getPreviousEntryWithSameValueBetween(FDate from, FDate to, int value);
+    IIntegerEntry getPreviousEntryWithSameValueBetween(FDate from, FDate to, int value);
 
     /**
      * from and to are inclusive
@@ -157,7 +157,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * from and to are inclusive
      */
-    IIntegerHistoricalEntry getPreviousEntryWithDifferentValueBetween(FDate from, FDate to, int value);
+    IIntegerEntry getPreviousEntryWithDifferentValueBetween(FDate from, FDate to, int value);
 
     /**
      * key is inclusive
@@ -172,7 +172,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    IIntegerHistoricalEntry getPreviousEntryWithSameValue(FDate key, int maxShiftBackUnits, int value);
+    IIntegerEntry getPreviousEntryWithSameValue(FDate key, int maxShiftBackUnits, int value);
 
     /**
      * key is inclusive
@@ -187,7 +187,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * key is inclusive
      */
-    IIntegerHistoricalEntry getPreviousEntryWithDifferentValue(FDate key, int maxShiftBackUnits, int value);
+    IIntegerEntry getPreviousEntryWithDifferentValue(FDate key, int maxShiftBackUnits, int value);
 
     @SuppressWarnings("rawtypes")
     void copyQuerySettings(IIntegerHistoricalCacheQuery copyFrom);
@@ -197,7 +197,7 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * This method bypasses the cache and directly computes the entry.
      */
-    IIntegerHistoricalEntry computeEntry(FDate key);
+    IIntegerEntry computeEntry(FDate key);
 
     /**
      * This method bypasses the cache and directly computes the key.

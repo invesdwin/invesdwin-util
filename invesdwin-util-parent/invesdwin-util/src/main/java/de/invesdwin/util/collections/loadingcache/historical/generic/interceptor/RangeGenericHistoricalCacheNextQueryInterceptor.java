@@ -4,8 +4,8 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.impl.ShiftForwardUnitsLoop;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.impl.ShiftForwardUnitsLoopIterator;
@@ -25,7 +25,7 @@ public class RangeGenericHistoricalCacheNextQueryInterceptor<V> implements IGene
     @Override
     public Optional<? extends IGenericHistoricalEntry<V>> getNextEntry(final FDate key, final int shiftForwardUnits) {
         final FDate to = getNextKeyForRangeTo(key, shiftForwardUnits);
-        final ICloseableIterable<? extends IGenericHistoricalEntry<V>> delegate = rangeQueryInterceptor.getEntries(key, to);
+        final IGenericIterable<? extends IGenericHistoricalEntry<V>> delegate = rangeQueryInterceptor.getEntries(key, to);
         if (delegate == null) {
             return null;
         }
@@ -36,17 +36,17 @@ public class RangeGenericHistoricalCacheNextQueryInterceptor<V> implements IGene
     }
 
     @Override
-    public ICloseableIterable<? extends IGenericHistoricalEntry<V>> getNextEntries(final FDate key,
+    public IGenericIterable<? extends IGenericHistoricalEntry<V>> getNextEntries(final FDate key,
             final int shiftForwardUnits) {
         //it would be better if the iterator call would do the to range query check, but we can not return null in there
         final FDate to = getNextKeyForRangeTo(key, shiftForwardUnits);
-        final ICloseableIterable<? extends IGenericHistoricalEntry<V>> delegate = rangeQueryInterceptor.getEntries(key, to);
+        final IGenericIterable<? extends IGenericHistoricalEntry<V>> delegate = rangeQueryInterceptor.getEntries(key, to);
         if (delegate == null) {
             return null;
         }
-        return new ICloseableIterable<IGenericHistoricalEntry<V>>() {
+        return new IGenericIterable<IGenericHistoricalEntry<V>>() {
             @Override
-            public ICloseableIterator<IGenericHistoricalEntry<V>> iterator() {
+            public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
                 return new ShiftForwardUnitsLoopIterator<IGenericHistoricalEntry<V>>(key, shiftForwardUnits,
                         IGenericHistoricalEntry::getKey, delegate.iterator());
             }

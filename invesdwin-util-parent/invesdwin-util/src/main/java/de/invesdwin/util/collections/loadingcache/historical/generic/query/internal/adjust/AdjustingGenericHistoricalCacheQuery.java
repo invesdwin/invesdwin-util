@@ -6,7 +6,7 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
@@ -170,12 +170,12 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys) {
         return delegate.getEntries(adjustKey(keys));
     }
 
     @Override
-    public ICloseableIterable<V> getValues(final Iterable<FDate> keys) {
+    public IGenericIterable<V> getValues(final Iterable<FDate> keys) {
         return delegate.getValues(adjustKey(keys));
     }
 
@@ -211,7 +211,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         return delegate.getPreviousKeys(adjustKey(key), shiftBackUnits);
     }
 
@@ -226,17 +226,17 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(final FDate key, final int shiftBackUnits) {
         return delegate.getPreviousEntries(adjustKey(key), shiftBackUnits);
     }
 
     @Override
-    public ICloseableIterable<V> getPreviousValues(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<V> getPreviousValues(final FDate key, final int shiftBackUnits) {
         return delegate.getPreviousValues(adjustKey(key), shiftBackUnits);
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeys(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeys(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();
@@ -246,7 +246,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();
@@ -256,7 +256,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<V> getValues(final FDate from, final FDate to) {
+    public IGenericIterable<V> getValues(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();
@@ -286,7 +286,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeysCached(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeysCached(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();
@@ -296,7 +296,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getEntriesCached(final FDate from, final FDate to) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getEntriesCached(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();
@@ -306,7 +306,7 @@ public class AdjustingGenericHistoricalCacheQuery<V> implements IGenericHistoric
     }
 
     @Override
-    public ICloseableIterable<V> getValuesCached(final FDate from, final FDate to) {
+    public IGenericIterable<V> getValuesCached(final FDate from, final FDate to) {
         final FDate adjFrom = adjustKey(from);
         if (adjFrom != null && adjFrom.isBefore(from)) {
             return EmptyCloseableIterable.getInstance();

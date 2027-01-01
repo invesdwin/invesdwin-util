@@ -8,7 +8,7 @@ import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Doubles;
@@ -299,7 +299,7 @@ public abstract class AScaledDecimal<T extends AScaledDecimal<T, S>, S extends I
         return valueOf(Arrays.asList(values));
     }
 
-    public static <D extends ADecimal<D>> IDecimalAggregate<D> valueOf(final ICloseableIterable<? extends D> values) {
+    public static <D extends ADecimal<D>> IDecimalAggregate<D> valueOf(final IGenericIterable<? extends D> values) {
         return valueOf(Lists.toList(values));
     }
 

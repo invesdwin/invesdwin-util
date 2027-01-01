@@ -6,8 +6,8 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterable;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @Immutable
@@ -36,7 +36,7 @@ public final class EmptyBufferingIterator<E> implements IBufferingIterator<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return EmptyCloseableIterator.getInstance();
     }
 
@@ -86,12 +86,12 @@ public final class EmptyBufferingIterator<E> implements IBufferingIterator<E> {
     }
 
     @Override
-    public boolean addAll(final ICloseableIterable<? extends E> iterable) {
+    public boolean addAll(final IGenericIterable<? extends E> iterable) {
         return false;
     }
 
     @Override
-    public boolean addAll(final ICloseableIterator<? extends E> iterator) {
+    public boolean addAll(final IGenericIterator<? extends E> iterator) {
         return false;
     }
 
@@ -119,7 +119,7 @@ public final class EmptyBufferingIterator<E> implements IBufferingIterator<E> {
     }
 
     @Override
-    public ICloseableIterable<E> snapshot() {
+    public IGenericIterable<E> snapshot() {
         return EmptyCloseableIterable.getInstance();
     }
 

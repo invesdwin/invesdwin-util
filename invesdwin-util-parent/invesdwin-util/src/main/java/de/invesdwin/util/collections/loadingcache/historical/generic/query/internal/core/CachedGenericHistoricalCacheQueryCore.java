@@ -12,8 +12,8 @@ import org.apache.commons.lang3.mutable.MutableBoolean;
 import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.SingleValueIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.list.Lists;
@@ -90,7 +90,7 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
             return getDelegate().getPreviousEntry(query, key, 0);
         } else {
             final int incrementedShiftBackUnits = shiftBackUnits + 1;
-            try (ICloseableIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntriesList(query, key,
+            try (IGenericIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntriesList(query, key,
                     incrementedShiftBackUnits).iterator()) {
                 if (previousEntries.hasNext()) {
                     return previousEntries.next();
@@ -101,18 +101,18 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
+    public IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         if (shiftBackUnits == 1) {
             final IGenericHistoricalEntry<V> entry = getDelegate().getPreviousEntry(query, key, 0);
             return new SingleValueIterable<IGenericHistoricalEntry<V>>(entry);
         } else {
-            final ICloseableIterable<IGenericHistoricalEntry<V>> result = getPreviousEntriesList(query, key, shiftBackUnits);
+            final IGenericIterable<IGenericHistoricalEntry<V>> result = getPreviousEntriesList(query, key, shiftBackUnits);
             return result;
         }
     }
 
-    private ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntriesList(
+    private IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntriesList(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         final boolean cachedQueryActiveLocked = cachedQueryActiveLock.tryLock();
         /*
@@ -134,7 +134,7 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
             try {
                 final List<IGenericHistoricalEntry<V>> result = getPreviousEntriesListUnlocked(query, key,
                         shiftBackUnits);
-                final ICloseableIterable<IGenericHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                final IGenericIterable<IGenericHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
                         WrapperCloseableIterable.maybeWrap(result));
                 unlockDeferred = true;
                 return unlockingResultIterable;
@@ -708,15 +708,15 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
         }
     }
 
-    private final class UnlockingResultIterable implements ICloseableIterable<IGenericHistoricalEntry<V>> {
-        private final ICloseableIterable<IGenericHistoricalEntry<V>> result;
+    private final class UnlockingResultIterable implements IGenericIterable<IGenericHistoricalEntry<V>> {
+        private final IGenericIterable<IGenericHistoricalEntry<V>> result;
 
-        private UnlockingResultIterable(final ICloseableIterable<IGenericHistoricalEntry<V>> result) {
+        private UnlockingResultIterable(final IGenericIterable<IGenericHistoricalEntry<V>> result) {
             this.result = result;
         }
 
         @Override
-        public ICloseableIterator<IGenericHistoricalEntry<V>> iterator() {
+        public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
             if (Throwables.isDebugStackTraceEnabled()) {
                 return new ACloseableIterator<IGenericHistoricalEntry<V>>(new TextDescription("%s: %s.%s", getParent(),
                         CachedGenericHistoricalCacheQueryCore.class.getSimpleName(),
@@ -750,9 +750,9 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
                  * don't register finalizer on unlocking iterator to reduce performance overhead (clients will have to
                  * close the iterator or else there will be deadlocks, use debug stacktraces to get warnings from above
                  */
-                return new ICloseableIterator<IGenericHistoricalEntry<V>>() {
+                return new IGenericIterator<IGenericHistoricalEntry<V>>() {
 
-                    private ICloseableIterator<IGenericHistoricalEntry<V>> iterator = result.iterator();
+                    private IGenericIterator<IGenericHistoricalEntry<V>> iterator = result.iterator();
 
                     @Override
                     public boolean hasNext() {
@@ -781,11 +781,11 @@ public class CachedGenericHistoricalCacheQueryCore<V> extends ACachedResultGener
 
     private static final class UnlockingResultFinalizer<_V> extends AFinalizer {
 
-        private ICloseableIterator<_V> iterator;
+        private IGenericIterator<_V> iterator;
         private final MutableBoolean cachedQueryActive;
         private final ILock cachedQueryActiveLock;
 
-        private UnlockingResultFinalizer(final ICloseableIterator<_V> iterator, final MutableBoolean cachedQueryActive,
+        private UnlockingResultFinalizer(final IGenericIterator<_V> iterator, final MutableBoolean cachedQueryActive,
                 final ILock cachedQueryActiveLock) {
             this.iterator = iterator;
             this.cachedQueryActive = cachedQueryActive;

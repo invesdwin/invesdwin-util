@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.time.date.FDate;
@@ -42,10 +42,10 @@ public class ATimeRangeSkippingIterableTest {
     @Test
     public void reverseIteratorFallsBackToBufferedReverseForPlainDelegate() {
         final List<Integer> values = Arrays.asList(1, 2, 3, 5, 7);
-        final ICloseableIterable<Integer> plainDelegate = new ICloseableIterable<Integer>() {
+        final IGenericIterable<Integer> plainDelegate = new IGenericIterable<Integer>() {
             @Override
-            public ICloseableIterator<Integer> iterator() {
-                return new ICloseableIterator<Integer>() {
+            public IGenericIterator<Integer> iterator() {
+                return new IGenericIterator<Integer>() {
                     private int index;
 
                     @Override

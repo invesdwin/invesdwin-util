@@ -1,6 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal;
 
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.time.date.FDate;
 
@@ -14,7 +14,7 @@ public interface IDoubleHistoricalCacheQueryInternalMethods {
         return null;
     }
 
-    default IDoubleHistoricalEntry getNextEntryInitialEntry() {
+    default IDoubleEntry getNextEntryInitialEntry() {
         return null;
     }
 

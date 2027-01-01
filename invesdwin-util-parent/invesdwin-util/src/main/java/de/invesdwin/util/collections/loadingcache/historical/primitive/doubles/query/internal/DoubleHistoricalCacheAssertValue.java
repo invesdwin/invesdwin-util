@@ -3,22 +3,22 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
 public enum DoubleHistoricalCacheAssertValue {
     WITH_FUTURE() {
         @Override
-        public IDoubleHistoricalEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
-                final IDoubleHistoricalEntry entry) {
+        public IDoubleEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
+                final IDoubleEntry entry) {
             return entry;
         }
     },
     WITH_FUTURE_NULL() {
         @Override
-        public IDoubleHistoricalEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
-                final IDoubleHistoricalEntry entry) {
+        public IDoubleEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
+                final IDoubleEntry entry) {
             if (entry != null && entry.getKey().isAfterNotNullSafe(key)) {
                 return null;
             }
@@ -27,8 +27,8 @@ public enum DoubleHistoricalCacheAssertValue {
     },
     WITHOUT_FUTURE() {
         @Override
-        public IDoubleHistoricalEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
-                final IDoubleHistoricalEntry entry) {
+        public IDoubleEntry assertValue(final IDoubleHistoricalCacheInternalMethods parent, final FDate key,
+                final IDoubleEntry entry) {
             if (entry != null && entry.getKey().isAfterNotNullSafe(key)) {
                 throw new IllegalArgumentException("Value key [" + entry.getKey() + "] is after requested key [" + key
                         + "]. Thus it comes from the future, which is not allowed!");
@@ -37,7 +37,7 @@ public enum DoubleHistoricalCacheAssertValue {
         }
     };
 
-    public abstract IDoubleHistoricalEntry assertValue(IDoubleHistoricalCacheInternalMethods parent, FDate key,
-            IDoubleHistoricalEntry entry);
+    public abstract IDoubleEntry assertValue(IDoubleHistoricalCacheInternalMethods parent, FDate key,
+            IDoubleEntry entry);
 
 }

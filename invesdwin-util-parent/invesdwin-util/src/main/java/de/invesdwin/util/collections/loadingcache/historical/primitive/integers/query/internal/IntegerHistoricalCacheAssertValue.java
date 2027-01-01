@@ -3,22 +3,22 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.integers
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
 public enum IntegerHistoricalCacheAssertValue {
     WITH_FUTURE() {
         @Override
-        public IIntegerHistoricalEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
-                final IIntegerHistoricalEntry entry) {
+        public IIntegerEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
+                final IIntegerEntry entry) {
             return entry;
         }
     },
     WITH_FUTURE_NULL() {
         @Override
-        public IIntegerHistoricalEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
-                final IIntegerHistoricalEntry entry) {
+        public IIntegerEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
+                final IIntegerEntry entry) {
             if (entry != null && entry.getKey().isAfterNotNullSafe(key)) {
                 return null;
             }
@@ -27,8 +27,8 @@ public enum IntegerHistoricalCacheAssertValue {
     },
     WITHOUT_FUTURE() {
         @Override
-        public IIntegerHistoricalEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
-                final IIntegerHistoricalEntry entry) {
+        public IIntegerEntry assertValue(final IIntegerHistoricalCacheInternalMethods parent, final FDate key,
+                final IIntegerEntry entry) {
             if (entry != null && entry.getKey().isAfterNotNullSafe(key)) {
                 throw new IllegalArgumentException("Value key [" + entry.getKey() + "] is after requested key [" + key
                         + "]. Thus it comes from the future, which is not allowed!");
@@ -37,7 +37,7 @@ public enum IntegerHistoricalCacheAssertValue {
         }
     };
 
-    public abstract IIntegerHistoricalEntry assertValue(IIntegerHistoricalCacheInternalMethods parent, FDate key,
-            IIntegerHistoricalEntry entry);
+    public abstract IIntegerEntry assertValue(IIntegerHistoricalCacheInternalMethods parent, FDate key,
+            IIntegerEntry entry);
 
 }

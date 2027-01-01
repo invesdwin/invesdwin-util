@@ -13,8 +13,8 @@ import javax.annotation.concurrent.ThreadSafe;
 import org.agrona.UnsafeApi;
 import org.apache.commons.lang3.mutable.MutableInt;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 import de.invesdwin.util.collections.iterable.collection.arraylist.ArrayListCloseableIterable;
 import de.invesdwin.util.collections.list.Lists;
@@ -168,7 +168,7 @@ public abstract class ACachedResultGenericHistoricalCacheQueryCore<V> extends AC
     }
 
     private static class CachedPreviousResultSubList<_V> extends AbstractList<IGenericHistoricalEntry<_V>>
-            implements RandomAccess, ICloseableIterable<IGenericHistoricalEntry<_V>> {
+            implements RandomAccess, IGenericIterable<IGenericHistoricalEntry<_V>> {
         private final List<IGenericHistoricalEntry<_V>> list;
         private final MutableInt modIncrementIndex;
         private final int offset;
@@ -230,7 +230,7 @@ public abstract class ACachedResultGenericHistoricalCacheQueryCore<V> extends AC
 
         @SuppressWarnings({ "rawtypes", "unchecked" })
         @Override
-        public ICloseableIterator<IGenericHistoricalEntry<_V>> iterator() {
+        public IGenericIterator<IGenericHistoricalEntry<_V>> iterator() {
             try {
                 final Object[] array = (Object[]) UnsafeApi.getReference(list,
                         ArrayListCloseableIterable.ARRAYLIST_ELEMENTDATA_FIELD_OFFSET);

@@ -2,11 +2,11 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.integers
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerCloseableIterator;
+import de.invesdwin.util.collections.iterable.IIntegerIterable;
+import de.invesdwin.util.collections.iterable.IIntegerIterator;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheShiftKeyProvider;
@@ -14,7 +14,7 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheNextQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheRangeQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheSizeQueryInterceptor;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IndexedIntegerHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IntegerHistoricalCacheAssertValue;
 import de.invesdwin.util.error.FastNoSuchElementException;
@@ -33,7 +33,7 @@ public class IntegerHistoricalCacheQuery
     private IIntegerHistoricalCacheQueryElementFilter elementFilter = DisabledIntegerHistoricalCacheQueryElementFilter
             .getInstance();
     private FDate nextEntryHighestAllowedKeySnapshot;
-    private IIntegerHistoricalEntry nextEntryInitialEntry;
+    private IIntegerEntry nextEntryInitialEntry;
     private int nextEntryInitialIterations;
 
     public IntegerHistoricalCacheQuery(final IIntegerHistoricalCacheInternalMethods internalMethods) {
@@ -65,7 +65,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getNextEntryInitialEntry() {
+    public IIntegerEntry getNextEntryInitialEntry() {
         return nextEntryInitialEntry;
     }
 
@@ -75,7 +75,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     private void setNextEntryWalkState(final FDate highestAllowedKeySnapshot, final int initialIterations,
-            final IIntegerHistoricalEntry initialEntry) {
+            final IIntegerEntry initialEntry) {
         this.nextEntryHighestAllowedKeySnapshot = highestAllowedKeySnapshot;
         this.nextEntryInitialIterations = initialIterations;
         this.nextEntryInitialEntry = initialEntry;
@@ -118,7 +118,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IEvaluateGenericFDate<IIntegerHistoricalEntry> newGetEntry() {
+    public IEvaluateGenericFDate<IIntegerEntry> newGetEntry() {
         return key -> getEntry(key.asFDate());
     }
 
@@ -133,12 +133,12 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getEntry(final FDate key) {
+    public IIntegerEntry getEntry(final FDate key) {
         return internalMethods.getQueryCore().getEntry(this, key, assertValue);
     }
 
     @Override
-    public IIntegerHistoricalEntry getEntryIfPresent(final FDate key) {
+    public IIntegerEntry getEntryIfPresent(final FDate key) {
         return internalMethods.getValuesMap().getIfPresent(key);
     }
 
@@ -148,12 +148,12 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getEntries(final Iterable<FDate> keys) {
+    public IGenericIterable<IIntegerEntry> getEntries(final Iterable<FDate> keys) {
         return new KeyEntriesIterable(keys, assertValue);
     }
 
     @Override
-    public IIntegerCloseableIterable getValues(final Iterable<FDate> keys) {
+    public IIntegerIterable getValues(final Iterable<FDate> keys) {
         return new ScalarValuesIterable(getEntries(keys), false);
     }
 
@@ -166,7 +166,7 @@ public class IntegerHistoricalCacheQuery
         if (key == null) {
             return null;
         }
-        final IIntegerHistoricalEntry entry = internalMethods.getQueryCore().getEntry(this, key, assertValue);
+        final IIntegerEntry entry = internalMethods.getQueryCore().getEntry(this, key, assertValue);
         return entry == null ? null : entry.getKey();
     }
 
@@ -181,7 +181,7 @@ public class IntegerHistoricalCacheQuery
             return intercepted;
         }
         assertShiftUnitsPositive(shiftBackUnits);
-        final IIntegerHistoricalEntry entry = getPreviousEntry(key, shiftBackUnits);
+        final IIntegerEntry entry = getPreviousEntry(key, shiftBackUnits);
         final FDate result = entry == null ? null : entry.getKey();
         if (result == null || result.isAfterNotNullSafe(key)) {
             return key;
@@ -190,13 +190,13 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getPreviousKeys(key, shiftBackUnits), null, key);
         }
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
-        final IIntegerHistoricalEntry result = getPreviousEntry(key, shiftBackUnits);
+        final IIntegerEntry result = getPreviousEntry(key, shiftBackUnits);
         if (result == null) {
             return null;
         }
@@ -204,9 +204,9 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntry(final FDate key, final int shiftBackUnits) {
+    public IIntegerEntry getPreviousEntry(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositive(shiftBackUnits);
-        final IIntegerHistoricalEntry result = internalMethods.getQueryCore().getPreviousEntry(this, key,
+        final IIntegerEntry result = internalMethods.getQueryCore().getPreviousEntry(this, key,
                 shiftBackUnits);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
@@ -220,27 +220,27 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getPreviousEntries(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<IIntegerEntry> getPreviousEntries(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
         return filterRangeEntries(
                 internalMethods.getQueryCore().getPreviousEntries(this, key, shiftBackUnits), null, key);
     }
 
     @Override
-    public IIntegerCloseableIterable getPreviousValues(final FDate key, final int shiftBackUnits) {
+    public IIntegerIterable getPreviousValues(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
         return new ScalarValuesIterable(getPreviousEntries(key, shiftBackUnits), true);
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeys(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeys(final FDate from, final FDate to) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getKeys(from, to), from, to);
         }
         final IIntegerHistoricalCacheRangeQueryInterceptor rangeInterceptor = internalMethods.getRangeQueryInterceptor();
         if (rangeInterceptor != null) {
-            final ICloseableIterable<FDate> intercepted = rangeInterceptor.getKeys(from, to);
+            final IGenericIterable<FDate> intercepted = rangeInterceptor.getKeys(from, to);
             if (intercepted != null) {
                 return filterRangeKeys(intercepted, from, to);
             }
@@ -249,10 +249,10 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getEntries(final FDate from, final FDate to) {
+    public IGenericIterable<IIntegerEntry> getEntries(final FDate from, final FDate to) {
         final IIntegerHistoricalCacheRangeQueryInterceptor rangeInterceptor = internalMethods.getRangeQueryInterceptor();
         if (rangeInterceptor != null) {
-            final ICloseableIterable<IIntegerHistoricalEntry> intercepted = rangeInterceptor.getEntries(from, to);
+            final IGenericIterable<IIntegerEntry> intercepted = rangeInterceptor.getEntries(from, to);
             if (intercepted != null) {
                 return filterRangeEntries(validateElementFilterEntries(intercepted), from, to);
             }
@@ -261,12 +261,12 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerCloseableIterable getValues(final FDate from, final FDate to) {
+    public IIntegerIterable getValues(final FDate from, final FDate to) {
         return new ScalarValuesIterable(getEntries(from, to), true);
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeysCached(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeysCached(final FDate from, final FDate to) {
         final IBaseHistoricalCacheQuery interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return filterRangeKeys(interceptor.getKeysCached(from, to), from, to);
@@ -275,16 +275,16 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getEntriesCached(final FDate from, final FDate to) {
+    public IGenericIterable<IIntegerEntry> getEntriesCached(final FDate from, final FDate to) {
         return filterRangeEntries(getEntriesCachedRaw(from, to), from, to);
     }
 
     @Override
-    public IIntegerCloseableIterable getValuesCached(final FDate from, final FDate to) {
+    public IIntegerIterable getValuesCached(final FDate from, final FDate to) {
         return new ScalarValuesIterable(getEntriesCached(from, to), true);
     }
 
-    private ICloseableIterable<IIntegerHistoricalEntry> getEntriesCachedRaw(final FDate from, final FDate to) {
+    private IGenericIterable<IIntegerEntry> getEntriesCachedRaw(final FDate from, final FDate to) {
         final FDate adjFrom = FDates.max(FDates.MIN_DATE, from);
         final FDate highestAllowedKey = internalMethods.getHighestAllowedKey(true);
         final FDate adjTo = FDates.min(FDates.MAX_DATE, to, highestAllowedKey);
@@ -308,7 +308,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithSameValueBetween(final FDate from, final FDate to, final int value) {
-        final IIntegerHistoricalEntry entry = getPreviousEntryWithSameValueBetween(from, to, value);
+        final IIntegerEntry entry = getPreviousEntryWithSameValueBetween(from, to, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -318,9 +318,9 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntryWithSameValueBetween(final FDate from, final FDate to,
+    public IIntegerEntry getPreviousEntryWithSameValueBetween(final FDate from, final FDate to,
             final int value) {
-        final IIntegerHistoricalEntry result = findPreviousEntryWithValue(from, to, value, true);
+        final IIntegerEntry result = findPreviousEntryWithValue(from, to, value, true);
         if (result == null || result.getKey().isBeforeNotNullSafe(from) || result.getKey().isAfterNotNullSafe(to)) {
             return null;
         }
@@ -329,7 +329,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithDifferentValueBetween(final FDate from, final FDate to, final int value) {
-        final IIntegerHistoricalEntry entry = getPreviousEntryWithDifferentValueBetween(from, to, value);
+        final IIntegerEntry entry = getPreviousEntryWithDifferentValueBetween(from, to, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -339,19 +339,19 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
+    public IIntegerEntry getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
             final int value) {
-        final IIntegerHistoricalEntry result = findPreviousEntryWithValue(from, to, value, false);
+        final IIntegerEntry result = findPreviousEntryWithValue(from, to, value, false);
         if (result == null || result.getKey().isBeforeNotNullSafe(from) || result.getKey().isAfterNotNullSafe(to)) {
             return null;
         }
         return result;
     }
 
-    private IIntegerHistoricalEntry findPreviousEntryWithValue(final FDate from, final FDate to, final int value,
+    private IIntegerEntry findPreviousEntryWithValue(final FDate from, final FDate to, final int value,
             final boolean same) {
         FDate curKey = to;
-        IIntegerHistoricalEntry previousEntry = getPreviousEntry(curKey, 0);
+        IIntegerEntry previousEntry = getPreviousEntry(curKey, 0);
         boolean firstTry = true;
         while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
@@ -371,16 +371,16 @@ public class IntegerHistoricalCacheQuery
         return null;
     }
 
-    private boolean matchesValue(final IIntegerHistoricalEntry entry, final int value, final boolean same) {
+    private boolean matchesValue(final IIntegerEntry entry, final int value, final boolean same) {
         if (!entry.isValuePresent()) {
             return !same;
         }
-        final boolean equal = entry.getIntegerValue() == value;
+        final boolean equal = entry.getValue() == value;
         return same ? equal : !equal;
     }
 
-    private IIntegerHistoricalEntry getPreviousEntryBefore(final FDate curKey,
-            final IIntegerHistoricalEntry previousEntry) {
+    private IIntegerEntry getPreviousEntryBefore(final FDate curKey,
+            final IIntegerEntry previousEntry) {
         final IndexedIntegerHistoricalEntry indexedPreviousEntry =
                 previousEntry instanceof IndexedIntegerHistoricalEntry
                         && curKey.equalsNotNullSafe(previousEntry.getKey())
@@ -395,7 +395,7 @@ public class IntegerHistoricalCacheQuery
         if (previousKey == null) {
             return null;
         }
-        final IIntegerHistoricalEntry potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
+        final IIntegerEntry potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
                 IntegerHistoricalCacheAssertValue.WITH_FUTURE);
         if (potentialPreviousEntry == null) {
             return null;
@@ -405,7 +405,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithSameValue(final FDate key, final int maxShiftBackUnits, final int value) {
-        final IIntegerHistoricalEntry entry = getPreviousEntryWithSameValue(key, maxShiftBackUnits, value);
+        final IIntegerEntry entry = getPreviousEntryWithSameValue(key, maxShiftBackUnits, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -415,9 +415,9 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
+    public IIntegerEntry getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
             final int value) {
-        final IIntegerHistoricalEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, true);
+        final IIntegerEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, true);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
         }
@@ -426,7 +426,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public FDate getPreviousKeyWithDifferentValue(final FDate key, final int maxShiftBackUnits, final int value) {
-        final IIntegerHistoricalEntry entry = getPreviousEntryWithDifferentValue(key, maxShiftBackUnits, value);
+        final IIntegerEntry entry = getPreviousEntryWithDifferentValue(key, maxShiftBackUnits, value);
         return entry == null ? null : entry.getKey();
     }
 
@@ -436,20 +436,20 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
+    public IIntegerEntry getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
             final int value) {
-        final IIntegerHistoricalEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, false);
+        final IIntegerEntry result = findPreviousEntryWithValue(key, maxShiftBackUnits, value, false);
         if (result == null || result.getKey().isAfterNotNullSafe(key)) {
             return null;
         }
         return result;
     }
 
-    private IIntegerHistoricalEntry findPreviousEntryWithValue(final FDate key, final int maxShiftBackUnits,
+    private IIntegerEntry findPreviousEntryWithValue(final FDate key, final int maxShiftBackUnits,
             final int value, final boolean same) {
         FDate curKey = key;
         int curTry = 0;
-        IIntegerHistoricalEntry previousEntry = getPreviousEntry(curKey, 0);
+        IIntegerEntry previousEntry = getPreviousEntry(curKey, 0);
         while (previousEntry != null) {
             final FDate previousKey = previousEntry.getKey();
             if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
@@ -475,7 +475,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerHistoricalEntry computeEntry(final FDate key) {
+    public IIntegerEntry computeEntry(final FDate key) {
         return internalMethods.getQueryCore().computeEntry(this, key, assertValue);
     }
 
@@ -486,7 +486,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public FDate computeKey(final FDate key) {
-        final IIntegerHistoricalEntry entry = computeEntry(key);
+        final IIntegerEntry entry = computeEntry(key);
         return entry == null ? null : entry.getKey();
     }
 
@@ -505,7 +505,7 @@ public class IntegerHistoricalCacheQuery
     @Override
     public long sizeCached(final FDate from, final FDate to) {
         long size = 0;
-        try (ICloseableIterator<IIntegerHistoricalEntry> iterator = getEntriesCached(from, to).iterator()) {
+        try (IGenericIterator<IIntegerEntry> iterator = getEntriesCached(from, to).iterator()) {
             while (iterator.hasNext()) {
                 iterator.next();
                 size++;
@@ -536,7 +536,7 @@ public class IntegerHistoricalCacheQuery
             }
             return intercepted;
         }
-        final IIntegerHistoricalEntry result = nextEntryCoreOrInterceptor(curKey, adjShiftForwardUnits);
+        final IIntegerEntry result = nextEntryCoreOrInterceptor(curKey, adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
         }
@@ -544,7 +544,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
         final FDate curKey = getKey(key);
         if (curKey == null) {
             return null;
@@ -555,14 +555,14 @@ public class IntegerHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IIntegerHistoricalEntry> result = nextEntriesCoreOrInterceptor(curKey,
+        final IGenericIterable<IIntegerEntry> result = nextEntriesCoreOrInterceptor(curKey,
                 adjShiftForwardUnits);
         return keyIterable(filterRangeEntries(result, key, null));
     }
 
     @Override
-    public IIntegerHistoricalEntry getNextEntry(final FDate key, final int shiftForwardUnits) {
-        final IIntegerHistoricalEntry curEntry = getEntry(key);
+    public IIntegerEntry getNextEntry(final FDate key, final int shiftForwardUnits) {
+        final IIntegerEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -574,7 +574,7 @@ public class IntegerHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final IIntegerHistoricalEntry result = nextEntryCoreOrInterceptor(curEntry.getKey(), adjShiftForwardUnits);
+        final IIntegerEntry result = nextEntryCoreOrInterceptor(curEntry.getKey(), adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
         }
@@ -587,8 +587,8 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getNextEntries(final FDate key, final int shiftForwardUnits) {
-        final IIntegerHistoricalEntry curEntry = getEntry(key);
+    public IGenericIterable<IIntegerEntry> getNextEntries(final FDate key, final int shiftForwardUnits) {
+        final IIntegerEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -598,13 +598,13 @@ public class IntegerHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IIntegerHistoricalEntry> result = nextEntriesCoreOrInterceptor(curEntry.getKey(),
+        final IGenericIterable<IIntegerEntry> result = nextEntriesCoreOrInterceptor(curEntry.getKey(),
                 adjShiftForwardUnits);
         return filterRangeEntries(result, key, null);
     }
 
     @Override
-    public IIntegerCloseableIterable getNextValues(final FDate key, final int shiftForwardUnits) {
+    public IIntegerIterable getNextValues(final FDate key, final int shiftForwardUnits) {
         return new ScalarValuesIterable(getNextEntries(key, shiftForwardUnits), true);
     }
 
@@ -630,7 +630,7 @@ public class IntegerHistoricalCacheQuery
             }
             return intercepted;
         }
-        final IIntegerHistoricalEntry result = internalMethods.getQueryCore().getNextEntry(this, curKey,
+        final IIntegerEntry result = internalMethods.getQueryCore().getNextEntry(this, curKey,
                 adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
@@ -639,7 +639,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
         final FDate curKey = getKey(key);
         if (curKey == null) {
             return null;
@@ -652,18 +652,18 @@ public class IntegerHistoricalCacheQuery
         }
         final IBaseHistoricalCacheQueryWithFuture interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            final ICloseableIterable<FDate> intercepted = interceptor.getNextKeysCached(curKey,
+            final IGenericIterable<FDate> intercepted = interceptor.getNextKeysCached(curKey,
                     adjShiftForwardUnits);
             return filterRangeKeys(intercepted, key, null);
         }
-        final ICloseableIterable<IIntegerHistoricalEntry> result = internalMethods.getQueryCore().getNextEntries(this,
+        final IGenericIterable<IIntegerEntry> result = internalMethods.getQueryCore().getNextEntries(this,
                 curKey, adjShiftForwardUnits);
         return keyIterable(filterRangeEntries(result, key, null));
     }
 
     @Override
-    public IIntegerHistoricalEntry getNextEntryCached(final FDate key, final int shiftForwardUnits) {
-        final IIntegerHistoricalEntry curEntry = getEntry(key);
+    public IIntegerEntry getNextEntryCached(final FDate key, final int shiftForwardUnits) {
+        final IIntegerEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -675,7 +675,7 @@ public class IntegerHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final IIntegerHistoricalEntry result = internalMethods.getQueryCore().getNextEntry(this, curEntry.getKey(),
+        final IIntegerEntry result = internalMethods.getQueryCore().getNextEntry(this, curEntry.getKey(),
                 adjShiftForwardUnits);
         if (result == null || result.getKey().isBeforeNotNullSafe(key)) {
             return null;
@@ -684,14 +684,14 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IIntegerCloseableIterable getNextValuesCached(final FDate key, final int shiftForwardUnits) {
+    public IIntegerIterable getNextValuesCached(final FDate key, final int shiftForwardUnits) {
         return new ScalarValuesIterable(getNextEntriesCached(key, shiftForwardUnits), true);
     }
 
     @Override
-    public ICloseableIterable<IIntegerHistoricalEntry> getNextEntriesCached(final FDate key,
+    public IGenericIterable<IIntegerEntry> getNextEntriesCached(final FDate key,
             final int shiftForwardUnits) {
-        final IIntegerHistoricalEntry curEntry = getEntry(key);
+        final IIntegerEntry curEntry = getEntry(key);
         if (curEntry == null) {
             return null;
         }
@@ -701,7 +701,7 @@ public class IntegerHistoricalCacheQuery
         } else {
             adjShiftForwardUnits = shiftForwardUnits;
         }
-        final ICloseableIterable<IIntegerHistoricalEntry> result = internalMethods.getQueryCore().getNextEntries(this,
+        final IGenericIterable<IIntegerEntry> result = internalMethods.getQueryCore().getNextEntries(this,
                 curEntry.getKey(), adjShiftForwardUnits);
         return filterRangeEntries(result, key, null);
     }
@@ -730,20 +730,20 @@ public class IntegerHistoricalCacheQuery
         return null;
     }
 
-    private IIntegerHistoricalEntry nextEntryCoreOrInterceptor(final FDate curKey, final int shiftForwardUnits) {
+    private IIntegerEntry nextEntryCoreOrInterceptor(final FDate curKey, final int shiftForwardUnits) {
         final IIntegerHistoricalCacheNextQueryInterceptor nextInterceptor = internalMethods.getNextQueryInterceptor();
         if (nextInterceptor != null) {
-            final IIntegerHistoricalEntry intercepted = nextInterceptor.getNextEntry(curKey, shiftForwardUnits);
+            final IIntegerEntry intercepted = nextInterceptor.getNextEntry(curKey, shiftForwardUnits);
             return filterNextEntry(intercepted);
         }
         return internalMethods.getQueryCore().getNextEntry(this, curKey, shiftForwardUnits);
     }
 
-    private ICloseableIterable<IIntegerHistoricalEntry> nextEntriesCoreOrInterceptor(final FDate curKey,
+    private IGenericIterable<IIntegerEntry> nextEntriesCoreOrInterceptor(final FDate curKey,
             final int shiftForwardUnits) {
         final IIntegerHistoricalCacheNextQueryInterceptor nextInterceptor = internalMethods.getNextQueryInterceptor();
         if (nextInterceptor != null) {
-            final ICloseableIterable<IIntegerHistoricalEntry> intercepted = nextInterceptor.getNextEntries(curKey,
+            final IGenericIterable<IIntegerEntry> intercepted = nextInterceptor.getNextEntries(curKey,
                     shiftForwardUnits);
             if (intercepted == null) {
                 return null;
@@ -753,7 +753,7 @@ public class IntegerHistoricalCacheQuery
         return internalMethods.getQueryCore().getNextEntries(this, curKey, shiftForwardUnits);
     }
 
-    private IIntegerHistoricalEntry filterNextEntry(final IIntegerHistoricalEntry entry) {
+    private IIntegerEntry filterNextEntry(final IIntegerEntry entry) {
         if (entry == null || elementFilter == null
                 || elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter) {
             return entry;
@@ -764,8 +764,8 @@ public class IntegerHistoricalCacheQuery
         return entry;
     }
 
-    private ICloseableIterable<IIntegerHistoricalEntry> validateElementFilterEntries(
-            final ICloseableIterable<IIntegerHistoricalEntry> entries) {
+    private IGenericIterable<IIntegerEntry> validateElementFilterEntries(
+            final IGenericIterable<IIntegerEntry> entries) {
         if (entries == null || elementFilter == null
                 || elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter) {
             return entries;
@@ -773,7 +773,7 @@ public class IntegerHistoricalCacheQuery
         return new ElementFilterValidatingEntriesIterable(entries);
     }
 
-    private static ICloseableIterable<FDate> filterRangeKeys(final ICloseableIterable<FDate> keys, final FDate from,
+    private static IGenericIterable<FDate> filterRangeKeys(final IGenericIterable<FDate> keys, final FDate from,
             final FDate to) {
         if (keys == null) {
             return null;
@@ -781,11 +781,11 @@ public class IntegerHistoricalCacheQuery
         return new RangeFilteredKeysIterable(keys, from, to);
     }
 
-    private static int scalarValue(final IIntegerHistoricalEntry entry) {
+    private static int scalarValue(final IIntegerEntry entry) {
         if (entry == null || !entry.isValuePresent()) {
             return Integers.DEFAULT_MISSING_VALUE;
         }
-        return entry.getIntegerValue();
+        return entry.getValue();
     }
 
     private void assertShiftUnitsPositiveNonZero(final int shiftUnits) {
@@ -800,22 +800,22 @@ public class IntegerHistoricalCacheQuery
         }
     }
 
-    private static ICloseableIterable<IIntegerHistoricalEntry> filterRangeEntries(
-            final ICloseableIterable<IIntegerHistoricalEntry> entries, final FDate from, final FDate to) {
+    private static IGenericIterable<IIntegerEntry> filterRangeEntries(
+            final IGenericIterable<IIntegerEntry> entries, final FDate from, final FDate to) {
         if (entries == null) {
             return null;
         }
         return new RangeFilteredEntriesIterable(entries, from, to);
     }
 
-    private ICloseableIterable<FDate> keyIterable(final ICloseableIterable<IIntegerHistoricalEntry> entries) {
+    private IGenericIterable<FDate> keyIterable(final IGenericIterable<IIntegerEntry> entries) {
         if (entries == null) {
             return null;
         }
         return new KeyMappingIterable(entries);
     }
 
-    private final class KeyEntriesIterable implements ICloseableIterable<IIntegerHistoricalEntry> {
+    private final class KeyEntriesIterable implements IGenericIterable<IIntegerEntry> {
 
         private final Iterable<FDate> keys;
         private final IntegerHistoricalCacheAssertValue expectedAssertValue;
@@ -826,11 +826,11 @@ public class IntegerHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IIntegerHistoricalEntry> iterator() {
-            return new ICloseableIterator<IIntegerHistoricalEntry>() {
-                private final ICloseableIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
+        public IGenericIterator<IIntegerEntry> iterator() {
+            return new IGenericIterator<IIntegerEntry>() {
+                private final IGenericIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
                         .iterator();
-                private IIntegerHistoricalEntry pendingEntry;
+                private IIntegerEntry pendingEntry;
 
                 @Override
                 public boolean hasNext() {
@@ -839,7 +839,7 @@ public class IntegerHistoricalCacheQuery
                     }
                     while (keysIterator.hasNext()) {
                         final FDate key = keysIterator.next();
-                        final IIntegerHistoricalEntry entry = internalMethods.getQueryCore().getEntry(
+                        final IIntegerEntry entry = internalMethods.getQueryCore().getEntry(
                                 IntegerHistoricalCacheQuery.this, key, expectedAssertValue);
                         if (entry != null) {
                             pendingEntry = entry;
@@ -850,12 +850,12 @@ public class IntegerHistoricalCacheQuery
                 }
 
                 @Override
-                public IIntegerHistoricalEntry next() {
+                public IIntegerEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "IntegerHistoricalCacheQuery.getEntries iterator end reached");
                     }
-                    final IIntegerHistoricalEntry result = pendingEntry;
+                    final IIntegerEntry result = pendingEntry;
                     pendingEntry = null;
                     return result;
                 }
@@ -870,13 +870,13 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private static final class RangeFilteredEntriesIterable implements ICloseableIterable<IIntegerHistoricalEntry> {
+    private static final class RangeFilteredEntriesIterable implements IGenericIterable<IIntegerEntry> {
 
-        private final ICloseableIterable<IIntegerHistoricalEntry> delegate;
+        private final IGenericIterable<IIntegerEntry> delegate;
         private final FDate from;
         private final FDate to;
 
-        RangeFilteredEntriesIterable(final ICloseableIterable<IIntegerHistoricalEntry> delegate, final FDate from,
+        RangeFilteredEntriesIterable(final IGenericIterable<IIntegerEntry> delegate, final FDate from,
                 final FDate to) {
             this.delegate = delegate;
             this.from = from;
@@ -884,10 +884,10 @@ public class IntegerHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IIntegerHistoricalEntry> iterator() {
-            return new ICloseableIterator<IIntegerHistoricalEntry>() {
-                private final ICloseableIterator<IIntegerHistoricalEntry> iterator = delegate.iterator();
-                private IIntegerHistoricalEntry pending;
+        public IGenericIterator<IIntegerEntry> iterator() {
+            return new IGenericIterator<IIntegerEntry>() {
+                private final IGenericIterator<IIntegerEntry> iterator = delegate.iterator();
+                private IIntegerEntry pending;
                 private boolean endReached;
 
                 @Override
@@ -896,7 +896,7 @@ public class IntegerHistoricalCacheQuery
                         return true;
                     }
                     while (!endReached && iterator.hasNext()) {
-                        final IIntegerHistoricalEntry entry = iterator.next();
+                        final IIntegerEntry entry = iterator.next();
                         final FDate key = entry.getKey();
                         if (from != null && key.isBeforeNotNullSafe(from)) {
                             continue;
@@ -912,12 +912,12 @@ public class IntegerHistoricalCacheQuery
                 }
 
                 @Override
-                public IIntegerHistoricalEntry next() {
+                public IIntegerEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "IntegerHistoricalCacheQuery range entries iterator end reached");
                     }
-                    final IIntegerHistoricalEntry result = pending;
+                    final IIntegerEntry result = pending;
                     pending = null;
                     return result;
                 }
@@ -932,18 +932,18 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private static final class KeyMappingIterable implements ICloseableIterable<FDate> {
+    private static final class KeyMappingIterable implements IGenericIterable<FDate> {
 
-        private final ICloseableIterable<IIntegerHistoricalEntry> entries;
+        private final IGenericIterable<IIntegerEntry> entries;
 
-        KeyMappingIterable(final ICloseableIterable<IIntegerHistoricalEntry> entries) {
+        KeyMappingIterable(final IGenericIterable<IIntegerEntry> entries) {
             this.entries = entries;
         }
 
         @Override
-        public ICloseableIterator<FDate> iterator() {
-            final ICloseableIterator<IIntegerHistoricalEntry> entryIterator = entries.iterator();
-            return new ICloseableIterator<FDate>() {
+        public IGenericIterator<FDate> iterator() {
+            final IGenericIterator<IIntegerEntry> entryIterator = entries.iterator();
+            return new IGenericIterator<FDate>() {
                 @Override
                 public boolean hasNext() {
                     return entryIterator.hasNext();
@@ -951,7 +951,7 @@ public class IntegerHistoricalCacheQuery
 
                 @Override
                 public FDate next() {
-                    final IIntegerHistoricalEntry entry = entryIterator.next();
+                    final IIntegerEntry entry = entryIterator.next();
                     return entry == null ? null : entry.getKey();
                 }
 
@@ -964,22 +964,22 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private static final class ScalarValuesIterable implements IIntegerCloseableIterable {
+    private static final class ScalarValuesIterable implements IIntegerIterable {
 
-        private final ICloseableIterable<IIntegerHistoricalEntry> entries;
+        private final IGenericIterable<IIntegerEntry> entries;
         private final boolean skipEmpty;
 
-        ScalarValuesIterable(final ICloseableIterable<IIntegerHistoricalEntry> entries, final boolean skipEmpty) {
+        ScalarValuesIterable(final IGenericIterable<IIntegerEntry> entries, final boolean skipEmpty) {
             this.entries = entries;
             this.skipEmpty = skipEmpty;
         }
 
         @Override
-        public IIntegerCloseableIterator iterator() {
-            final ICloseableIterator<IIntegerHistoricalEntry> entryIterator = entries == null ? null
+        public IIntegerIterator iterator() {
+            final IGenericIterator<IIntegerEntry> entryIterator = entries == null ? null
                     : entries.iterator();
-            return new IIntegerCloseableIterator() {
-                private IIntegerHistoricalEntry pending;
+            return new IIntegerIterator() {
+                private IIntegerEntry pending;
                 private boolean finished;
 
                 @Override
@@ -991,7 +991,7 @@ public class IntegerHistoricalCacheQuery
                         return false;
                     }
                     while (entryIterator.hasNext()) {
-                        final IIntegerHistoricalEntry entry = entryIterator.next();
+                        final IIntegerEntry entry = entryIterator.next();
                         if (skipEmpty && (entry == null || !entry.isValuePresent())) {
                             continue;
                         }
@@ -1003,7 +1003,7 @@ public class IntegerHistoricalCacheQuery
                 }
 
                 @Override
-                public int nextInteger() {
+                public int next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "IntegerHistoricalCacheQuery scalar values iterator end reached");
@@ -1026,22 +1026,22 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private static final class RangeFilteredKeysIterable implements ICloseableIterable<FDate> {
+    private static final class RangeFilteredKeysIterable implements IGenericIterable<FDate> {
 
-        private final ICloseableIterable<FDate> delegate;
+        private final IGenericIterable<FDate> delegate;
         private final FDate from;
         private final FDate to;
 
-        RangeFilteredKeysIterable(final ICloseableIterable<FDate> delegate, final FDate from, final FDate to) {
+        RangeFilteredKeysIterable(final IGenericIterable<FDate> delegate, final FDate from, final FDate to) {
             this.delegate = delegate;
             this.from = from;
             this.to = to;
         }
 
         @Override
-        public ICloseableIterator<FDate> iterator() {
-            final ICloseableIterator<FDate> iterator = delegate.iterator();
-            return new ICloseableIterator<FDate>() {
+        public IGenericIterator<FDate> iterator() {
+            final IGenericIterator<FDate> iterator = delegate.iterator();
+            return new IGenericIterator<FDate>() {
                 private FDate pending;
                 private boolean endReached;
 
@@ -1087,19 +1087,19 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private final class ElementFilterValidatingEntriesIterable implements ICloseableIterable<IIntegerHistoricalEntry> {
+    private final class ElementFilterValidatingEntriesIterable implements IGenericIterable<IIntegerEntry> {
 
-        private final ICloseableIterable<IIntegerHistoricalEntry> delegate;
+        private final IGenericIterable<IIntegerEntry> delegate;
 
-        ElementFilterValidatingEntriesIterable(final ICloseableIterable<IIntegerHistoricalEntry> delegate) {
+        ElementFilterValidatingEntriesIterable(final IGenericIterable<IIntegerEntry> delegate) {
             this.delegate = delegate;
         }
 
         @Override
-        public ICloseableIterator<IIntegerHistoricalEntry> iterator() {
-            final ICloseableIterator<IIntegerHistoricalEntry> iterator = delegate.iterator();
-            return new ICloseableIterator<IIntegerHistoricalEntry>() {
-                private IIntegerHistoricalEntry pending;
+        public IGenericIterator<IIntegerEntry> iterator() {
+            final IGenericIterator<IIntegerEntry> iterator = delegate.iterator();
+            return new IGenericIterator<IIntegerEntry>() {
+                private IIntegerEntry pending;
 
                 @Override
                 public boolean hasNext() {
@@ -1107,7 +1107,7 @@ public class IntegerHistoricalCacheQuery
                         return true;
                     }
                     while (iterator.hasNext()) {
-                        final IIntegerHistoricalEntry entry = iterator.next();
+                        final IIntegerEntry entry = iterator.next();
                         if (!elementFilter.isValid(entry.getKey(), entry)) {
                             throw FastNoSuchElementException.getInstance(
                                     "IntegerHistoricalCacheQuery: getEntries elementFilter found not valid element");
@@ -1119,12 +1119,12 @@ public class IntegerHistoricalCacheQuery
                 }
 
                 @Override
-                public IIntegerHistoricalEntry next() {
+                public IIntegerEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException
                                 .getInstance("IntegerHistoricalCacheQuery validated entries end reached");
                     }
-                    final IIntegerHistoricalEntry result = pending;
+                    final IIntegerEntry result = pending;
                     pending = null;
                     return result;
                 }
@@ -1139,7 +1139,7 @@ public class IntegerHistoricalCacheQuery
 
     }
 
-    private static final class CachedRangeEntriesIterable implements ICloseableIterable<IIntegerHistoricalEntry> {
+    private static final class CachedRangeEntriesIterable implements IGenericIterable<IIntegerEntry> {
 
         private final IntegerHistoricalCacheQuery future;
         private final FDate adjFrom;
@@ -1152,10 +1152,10 @@ public class IntegerHistoricalCacheQuery
         }
 
         @Override
-        public ICloseableIterator<IIntegerHistoricalEntry> iterator() {
-            return new ICloseableIterator<IIntegerHistoricalEntry>() {
+        public IGenericIterator<IIntegerEntry> iterator() {
+            return new IGenericIterator<IIntegerEntry>() {
                 private final FDate snapshot = future.getNextEntryHighestAllowedKeySnapshot();
-                private IIntegerHistoricalEntry nextEntry;
+                private IIntegerEntry nextEntry;
                 private FDate nextEntryKey;
 
                 {
@@ -1176,12 +1176,12 @@ public class IntegerHistoricalCacheQuery
                 }
 
                 @Override
-                public IIntegerHistoricalEntry next() {
+                public IIntegerEntry next() {
                     if (!hasNext()) {
                         throw FastNoSuchElementException.getInstance(
                                 "IntegerHistoricalCacheQuery cached range iterator end reached");
                     }
-                    final IIntegerHistoricalEntry currentEntry = nextEntry;
+                    final IIntegerEntry currentEntry = nextEntry;
                     final FDate currentEntryKey = nextEntryKey;
                     if (currentEntryKey.isAfterOrEqualToNotNullSafe(adjTo)) {
                         nextEntry = null;

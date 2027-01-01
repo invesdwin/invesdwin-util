@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
@@ -17,7 +17,7 @@ public class GenericHistoricalCachePreviousKeysQueryInterceptorSupport
     }
 
     @Override
-    public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         return null;
     }
 

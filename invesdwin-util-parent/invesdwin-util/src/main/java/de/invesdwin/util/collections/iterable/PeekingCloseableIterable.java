@@ -5,9 +5,9 @@ import javax.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 public class PeekingCloseableIterable<E> implements IPeekingCloseableIterable<E> {
 
-    private final ICloseableIterable<? extends E> delegate;
+    private final IGenericIterable<? extends E> delegate;
 
-    public PeekingCloseableIterable(final ICloseableIterable<? extends E> delegate) {
+    public PeekingCloseableIterable(final IGenericIterable<? extends E> delegate) {
         this.delegate = delegate;
     }
 

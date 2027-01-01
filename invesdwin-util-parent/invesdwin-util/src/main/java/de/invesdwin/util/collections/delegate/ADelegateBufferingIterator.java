@@ -4,8 +4,8 @@ import java.util.Iterator;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterator;
 import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
@@ -42,7 +42,7 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return getDelegate().iterator();
     }
 
@@ -67,33 +67,33 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
 
     @Override
     public boolean addAll(final IBufferingIterator<E> iterable) {
-        final ICloseableIterator<E> allowedElements = filterAllowedElements(iterable.iterator());
+        final IGenericIterator<E> allowedElements = filterAllowedElements(iterable.iterator());
         return getDelegate().addAll(allowedElements);
     }
 
     @Override
     public boolean addAll(final Iterable<? extends E> iterable) {
-        final ICloseableIterator<E> allowedElements = filterAllowedElements(
+        final IGenericIterator<E> allowedElements = filterAllowedElements(
                 WrapperCloseableIterable.maybeWrap(iterable).iterator());
         return getDelegate().addAll(allowedElements);
     }
 
     @Override
-    public boolean addAll(final ICloseableIterable<? extends E> iterable) {
-        final ICloseableIterator<E> allowedElements = filterAllowedElements(iterable.iterator());
+    public boolean addAll(final IGenericIterable<? extends E> iterable) {
+        final IGenericIterator<E> allowedElements = filterAllowedElements(iterable.iterator());
         return getDelegate().addAll(allowedElements);
     }
 
     @Override
-    public boolean addAll(final ICloseableIterator<? extends E> iterator) {
-        final ICloseableIterator<E> allowedElements = filterAllowedElements(iterator);
+    public boolean addAll(final IGenericIterator<? extends E> iterator) {
+        final IGenericIterator<E> allowedElements = filterAllowedElements(iterator);
         return getDelegate().addAll(allowedElements);
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public boolean addAll(final Iterator<? extends E> iterator) {
-        final ICloseableIterator<E> allowedElements = filterAllowedElements(
+        final IGenericIterator<E> allowedElements = filterAllowedElements(
                 WrapperCloseableIterator.maybeWrap(iterator));
         return getDelegate().addAll(allowedElements);
     }
@@ -113,7 +113,7 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
         return addAll(iterator);
     }
 
-    protected ICloseableIterator<E> filterAllowedElements(final ICloseableIterator<? extends E> c) {
+    protected IGenericIterator<E> filterAllowedElements(final IGenericIterator<? extends E> c) {
         return new ASkippingIterator<E>(c) {
 
             @Override
@@ -197,7 +197,7 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
     }
 
     @Override
-    public ICloseableIterable<E> snapshot() {
+    public IGenericIterable<E> snapshot() {
         return getDelegate().snapshot();
     }
 

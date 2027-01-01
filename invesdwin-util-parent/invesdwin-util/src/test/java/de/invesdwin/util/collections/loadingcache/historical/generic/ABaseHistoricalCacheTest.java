@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.bean.tuple.Pair;
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.list.Lists;
@@ -833,7 +833,7 @@ public abstract class ABaseHistoricalCacheTest {
             return new GenericHistoricalCacheRangeQueryInterceptorSupport<FDate>() {
 
                 @Override
-                public ICloseableIterable<IGenericHistoricalEntry<FDate>> getEntries(final FDate from, final FDate to) {
+                public IGenericIterable<IGenericHistoricalEntry<FDate>> getEntries(final FDate from, final FDate to) {
                     interceptorHits++;
                     final List<IGenericHistoricalEntry<FDate>> entries = new ArrayList<IGenericHistoricalEntry<FDate>>();
                     for (final FDate entity : entities) {
@@ -955,7 +955,7 @@ public abstract class ABaseHistoricalCacheTest {
             return new GenericHistoricalCacheRangeQueryInterceptorSupport<FDate>() {
 
                 @Override
-                public ICloseableIterable<IGenericHistoricalEntry<FDate>> getEntries(final FDate from, final FDate to) {
+                public IGenericIterable<IGenericHistoricalEntry<FDate>> getEntries(final FDate from, final FDate to) {
                     final List<IGenericHistoricalEntry<FDate>> entries = new ArrayList<IGenericHistoricalEntry<FDate>>();
                     for (final FDate entity : entities) {
                         if (!entity.isBeforeNotNullSafe(from) && !entity.isAfterNotNullSafe(to)) {

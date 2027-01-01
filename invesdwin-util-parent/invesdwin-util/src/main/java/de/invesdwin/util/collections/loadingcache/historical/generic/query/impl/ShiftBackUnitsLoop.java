@@ -4,8 +4,8 @@ import java.util.function.Function;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.time.date.FDate;
 
 @NotThreadSafe
@@ -36,12 +36,12 @@ public class ShiftBackUnitsLoop<V> {
         return prevValue;
     }
 
-    public void loop(final ICloseableIterable<? extends V> iterable) {
+    public void loop(final IGenericIterable<? extends V> iterable) {
         loop(iterable.iterator());
     }
 
-    public void loop(final ICloseableIterator<? extends V> iterator) {
-        try (ICloseableIterator<? extends V> rangeValuesReverse = iterator) {
+    public void loop(final IGenericIterator<? extends V> iterator) {
+        try (IGenericIterator<? extends V> rangeValuesReverse = iterator) {
             /*
              * workaround for determining next key with multiple values at the same millisecond (without this workaround
              * we would return a duplicate that might produce an endless loop)

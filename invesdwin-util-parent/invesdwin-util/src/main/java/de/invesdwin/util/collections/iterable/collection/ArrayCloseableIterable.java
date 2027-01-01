@@ -2,11 +2,11 @@ package de.invesdwin.util.collections.iterable.collection;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @Immutable
-public class ArrayCloseableIterable<E> implements ICloseableIterable<E> {
+public class ArrayCloseableIterable<E> implements IGenericIterable<E> {
 
     private final E[] array;
     private final int offset;
@@ -23,7 +23,7 @@ public class ArrayCloseableIterable<E> implements ICloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new ArrayCloseableIterator<>(array, offset, count);
     }
 

@@ -8,15 +8,15 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import org.agrona.UnsafeApi;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.collection.arraylist.ArrayListCloseableIterable;
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.lang.reflection.Reflections;
 
 @NotThreadSafe
-public class ArraySubListCloseableIterable<E> implements ICloseableIterable<E>, IFastToListProvider<E> {
+public class ArraySubListCloseableIterable<E> implements IGenericIterable<E>, IFastToListProvider<E> {
 
     public static final Class<?> SUBLIST_CLASS;
     public static final long SUBLIST_SIZE_FIELD_OFFSET;
@@ -61,7 +61,7 @@ public class ArraySubListCloseableIterable<E> implements ICloseableIterable<E>, 
      */
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         try {
             final int size = UnsafeApi.getInt(arraySubList, SUBLIST_SIZE_FIELD_OFFSET);
             if (cachedSize != size) {

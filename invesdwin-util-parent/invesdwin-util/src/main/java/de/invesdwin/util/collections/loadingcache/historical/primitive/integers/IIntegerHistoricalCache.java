@@ -17,12 +17,12 @@ public interface IIntegerHistoricalCache extends IBaseHistoricalCache {
 
     IIntegerHistoricalCacheQuery query();
 
-    IIntegerHistoricalEntry getEntryIfPresentUnadjusted(FDate key);
+    IIntegerEntry getEntryIfPresentUnadjusted(FDate key);
 
     void remove(FDate key);
 
-    IIntegerHistoricalEntry putEntry(FDate key, int value, boolean notifyPutListeners);
+    IIntegerEntry putEntry(FDate key, int value, boolean notifyPutListeners);
 
-    IIntegerHistoricalEntry putLoadedNullEntry(FDate key, boolean notifyPutListeners);
+    IIntegerEntry putMissingEntry(FDate key, boolean notifyPutListeners);
 
 }

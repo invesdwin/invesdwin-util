@@ -5,22 +5,22 @@ import java.util.concurrent.ExecutorService;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ACloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
-public class ProducerQueueIterable<E> implements ICloseableIterable<E> {
+public class ProducerQueueIterable<E> implements IGenericIterable<E> {
 
     private String name;
-    private ICloseableIterable<E> producer;
+    private IGenericIterable<E> producer;
     private int queueSize;
     private boolean utilizationDebugEnabled;
 
-    public ProducerQueueIterable(final String name, final ICloseableIterable<E> producer) {
+    public ProducerQueueIterable(final String name, final IGenericIterable<E> producer) {
         this(name, producer, AProducerQueueIterator.DEFAULT_QUEUE_SIZE);
     }
 
-    public ProducerQueueIterable(final String name, final ICloseableIterable<E> producer, final int queueSize) {
+    public ProducerQueueIterable(final String name, final IGenericIterable<E> producer, final int queueSize) {
         this.name = name;
         this.producer = producer;
         this.queueSize = queueSize;
@@ -30,7 +30,7 @@ public class ProducerQueueIterable<E> implements ICloseableIterable<E> {
     public ACloseableIterator<E> iterator() {
         final AProducerQueueIterator<E> iterator = new AProducerQueueIterator<E>(name, queueSize) {
             @Override
-            protected ICloseableIterator<E> newProducer() {
+            protected IGenericIterator<E> newProducer() {
                 return producer.iterator();
             }
 

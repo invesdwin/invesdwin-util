@@ -5,8 +5,8 @@ import java.util.Optional;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Iterables;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
@@ -143,25 +143,25 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public final ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys) {
+    public final IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys) {
         return getEntries(keys, assertValue);
     }
 
     @Override
-    public final ICloseableIterable<V> getValues(final Iterable<FDate> keys) {
+    public final IGenericIterable<V> getValues(final Iterable<FDate> keys) {
         return getValues(keys, assertValue);
     }
 
     /**
      * If a key returns null, it will get skipped.
      */
-    protected final ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys,
+    protected final IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final Iterable<FDate> keys,
             final GenericHistoricalCacheAssertValue assertValue) {
-        return new ICloseableIterable<IGenericHistoricalEntry<V>>() {
+        return new IGenericIterable<IGenericHistoricalEntry<V>>() {
             @Override
-            public ICloseableIterator<IGenericHistoricalEntry<V>> iterator() {
-                return new ICloseableIterator<IGenericHistoricalEntry<V>>() {
-                    private final ICloseableIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
+            public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
+                return new IGenericIterator<IGenericHistoricalEntry<V>>() {
+                    private final IGenericIterator<FDate> keysIterator = WrapperCloseableIterable.maybeWrap(keys)
                             .iterator();
                     private IGenericHistoricalEntry<V> pendingEntry;
 
@@ -203,13 +203,13 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
         };
     }
 
-    protected final ICloseableIterable<V> getValues(final Iterable<FDate> keys,
+    protected final IGenericIterable<V> getValues(final Iterable<FDate> keys,
             final GenericHistoricalCacheAssertValue assertValue) {
-        return new ICloseableIterable<V>() {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> entriesIterator = getEntries(keys,
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> entriesIterator = getEntries(keys,
                             assertValue).iterator();
 
                     @Override
@@ -266,24 +266,24 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
      * Fills the list with keys from the past.
      */
     @Override
-    public final ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public final IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         final IGenericHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return interceptor.getPreviousKeys(key, shiftBackUnits);
         }
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
-        final ICloseableIterable<FDate> iterableInterceptor = internalMethods.getQueryCore()
+        final IGenericIterable<FDate> iterableInterceptor = internalMethods.getQueryCore()
                 .getParent()
                 .getPreviousKeysQueryInterceptor()
                 .getPreviousKeys(key, shiftBackUnits);
         if (iterableInterceptor != null) {
             return iterableInterceptor;
         }
-        return new ICloseableIterable<FDate>() {
+        return new IGenericIterable<FDate>() {
             @Override
-            public ICloseableIterator<FDate> iterator() {
-                return new ICloseableIterator<FDate>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntries(key,
+            public IGenericIterator<FDate> iterator() {
+                return new IGenericIterator<FDate>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntries(key,
                             shiftBackUnits).iterator();
 
                     @Override
@@ -313,13 +313,13 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public final ICloseableIterable<V> getPreviousValues(final FDate key, final int shiftBackUnits) {
+    public final IGenericIterable<V> getPreviousValues(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
-        return new ICloseableIterable<V>() {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntries(key,
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> previousEntries = getPreviousEntries(key,
                             shiftBackUnits).iterator();
 
                     @Override
@@ -358,12 +358,12 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
      * Returns all keys in the given time range.
      */
     @Override
-    public ICloseableIterable<FDate> getKeys(final FDate from, final FDate to) {
+    public IGenericIterable<FDate> getKeys(final FDate from, final FDate to) {
         final IGenericHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
         if (interceptor != null) {
             return interceptor.getKeys(from, to);
         }
-        final ICloseableIterable<FDate> iterableInterceptor = internalMethods.getQueryCore()
+        final IGenericIterable<FDate> iterableInterceptor = internalMethods.getQueryCore()
                 .getParent()
                 .getRangeQueryInterceptor()
                 .getKeys(from, to);
@@ -375,13 +375,13 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public ICloseableIterable<FDate> getKeysCached(final FDate from, final FDate to) {
-        return new ICloseableIterable<FDate>() {
+    public IGenericIterable<FDate> getKeysCached(final FDate from, final FDate to) {
+        return new IGenericIterable<FDate>() {
             @Override
-            public ICloseableIterator<FDate> iterator() {
-                return new ICloseableIterator<FDate>() {
+            public IGenericIterator<FDate> iterator() {
+                return new IGenericIterator<FDate>() {
 
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> entriesIterator = getEntries(from, to)
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> entriesIterator = getEntries(from, to)
                             .iterator();
 
                     @Override
@@ -409,14 +409,14 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
-        final ICloseableIterable<? extends IGenericHistoricalEntry<V>> iterableInterceptor = internalMethods.getQueryCore()
+    public IGenericIterable<IGenericHistoricalEntry<V>> getEntries(final FDate from, final FDate to) {
+        final IGenericIterable<? extends IGenericHistoricalEntry<V>> iterableInterceptor = internalMethods.getQueryCore()
                 .getParent()
                 .getRangeQueryInterceptor()
                 .getEntries(from, to);
         if (iterableInterceptor != null) {
             if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
-                return (ICloseableIterable) iterableInterceptor;
+                return (IGenericIterable) iterableInterceptor;
             } else {
                 return new ASkippingIterable<IGenericHistoricalEntry<V>>(iterableInterceptor) {
                     @Override
@@ -435,15 +435,15 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getEntriesCached(final FDate from, final FDate to) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getEntriesCached(final FDate from, final FDate to) {
         final FDate adjFrom = FDates.max(FDates.MIN_DATE, from);
         final FDate highestAllowedKey = internalMethods.getHighestAllowedKey(true);
         final FDate adjTo = FDates.min(FDates.MAX_DATE, to, highestAllowedKey);
         final FDate nextEntryHighestAllowedKeySnapshot = FDates.min(FDates.MAX_DATE, highestAllowedKey);
-        return new ICloseableIterable<IGenericHistoricalEntry<V>>() {
+        return new IGenericIterable<IGenericHistoricalEntry<V>>() {
             @Override
-            public ICloseableIterator<IGenericHistoricalEntry<V>> iterator() {
-                return new ICloseableIterator<IGenericHistoricalEntry<V>>() {
+            public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
+                return new IGenericIterator<IGenericHistoricalEntry<V>>() {
                     private final GenericHistoricalCacheQueryWithFuture<V> future = newFutureEnabledQuery(
                             nextEntryHighestAllowedKeySnapshot);
                     private IGenericHistoricalEntry<V> nextEntry;
@@ -513,16 +513,16 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public ICloseableIterable<V> getValues(final FDate from, final FDate to) {
-        return new ICloseableIterable<V>() {
+    public IGenericIterable<V> getValues(final FDate from, final FDate to) {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
 
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> entriesIterator;
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> entriesIterator;
 
                     {
-                        final ICloseableIterable<IGenericHistoricalEntry<V>> entries = getEntries(from, to);
+                        final IGenericIterable<IGenericHistoricalEntry<V>> entries = getEntries(from, to);
                         entriesIterator = entries.iterator();
                     }
 
@@ -547,16 +547,16 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     @Override
-    public ICloseableIterable<V> getValuesCached(final FDate from, final FDate to) {
-        return new ICloseableIterable<V>() {
+    public IGenericIterable<V> getValuesCached(final FDate from, final FDate to) {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
 
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> entriesIterator;
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> entriesIterator;
 
                     {
-                        final ICloseableIterable<IGenericHistoricalEntry<V>> entries = getEntriesCached(from, to);
+                        final IGenericIterable<IGenericHistoricalEntry<V>> entries = getEntriesCached(from, to);
                         entriesIterator = entries.iterator();
                     }
 
@@ -859,7 +859,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
      * Fills the list with values from the past.
      */
     @Override
-    public final ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(final FDate key, final int shiftBackUnits) {
+    public final IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(final FDate key, final int shiftBackUnits) {
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
         return internalMethods.getQueryCore().getPreviousEntries(this, key, shiftBackUnits);
     }

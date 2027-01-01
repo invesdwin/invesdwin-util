@@ -9,7 +9,7 @@ public interface IIntegerHistoricalCachePutProvider {
 
     void put(FDate newKey, int newValue, FDate prevKey, int prevValue, boolean notifyPutListeners);
 
-    void put(FDate key, IIntegerHistoricalEntry newEntry, IIntegerHistoricalEntry prevEntry, boolean notifyPutListeners);
+    void put(FDate key, IIntegerEntry newEntry, IIntegerEntry prevEntry, boolean notifyPutListeners);
 
     void put(int newValue, boolean notifyPutListeners);
 

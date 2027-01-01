@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.query.recu
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
@@ -38,7 +38,7 @@ final class FullRecursionKeysResult
                 .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider(), parent.isThreadSafe());
     }
 
-    public ICloseableIterator<FDate> getFullRecursionKeys() {
+    public IGenericIterator<FDate> getFullRecursionKeys() {
         final BufferingIterator<FDate> data = maybeInit();
         return data.snapshot().iterator();
     }
@@ -46,7 +46,7 @@ final class FullRecursionKeysResult
     @Override
     protected BufferingIterator<FDate> initData() {
         final BufferingIterator<FDate> data = new BufferingIterator<>();
-        try (ICloseableIterator<FDate> values = parentQuery.getPreviousKeys(key, fullRecursionCount).iterator()) {
+        try (IGenericIterator<FDate> values = parentQuery.getPreviousKeys(key, fullRecursionCount).iterator()) {
             while (values.hasNext()) {
                 final FDate next = values.next();
                 final IndexedFDate indexedTime = adjustKey(parent, next);

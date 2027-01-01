@@ -4,22 +4,22 @@ import java.util.function.Function;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.time.date.FDate;
 
 @NotThreadSafe
-public class ShiftForwardUnitsLoopIterator<V> implements ICloseableIterator<V> {
+public class ShiftForwardUnitsLoopIterator<V> implements IGenericIterator<V> {
 
     private final FDate date;
     private final int shiftForwardUnits;
     private final Function<V, FDate> extractEndTimeF;
     private int shiftForwardRemaining;
-    private final ICloseableIterator<? extends V> delegate;
+    private final IGenericIterator<? extends V> delegate;
     private V cachedReadNext;
 
     public ShiftForwardUnitsLoopIterator(final FDate date, final int shiftForwardUnits,
-            final Function<V, FDate> extractEndTimeF, final ICloseableIterator<? extends V> delegate) {
+            final Function<V, FDate> extractEndTimeF, final IGenericIterator<? extends V> delegate) {
         this.date = date;
         this.shiftForwardUnits = shiftForwardUnits;
         this.shiftForwardRemaining = shiftForwardUnits;

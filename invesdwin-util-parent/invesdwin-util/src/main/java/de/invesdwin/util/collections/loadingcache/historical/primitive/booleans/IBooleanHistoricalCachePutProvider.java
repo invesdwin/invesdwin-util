@@ -9,7 +9,7 @@ public interface IBooleanHistoricalCachePutProvider {
 
     void put(FDate newKey, boolean newValue, FDate prevKey, boolean prevValue, boolean notifyPutListeners);
 
-    void put(FDate key, IBooleanHistoricalEntry newEntry, IBooleanHistoricalEntry prevEntry, boolean notifyPutListeners);
+    void put(FDate key, IBooleanEntry newEntry, IBooleanEntry prevEntry, boolean notifyPutListeners);
 
     void put(boolean newValue, boolean notifyPutListeners);
 

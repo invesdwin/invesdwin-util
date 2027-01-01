@@ -4,10 +4,11 @@ import java.util.Map.Entry;
 
 import de.invesdwin.util.collections.iterable.ATransformingIterable;
 import de.invesdwin.util.collections.iterable.ATransformingIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterator;
+import de.invesdwin.util.math.expression.lambda.IEvaluateGenericKey;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
@@ -27,6 +28,41 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
     }
 
     @SuppressWarnings("unchecked")
+    static <V> IGenericHistoricalEntry<V> valueOf(final IGenericHistoricalEntry<V> entry) {
+        return entry;
+    }
+
+    static <V> IGenericHistoricalEntry<V> valueOf(final FDate key, final V value) {
+        if (value == null) {
+            return null;
+        } else {
+            return valueOfNotNullSafe(key, value);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static <V> IGenericHistoricalEntry<V> valueOfNotNullSafe(final FDate key, final V value) {
+        if (value instanceof IGenericHistoricalEntry) {
+            return (IGenericHistoricalEntry<V>) value;
+        } else {
+            return ImmutableGenericHistoricalEntry.of(key, value);
+        }
+    }
+
+    static <V> IGenericHistoricalEntry<V> valueOf(final IEvaluateGenericKey<FDate> timeConverter, final long index,
+            final V value) {
+        if (value == null) {
+            return null;
+        } else {
+            return valueOfNotNullSafe(timeConverter, index, value);
+        }
+    }
+
+    static <V> IGenericHistoricalEntry<V> valueOfNotNullSafe(final IEvaluateGenericKey<FDate> timeConverter, final long index,
+            final V value) {
+        return ImmutableGenericHistoricalEntry.of(timeConverter.evaluateGeneric(index), value);
+    }
+
     static <T> IGenericHistoricalEntry<T> valueOf(final IGenericHistoricalValue<?> value) {
         if (value == null) {
             return null;
@@ -43,7 +79,7 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterable<FDate> unwrapEntryKeys(final ICloseableIterable<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterable<FDate> unwrapEntryKeys(final IGenericIterable<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {
@@ -56,7 +92,7 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterable<V> unwrapEntryValues(final ICloseableIterable<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterable<V> unwrapEntryValues(final IGenericIterable<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {
@@ -69,7 +105,7 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterator<FDate> unwrapEntryKeys(final ICloseableIterator<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterator<FDate> unwrapEntryKeys(final IGenericIterator<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {
@@ -82,7 +118,7 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterator<V> unwrapEntryValues(final ICloseableIterator<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterator<V> unwrapEntryValues(final IGenericIterator<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {
@@ -103,8 +139,8 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterator<IGenericHistoricalEntry<V>> skipEmpty(
-            final ICloseableIterator<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterator<IGenericHistoricalEntry<V>> skipEmpty(
+            final IGenericIterator<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {
@@ -118,8 +154,8 @@ public interface IGenericHistoricalEntry<V> extends Entry<FDate, V> {
         }
     }
 
-    static <V> ICloseableIterable<IGenericHistoricalEntry<V>> skipEmpty(
-            final ICloseableIterable<IGenericHistoricalEntry<V>> entries) {
+    static <V> IGenericIterable<IGenericHistoricalEntry<V>> skipEmpty(
+            final IGenericIterable<IGenericHistoricalEntry<V>> entries) {
         if (entries == null) {
             return null;
         } else {

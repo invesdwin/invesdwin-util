@@ -8,7 +8,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.math.Integers;
@@ -91,8 +91,8 @@ public class ShiftForwardUnitsLoopTest {
         }
     }
 
-    private ICloseableIterable<? extends FDate> request(final FDate request) {
-        final ICloseableIterable<FDate> dates = WrapperCloseableIterable.maybeWrap(DATES);
+    private IGenericIterable<? extends FDate> request(final FDate request) {
+        final IGenericIterable<FDate> dates = WrapperCloseableIterable.maybeWrap(DATES);
         return new ASkippingIterable<FDate>(dates) {
             @Override
             protected boolean skip(final FDate element) {

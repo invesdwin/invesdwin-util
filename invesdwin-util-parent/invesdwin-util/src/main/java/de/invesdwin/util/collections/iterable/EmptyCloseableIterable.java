@@ -21,7 +21,7 @@ public final class EmptyCloseableIterable<E> implements IPeekingCloseableIterabl
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         return EmptyCloseableIterator.getInstance();
     }
 

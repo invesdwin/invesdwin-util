@@ -3,18 +3,18 @@ package de.invesdwin.util.collections.iterable.skip;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.IPeekingCloseableIterator;
 import de.invesdwin.util.collections.iterable.PeekingCloseableIterator;
 import de.invesdwin.util.time.date.FDate;
 
 @NotThreadSafe
-public abstract class ASkipDuplicateKeysIterator<E> implements ICloseableIterator<E> {
+public abstract class ASkipDuplicateKeysIterator<E> implements IGenericIterator<E> {
 
     public static final boolean DEFAULT_KEEP_LAST_DUPLICATE = false;
     private final IPeekingCloseableIterator<E> delegate;
 
-    public ASkipDuplicateKeysIterator(final ICloseableIterator<? extends E> delegate) {
+    public ASkipDuplicateKeysIterator(final IGenericIterator<? extends E> delegate) {
         this.delegate = new PeekingCloseableIterator<>(delegate);
     }
 

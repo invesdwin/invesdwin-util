@@ -5,7 +5,7 @@ import java.util.Set;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 
@@ -41,7 +41,7 @@ public class ConcurrentFastIterableDelegateSet<E> extends ASynchronizedFastItera
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         final E[] arrayCopy = array;
         if (arrayCopy != null) {
             return new ArrayCloseableIterator<>(arrayCopy);

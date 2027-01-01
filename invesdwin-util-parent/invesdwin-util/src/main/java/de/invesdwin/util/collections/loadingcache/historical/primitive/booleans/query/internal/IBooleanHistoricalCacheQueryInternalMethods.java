@@ -1,6 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal;
 
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.IBooleanHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.time.date.FDate;
 
@@ -14,7 +14,7 @@ public interface IBooleanHistoricalCacheQueryInternalMethods {
         return null;
     }
 
-    default IBooleanHistoricalEntry getNextEntryInitialEntry() {
+    default IBooleanEntry getNextEntryInitialEntry() {
         return null;
     }
 

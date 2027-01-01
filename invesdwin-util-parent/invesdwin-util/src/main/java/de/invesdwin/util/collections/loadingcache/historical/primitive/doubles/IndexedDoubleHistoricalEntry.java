@@ -8,18 +8,17 @@ import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
-public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntry {
+public final class IndexedDoubleHistoricalEntry implements IDoubleEntry {
 
     private static final byte UNLOADED = 0;
-    private static final byte LOADED_NULL = 1;
-    private static final byte LOADED_PRESENT = 2;
+    private static final byte LOADED = 1;
 
     private final int parentIdentityHashCode;
     private final ILock lock;
     private volatile IDoubleHistoricalCacheInternalMethods loadValueInternalMethods;
     private volatile FDate key;
     private volatile byte valueState;
-    private volatile double value;
+    private volatile double value = Double.NaN;
     private volatile FDate prevKey;
     private volatile FDate nextKey;
     private volatile boolean prevKeyComputed;
@@ -40,14 +39,15 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
         this.lock = newLock(internalMethods);
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
-        this.valueState = LOADED_PRESENT;
+        this.valueState = LOADED;
         this.value = value;
     }
 
-    public static IndexedDoubleHistoricalEntry loadedNull(final IDoubleHistoricalCacheInternalMethods internalMethods,
+    public static IndexedDoubleHistoricalEntry loadedMissing(final IDoubleHistoricalCacheInternalMethods internalMethods,
             final FDate key) {
         final IndexedDoubleHistoricalEntry entry = new IndexedDoubleHistoricalEntry(internalMethods, key);
-        entry.valueState = LOADED_NULL;
+        entry.valueState = LOADED;
+        entry.value = Double.NaN;
         entry.loadValueInternalMethods = null;
         return entry;
     }
@@ -63,27 +63,18 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
     }
 
     @Override
-    public boolean isValuePresent() {
-        return valueState == LOADED_PRESENT;
-    }
-
-    @Override
-    public double getDoubleValue() {
+    public double getValue() {
         final IDoubleHistoricalCacheInternalMethods loadValueInternalMethodsCopy = loadValueInternalMethods;
         if (loadValueInternalMethodsCopy != null) {
             loadValue(loadValueInternalMethodsCopy);
             loadValueInternalMethods = null;
         }
-        if (valueState == LOADED_PRESENT) {
-            return value;
-        } else {
-            return Double.NaN;
-        }
+        return value;
     }
 
     @Override
-    public double getDoubleValueIfPresent() {
-        if (valueState == LOADED_PRESENT) {
+    public double getValueIfPresent() {
+        if (valueState == LOADED) {
             return value;
         } else {
             return Double.NaN;
@@ -102,7 +93,7 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_PRESENT;
+            this.valueState = LOADED;
             this.value = value;
             this.loadValueInternalMethods = null;
         } finally {
@@ -110,13 +101,13 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
         }
     }
 
-    public void setLoadedNull(final IDoubleHistoricalCacheInternalMethods internalMethods, final FDate key) {
+    public void setLoadedMissing(final IDoubleHistoricalCacheInternalMethods internalMethods, final FDate key) {
         lock.lock();
         try {
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_NULL;
+            this.valueState = LOADED;
             this.value = Double.NaN;
             this.loadValueInternalMethods = null;
         } finally {
@@ -145,19 +136,14 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
         }
         final FDate loadingKey = key;
         final long observedRevision = valueRevision;
-        final Double loaded = internalMethods.newLoadValue().evaluateDoubleNullable(loadingKey);
+        final double loaded = internalMethods.newLoadValue().evaluateDouble(loadingKey);
         lock.lock();
         try {
             if (valueState != UNLOADED || observedRevision != valueRevision) {
                 return;
             }
-            if (loaded == null) {
-                valueState = LOADED_NULL;
-                value = Double.NaN;
-            } else {
-                valueState = LOADED_PRESENT;
-                value = loaded.doubleValue();
-            }
+            valueState = LOADED;
+            value = loaded;
             loadValueInternalMethods = null;
         } finally {
             lock.unlock();
@@ -292,27 +278,25 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(IndexedDoubleHistoricalEntry.class, Boolean.valueOf(isValuePresent()),
-                Double.valueOf(getDoubleValue()));
+        return Objects.hashCode(IndexedDoubleHistoricalEntry.class, Double.valueOf(getValue()));
     }
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof IDoubleHistoricalEntry) {
-            final IDoubleHistoricalEntry cObj = (IDoubleHistoricalEntry) obj;
-            return Objects.equals(getKey(), cObj.getKey()) && isValuePresent() == cObj.isValuePresent()
-                    && (!isValuePresent() || Objects.equals(getDoubleValue(), cObj.getDoubleValue()));
+        if (obj instanceof IDoubleEntry) {
+            final IDoubleEntry cObj = (IDoubleEntry) obj;
+            return Objects.equals(getKey(), cObj.getKey()) && Double.compare(getValue(), cObj.getValue()) == 0;
         }
         return false;
     }
 
-    public static IDoubleHistoricalEntry maybeExtractKey(final IDoubleHistoricalCacheInternalMethods internalMethods,
+    public static IDoubleEntry maybeExtractKey(final IDoubleHistoricalCacheInternalMethods internalMethods,
             final FDate key, final double value) {
         return new IndexedDoubleHistoricalEntry(internalMethods, key, value);
     }
 
-    public static IDoubleHistoricalEntry maybeExtractKey(final IDoubleHistoricalCacheInternalMethods internalMethods,
-            final FDate key, final IDoubleHistoricalEntry value) {
+    public static IDoubleEntry maybeExtractKey(final IDoubleHistoricalCacheInternalMethods internalMethods,
+            final FDate key, final IDoubleEntry value) {
         if (value == null) {
             return null;
         }
@@ -323,15 +307,15 @@ public final class IndexedDoubleHistoricalEntry implements IDoubleHistoricalEntr
             }
         }
         if (value.isValuePresent()) {
-            return new IndexedDoubleHistoricalEntry(internalMethods, value.getKey(), value.getDoubleValue());
+            return new IndexedDoubleHistoricalEntry(internalMethods, value.getKey(), value.getValue());
         } else {
-            return loadedNull(internalMethods, value.getKey());
+            return loadedMissing(internalMethods, value.getKey());
         }
     }
 
     @Override
     public String toString() {
-        return key + " -> " + (valueState == LOADED_PRESENT ? Double.toString(value) : "null");
+        return key + " -> " + Double.toString(getValue());
     }
 
 }

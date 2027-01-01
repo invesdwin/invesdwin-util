@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans
 
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryCore;
-import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 
@@ -22,9 +22,9 @@ public interface IBooleanHistoricalCacheInternalMethods {
 
     IBooleanHistoricalCacheSizeQueryInterceptor getSizeQueryInterceptor();
 
-    IEvaluateBooleanNullableFDate newLoadValue();
+    IEvaluateBooleanFDate newLoadValue();
 
-    IEvaluateGenericFDate<IBooleanHistoricalEntry> newComputeEntry();
+    IEvaluateGenericFDate<IBooleanEntry> newComputeEntry();
 
     FDate calculatePreviousKey(FDate key);
 
@@ -44,7 +44,7 @@ public interface IBooleanHistoricalCacheInternalMethods {
 
     void remove(FDate key);
 
-    void putDirectly(FDate key, IBooleanHistoricalEntry value);
+    void putDirectly(FDate key, IBooleanEntry value);
 
     void invokeRefreshIfRequested();
 

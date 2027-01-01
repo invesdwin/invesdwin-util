@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryCore;
-import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 
@@ -22,9 +22,9 @@ public interface IDoubleHistoricalCacheInternalMethods {
 
     IDoubleHistoricalCacheSizeQueryInterceptor getSizeQueryInterceptor();
 
-    IEvaluateDoubleNullableFDate newLoadValue();
+    IEvaluateDoubleFDate newLoadValue();
 
-    IEvaluateGenericFDate<IDoubleHistoricalEntry> newComputeEntry();
+    IEvaluateGenericFDate<IDoubleEntry> newComputeEntry();
 
     FDate calculatePreviousKey(FDate key);
 
@@ -44,7 +44,7 @@ public interface IDoubleHistoricalCacheInternalMethods {
 
     void remove(FDate key);
 
-    void putDirectly(FDate key, IDoubleHistoricalEntry value);
+    void putDirectly(FDate key, IDoubleEntry value);
 
     void invokeRefreshIfRequested();
 

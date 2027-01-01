@@ -3,13 +3,13 @@ package de.invesdwin.util.collections.iterable.bytebuffer;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.marshallers.serde.ISerde;
 import de.invesdwin.util.streams.buffer.bytes.IByteBuffer;
 
 @NotThreadSafe
-public class ReverseByteBufferCloseableIterator<E> implements ICloseableIterator<E> {
+public class ReverseByteBufferCloseableIterator<E> implements IGenericIterator<E> {
 
     private final IByteBuffer buffer;
     private final ISerde<E> serde;

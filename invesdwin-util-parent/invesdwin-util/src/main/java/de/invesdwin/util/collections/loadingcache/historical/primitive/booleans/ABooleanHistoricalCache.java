@@ -40,7 +40,7 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
-import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
@@ -196,7 +196,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
     }
 
-    protected abstract IEvaluateBooleanNullableFDate newLoadValue();
+    protected abstract IEvaluateBooleanFDate newLoadValue();
 
     protected <T> ILoadingCache<FDate, T> newLoadingCacheProvider(final Function<FDate, T> loadValue,
             final Integer maximumSize, final boolean threadSafe) {
@@ -377,7 +377,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
     }
 
     @Override
-    public IBooleanHistoricalEntry getEntryIfPresentUnadjusted(final FDate key) {
+    public IBooleanEntry getEntryIfPresentUnadjusted(final FDate key) {
         return getValuesMap().getIfPresent(key);
     }
 
@@ -461,11 +461,11 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
     }
 
     @Override
-    public IBooleanHistoricalEntry putEntry(final FDate key, final boolean value, final boolean notifyPutListeners) {
+    public IBooleanEntry putEntry(final FDate key, final boolean value, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IBooleanHistoricalEntry entry = shiftKeyProvider.put(key, value);
+        final IBooleanEntry entry = shiftKeyProvider.put(key, value);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
         }
@@ -473,11 +473,11 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
     }
 
     @Override
-    public IBooleanHistoricalEntry putLoadedNullEntry(final FDate key, final boolean notifyPutListeners) {
+    public IBooleanEntry putMissingEntry(final FDate key, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IBooleanHistoricalEntry entry = shiftKeyProvider.maybeWrapLoadedNull(key);
+        final IBooleanEntry entry = shiftKeyProvider.maybeWrapMissing(key);
         shiftKeyProvider.put(key, entry);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
@@ -517,7 +517,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         return null;
     }
 
-    private final class LazyBooleanValuesMap extends DelegateLoadingCache<FDate, IBooleanHistoricalEntry>
+    private final class LazyBooleanValuesMap extends DelegateLoadingCache<FDate, IBooleanEntry>
             implements IBooleanHistoricalValuesMap {
 
         private LazyBooleanValuesMap() {
@@ -540,7 +540,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public void putDirectly(final FDate key, final IBooleanHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IBooleanEntry value) {
             getDelegate().putDirectly(key, value);
         }
 
@@ -561,31 +561,27 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
     }
 
-    public class BooleanValuesMap extends ADelegateLoadingCache<FDate, IBooleanHistoricalEntry>
+    public class BooleanValuesMap extends ADelegateLoadingCache<FDate, IBooleanEntry>
             implements IBooleanHistoricalValuesMap {
 
         @Override
-        public IBooleanHistoricalEntry get(final FDate key) {
+        public IBooleanEntry get(final FDate key) {
             invokeRefreshIfRequested();
             return super.get(key);
         }
 
-        protected IBooleanHistoricalEntry superGet(final FDate key) {
+        protected IBooleanEntry superGet(final FDate key) {
             return super.get(key);
         }
 
         @Override
-        protected ILoadingCache<FDate, IBooleanHistoricalEntry> newDelegate() {
+        protected ILoadingCache<FDate, IBooleanEntry> newDelegate() {
             final Integer size = initialMaximumSize;
             final boolean threadSafe = isThreadSafe();
-            final IEvaluateBooleanNullableFDate loadValueF = internalMethods.newLoadValue();
+            final IEvaluateBooleanFDate loadValueF = internalMethods.newLoadValue();
             return newLoadingCacheProvider(key -> {
                 try {
-                    final Boolean loaded = loadValueF.evaluateBooleanNullable(key);
-                    if (loaded == null) {
-                        return shiftKeyProvider.maybeWrapLoadedNull(key);
-                    }
-                    return shiftKeyProvider.maybeWrap(key, loaded.booleanValue());
+                    return shiftKeyProvider.maybeWrap(key, loadValueF.evaluateBoolean(key));
                 } catch (final Throwable t) {
                     throw new RuntimeException("At: " + ABooleanHistoricalCache.this.toString(), t);
                 }
@@ -593,12 +589,12 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public void put(final FDate key, final IBooleanHistoricalEntry value) {
+        public void put(final FDate key, final IBooleanEntry value) {
             shiftKeyProvider.put(key, value);
         }
 
         @Override
-        public void putDirectly(final FDate key, final IBooleanHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IBooleanEntry value) {
             super.put(key, value);
         }
     }
@@ -606,8 +602,8 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
     private final class BooleanHistoricalCacheInternalMethods implements IBooleanHistoricalCacheInternalMethods {
 
         private final int parentIdentityHashCode = System.identityHashCode(ABooleanHistoricalCache.this);
-        private IEvaluateBooleanNullableFDate loadValueF;
-        private IEvaluateGenericFDate<IBooleanHistoricalEntry> computeEntryF;
+        private IEvaluateBooleanFDate loadValueF;
+        private IEvaluateGenericFDate<IBooleanEntry> computeEntryF;
 
         @Override
         public IBooleanHistoricalCacheQueryCore getQueryCore() {
@@ -645,7 +641,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IEvaluateBooleanNullableFDate newLoadValue() {
+        public IEvaluateBooleanFDate newLoadValue() {
             if (loadValueF == null) {
                 loadValueF = ABooleanHistoricalCache.this.newLoadValue();
             }
@@ -653,15 +649,11 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IEvaluateGenericFDate<IBooleanHistoricalEntry> newComputeEntry() {
+        public IEvaluateGenericFDate<IBooleanEntry> newComputeEntry() {
             if (computeEntryF == null) {
-                final IEvaluateBooleanNullableFDate loadValue = newLoadValue();
+                final IEvaluateBooleanFDate loadValue = newLoadValue();
                 computeEntryF = key -> {
-                    final Boolean loaded = loadValue.evaluateBooleanNullable(key);
-                    if (loaded == null) {
-                        return ImmutableBooleanHistoricalEntry.ofLoadedNull(key);
-                    }
-                    return ImmutableBooleanHistoricalEntry.of(key, loaded.booleanValue());
+                    return ImmutableBooleanHistoricalEntry.of(key, loadValue.evaluateBoolean(key));
                 };
             }
             return computeEntryF;
@@ -713,7 +705,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public void putDirectly(final FDate key, final IBooleanHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IBooleanEntry value) {
             getValuesMap().putDirectly(key, value);
         }
 
@@ -783,7 +775,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
 
     private final class InnerShiftKeyProvider implements IBooleanHistoricalCacheShiftKeyProvider {
 
-        private final Function<FDate, IBooleanHistoricalEntry> computeEmpty =
+        private final Function<FDate, IBooleanEntry> computeEmpty =
                 t -> new IndexedBooleanHistoricalEntry(internalMethods, t);
 
         private void putOrderedPair(final FDate previousKey, final boolean previousValue, final FDate nextKey,
@@ -843,7 +835,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
             return shiftKeyDelegate != null && shiftKeyDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
         }
         @Override
-        public IBooleanHistoricalEntry maybeWrap(final FDate key, final boolean value) {
+        public IBooleanEntry maybeWrap(final FDate key, final boolean value) {
             if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {
                 final FDate extractedKey = ABooleanHistoricalCache.this.extractKey(key, value);
                 return IndexedBooleanHistoricalEntry.maybeExtractKey(internalMethods, extractedKey, value);
@@ -852,7 +844,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IBooleanHistoricalEntry maybeWrap(final FDate key, final IBooleanHistoricalEntry value) {
+        public IBooleanEntry maybeWrap(final FDate key, final IBooleanEntry value) {
             if (shiftKeyDelegate != null) {
                 return value;
             }
@@ -860,13 +852,13 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IBooleanHistoricalEntry maybeWrapLoadedNull(final FDate key) {
-            return IndexedBooleanHistoricalEntry.loadedNull(internalMethods, key);
+        public IBooleanEntry maybeWrapMissing(final FDate key) {
+            return IndexedBooleanHistoricalEntry.loadedMissing(internalMethods, key);
         }
 
         @Override
-        public IBooleanHistoricalEntry putEmpty(final FDate previousKey, final FDate valueKey,
-                final IBooleanHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IBooleanEntry putMissing(final FDate previousKey, final FDate valueKey,
+                final IBooleanEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedBooleanHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedBooleanHistoricalEntry) {
                 entry = (IndexedBooleanHistoricalEntry) shiftKeyValueEntry;
@@ -883,8 +875,8 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IBooleanHistoricalEntry put(final FDate previousKey, final FDate valueKey, final boolean value,
-                final IBooleanHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IBooleanEntry put(final FDate previousKey, final FDate valueKey, final boolean value,
+                final IBooleanEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedBooleanHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedBooleanHistoricalEntry) {
                 entry = (IndexedBooleanHistoricalEntry) shiftKeyValueEntry;
@@ -902,19 +894,19 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public IBooleanHistoricalEntry put(final FDate key, final IBooleanHistoricalEntry value) {
+        public IBooleanEntry put(final FDate key, final IBooleanEntry value) {
             final IndexedBooleanHistoricalEntry entry =
                     (IndexedBooleanHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             if (value != null && value.isValuePresent()) {
-                entry.setValue(internalMethods, key, value.getBooleanValue());
+                entry.setValue(internalMethods, key, value.getValue());
             } else {
-                entry.setLoadedNull(internalMethods, key);
+                entry.setLoadedMissing(internalMethods, key);
             }
             return entry;
         }
 
         @Override
-        public IBooleanHistoricalEntry put(final FDate key, final boolean value) {
+        public IBooleanEntry put(final FDate key, final boolean value) {
             final FDate extractedKey = shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
                     ? ABooleanHistoricalCache.this.extractKey(key, value)
                     : key;
@@ -947,17 +939,17 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         }
 
         @Override
-        public void put(final FDate key, final IBooleanHistoricalEntry newEntry, final IBooleanHistoricalEntry prevEntry,
+        public void put(final FDate key, final IBooleanEntry newEntry, final IBooleanEntry prevEntry,
                 final boolean notifyPutListeners) {
             if (!cachingEnabled || newEntry == null || !newEntry.isValuePresent()) {
                 return;
             }
             shiftKeyProvider.put(key, newEntry);
             if (prevEntry != null && prevEntry.isValuePresent()) {
-                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getBooleanValue());
+                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getValue());
             }
             if (notifyPutListeners && prevEntry != null) {
-                notifyPutPrevious(prevEntry.getKey(), newEntry.getBooleanValue(), key);
+                notifyPutPrevious(prevEntry.getKey(), newEntry.getValue(), key);
             }
         }
 

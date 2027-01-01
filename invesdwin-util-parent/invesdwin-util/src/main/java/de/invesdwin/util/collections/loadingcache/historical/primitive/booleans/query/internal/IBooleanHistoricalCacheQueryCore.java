@@ -1,16 +1,16 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.IBooleanHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IBooleanHistoricalCacheQueryCore {
 
-    IBooleanHistoricalEntry getPreviousEntry(IBooleanHistoricalCacheQuery query, FDate key, int shiftBackUnits);
+    IBooleanEntry getPreviousEntry(IBooleanHistoricalCacheQuery query, FDate key, int shiftBackUnits);
 
-    ICloseableIterable<IBooleanHistoricalEntry> getPreviousEntries(IBooleanHistoricalCacheQuery query, FDate key,
+    IGenericIterable<IBooleanEntry> getPreviousEntries(IBooleanHistoricalCacheQuery query, FDate key,
             int shiftBackUnits);
 
     IBooleanHistoricalCacheInternalMethods getParent();
@@ -21,15 +21,15 @@ public interface IBooleanHistoricalCacheQueryCore {
 
     boolean getValue(IBooleanHistoricalCacheQuery query, FDate key, BooleanHistoricalCacheAssertValue assertValue);
 
-    IBooleanHistoricalEntry getEntry(IBooleanHistoricalCacheQuery query, FDate key,
+    IBooleanEntry getEntry(IBooleanHistoricalCacheQuery query, FDate key,
             BooleanHistoricalCacheAssertValue assertValue);
 
-    ICloseableIterable<IBooleanHistoricalEntry> getNextEntries(IBooleanHistoricalCacheQuery query, FDate key,
+    IGenericIterable<IBooleanEntry> getNextEntries(IBooleanHistoricalCacheQuery query, FDate key,
             int shiftForwardUnits);
 
-    IBooleanHistoricalEntry getNextEntry(IBooleanHistoricalCacheQuery query, FDate key, int shiftForwardUnits);
+    IBooleanEntry getNextEntry(IBooleanHistoricalCacheQuery query, FDate key, int shiftForwardUnits);
 
-    IBooleanHistoricalEntry computeEntry(IBooleanHistoricalCacheQuery query, FDate key,
+    IBooleanEntry computeEntry(IBooleanHistoricalCacheQuery query, FDate key,
             BooleanHistoricalCacheAssertValue assertValue);
 
     void putPrevious(FDate previousKey, boolean value, FDate valueKey);

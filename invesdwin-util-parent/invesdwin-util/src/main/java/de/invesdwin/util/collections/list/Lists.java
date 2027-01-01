@@ -19,8 +19,8 @@ import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.delegate.ADelegateList;
 import de.invesdwin.util.collections.fast.IFastIterableList;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.list.internal.AListsStaticFacade;
 import de.invesdwin.util.error.FastIndexOutOfBoundsException;
@@ -103,7 +103,7 @@ public final class Lists extends AListsStaticFacade {
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toListWithoutHasNext(final ICloseableIterator<? extends E> iterator, final List<E> list) {
+    public static <E> List<E> toListWithoutHasNext(final IGenericIterator<? extends E> iterator, final List<E> list) {
         if (iterator instanceof IFastToListProvider) {
             final IFastToListProvider<E> cIterator = (IFastToListProvider<E>) iterator;
             return cIterator.toList(list);
@@ -124,7 +124,7 @@ public final class Lists extends AListsStaticFacade {
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toListWithoutHasNext(final ICloseableIterable<? extends E> iterable, final List<E> list) {
+    public static <E> List<E> toListWithoutHasNext(final IGenericIterable<? extends E> iterable, final List<E> list) {
         final Iterable<E> unwrapped = WrapperCloseableIterable.maybeUnwrap(iterable);
         if (unwrapped instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) unwrapped;
@@ -137,12 +137,12 @@ public final class Lists extends AListsStaticFacade {
         }
     }
 
-    public static <E> List<E> toListWithoutHasNext(final ICloseableIterator<? extends E> iterator) {
+    public static <E> List<E> toListWithoutHasNext(final IGenericIterator<? extends E> iterator) {
         return toListWithoutHasNext(iterator, new ArrayList<E>());
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toListWithoutHasNext(final ICloseableIterable<? extends E> iterable) {
+    public static <E> List<E> toListWithoutHasNext(final IGenericIterable<? extends E> iterable) {
         final Iterable<E> unwrapped = WrapperCloseableIterable.maybeUnwrap(iterable);
         if (unwrapped instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) unwrapped;
@@ -152,7 +152,7 @@ public final class Lists extends AListsStaticFacade {
         } else if (unwrapped instanceof Collection) {
             return new ArrayList<E>((Collection<E>) unwrapped);
         }
-        final ICloseableIterator<? extends E> iterator;
+        final IGenericIterator<? extends E> iterator;
         try {
             iterator = iterable.iterator();
         } catch (final NoSuchElementException e) {
@@ -162,7 +162,7 @@ public final class Lists extends AListsStaticFacade {
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toList(final ICloseableIterator<? extends E> iterator, final List<E> list) {
+    public static <E> List<E> toList(final IGenericIterator<? extends E> iterator, final List<E> list) {
         if (iterator instanceof IFastToListProvider) {
             final IFastToListProvider<E> cIterator = (IFastToListProvider<E>) iterator;
             return cIterator.toList(list);
@@ -179,7 +179,7 @@ public final class Lists extends AListsStaticFacade {
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toList(final ICloseableIterable<? extends E> iterable, final List<E> list) {
+    public static <E> List<E> toList(final IGenericIterable<? extends E> iterable, final List<E> list) {
         final Iterable<E> unwrapped = WrapperCloseableIterable.maybeUnwrap(iterable);
         if (unwrapped instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) unwrapped;
@@ -188,7 +188,7 @@ public final class Lists extends AListsStaticFacade {
             list.addAll((Collection<E>) unwrapped);
             return list;
         } else {
-            final ICloseableIterator<? extends E> iterator;
+            final IGenericIterator<? extends E> iterator;
             try {
                 iterator = iterable.iterator();
             } catch (final NoSuchElementException e) {
@@ -198,12 +198,12 @@ public final class Lists extends AListsStaticFacade {
         }
     }
 
-    public static <E> List<E> toList(final ICloseableIterator<? extends E> iterator) {
+    public static <E> List<E> toList(final IGenericIterator<? extends E> iterator) {
         return toList(iterator, new ArrayList<E>());
     }
 
     @SuppressWarnings("unchecked")
-    public static <E> List<E> toList(final ICloseableIterable<? extends E> iterable) {
+    public static <E> List<E> toList(final IGenericIterable<? extends E> iterable) {
         final Iterable<E> unwrapped = WrapperCloseableIterable.maybeUnwrap(iterable);
         if (unwrapped instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) unwrapped;
@@ -218,8 +218,8 @@ public final class Lists extends AListsStaticFacade {
 
     @SuppressWarnings("unchecked")
     public static <E> List<E> toList(final Iterable<? extends E> c) {
-        if (c instanceof ICloseableIterable) {
-            return toList((ICloseableIterable<E>) c);
+        if (c instanceof IGenericIterable) {
+            return toList((IGenericIterable<E>) c);
         } else if (c instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) c;
             return cUnwrapped.toList();
@@ -243,8 +243,8 @@ public final class Lists extends AListsStaticFacade {
 
     @SuppressWarnings("unchecked")
     public static <E> List<E> toList(final Iterable<? extends E> c, final List<E> list) {
-        if (c instanceof ICloseableIterable) {
-            return toList((ICloseableIterable<E>) c, list);
+        if (c instanceof IGenericIterable) {
+            return toList((IGenericIterable<E>) c, list);
         } else if (c instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) c;
             return cUnwrapped.toList(list);
@@ -274,8 +274,8 @@ public final class Lists extends AListsStaticFacade {
 
     @SuppressWarnings("unchecked")
     public static <E> List<E> toListWithoutHasNext(final Iterable<? extends E> c) {
-        if (c instanceof ICloseableIterable) {
-            return toListWithoutHasNext((ICloseableIterable<E>) c);
+        if (c instanceof IGenericIterable) {
+            return toListWithoutHasNext((IGenericIterable<E>) c);
         } else if (c instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) c;
             return cUnwrapped.toList();
@@ -289,8 +289,8 @@ public final class Lists extends AListsStaticFacade {
 
     @SuppressWarnings("unchecked")
     public static <E> List<E> toListWithoutHasNext(final Iterable<? extends E> c, final List<E> list) {
-        if (c instanceof ICloseableIterable) {
-            return toListWithoutHasNext((ICloseableIterable<E>) c, list);
+        if (c instanceof IGenericIterable) {
+            return toListWithoutHasNext((IGenericIterable<E>) c, list);
         } else if (c instanceof IFastToListProvider) {
             final IFastToListProvider<E> cUnwrapped = (IFastToListProvider<E>) c;
             return cUnwrapped.toList(list);

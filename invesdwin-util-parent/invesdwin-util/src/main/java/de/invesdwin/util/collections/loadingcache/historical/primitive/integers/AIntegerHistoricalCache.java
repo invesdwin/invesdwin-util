@@ -40,7 +40,7 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IIntegerHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
-import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
@@ -196,7 +196,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
     }
 
-    protected abstract IEvaluateIntegerNullableFDate newLoadValue();
+    protected abstract IEvaluateIntegerFDate newLoadValue();
 
     protected <T> ILoadingCache<FDate, T> newLoadingCacheProvider(final Function<FDate, T> loadValue,
             final Integer maximumSize, final boolean threadSafe) {
@@ -377,7 +377,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
     }
 
     @Override
-    public IIntegerHistoricalEntry getEntryIfPresentUnadjusted(final FDate key) {
+    public IIntegerEntry getEntryIfPresentUnadjusted(final FDate key) {
         return getValuesMap().getIfPresent(key);
     }
 
@@ -461,11 +461,11 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
     }
 
     @Override
-    public IIntegerHistoricalEntry putEntry(final FDate key, final int value, final boolean notifyPutListeners) {
+    public IIntegerEntry putEntry(final FDate key, final int value, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IIntegerHistoricalEntry entry = shiftKeyProvider.put(key, value);
+        final IIntegerEntry entry = shiftKeyProvider.put(key, value);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
         }
@@ -473,11 +473,11 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
     }
 
     @Override
-    public IIntegerHistoricalEntry putLoadedNullEntry(final FDate key, final boolean notifyPutListeners) {
+    public IIntegerEntry putMissingEntry(final FDate key, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IIntegerHistoricalEntry entry = shiftKeyProvider.maybeWrapLoadedNull(key);
+        final IIntegerEntry entry = shiftKeyProvider.maybeWrapMissing(key);
         shiftKeyProvider.put(key, entry);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
@@ -517,7 +517,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         return null;
     }
 
-    private final class LazyIntegerValuesMap extends DelegateLoadingCache<FDate, IIntegerHistoricalEntry>
+    private final class LazyIntegerValuesMap extends DelegateLoadingCache<FDate, IIntegerEntry>
             implements IIntegerHistoricalValuesMap {
 
         private LazyIntegerValuesMap() {
@@ -540,7 +540,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public void putDirectly(final FDate key, final IIntegerHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IIntegerEntry value) {
             getDelegate().putDirectly(key, value);
         }
 
@@ -561,31 +561,27 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
     }
 
-    public class IntegerValuesMap extends ADelegateLoadingCache<FDate, IIntegerHistoricalEntry>
+    public class IntegerValuesMap extends ADelegateLoadingCache<FDate, IIntegerEntry>
             implements IIntegerHistoricalValuesMap {
 
         @Override
-        public IIntegerHistoricalEntry get(final FDate key) {
+        public IIntegerEntry get(final FDate key) {
             invokeRefreshIfRequested();
             return super.get(key);
         }
 
-        protected IIntegerHistoricalEntry superGet(final FDate key) {
+        protected IIntegerEntry superGet(final FDate key) {
             return super.get(key);
         }
 
         @Override
-        protected ILoadingCache<FDate, IIntegerHistoricalEntry> newDelegate() {
+        protected ILoadingCache<FDate, IIntegerEntry> newDelegate() {
             final Integer size = initialMaximumSize;
             final boolean threadSafe = isThreadSafe();
-            final IEvaluateIntegerNullableFDate loadValueF = internalMethods.newLoadValue();
+            final IEvaluateIntegerFDate loadValueF = internalMethods.newLoadValue();
             return newLoadingCacheProvider(key -> {
                 try {
-                    final Integer loaded = loadValueF.evaluateIntegerNullable(key);
-                    if (loaded == null) {
-                        return shiftKeyProvider.maybeWrapLoadedNull(key);
-                    }
-                    return shiftKeyProvider.maybeWrap(key, loaded.intValue());
+                    return shiftKeyProvider.maybeWrap(key, loadValueF.evaluateInteger(key));
                 } catch (final Throwable t) {
                     throw new RuntimeException("At: " + AIntegerHistoricalCache.this.toString(), t);
                 }
@@ -593,12 +589,12 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public void put(final FDate key, final IIntegerHistoricalEntry value) {
+        public void put(final FDate key, final IIntegerEntry value) {
             shiftKeyProvider.put(key, value);
         }
 
         @Override
-        public void putDirectly(final FDate key, final IIntegerHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IIntegerEntry value) {
             super.put(key, value);
         }
     }
@@ -606,8 +602,8 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
     private final class IntegerHistoricalCacheInternalMethods implements IIntegerHistoricalCacheInternalMethods {
 
         private final int parentIdentityHashCode = System.identityHashCode(AIntegerHistoricalCache.this);
-        private IEvaluateIntegerNullableFDate loadValueF;
-        private IEvaluateGenericFDate<IIntegerHistoricalEntry> computeEntryF;
+        private IEvaluateIntegerFDate loadValueF;
+        private IEvaluateGenericFDate<IIntegerEntry> computeEntryF;
 
         @Override
         public IIntegerHistoricalCacheQueryCore getQueryCore() {
@@ -645,7 +641,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IEvaluateIntegerNullableFDate newLoadValue() {
+        public IEvaluateIntegerFDate newLoadValue() {
             if (loadValueF == null) {
                 loadValueF = AIntegerHistoricalCache.this.newLoadValue();
             }
@@ -653,15 +649,11 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IEvaluateGenericFDate<IIntegerHistoricalEntry> newComputeEntry() {
+        public IEvaluateGenericFDate<IIntegerEntry> newComputeEntry() {
             if (computeEntryF == null) {
-                final IEvaluateIntegerNullableFDate loadValue = newLoadValue();
+                final IEvaluateIntegerFDate loadValue = newLoadValue();
                 computeEntryF = key -> {
-                    final Integer loaded = loadValue.evaluateIntegerNullable(key);
-                    if (loaded == null) {
-                        return ImmutableIntegerHistoricalEntry.ofLoadedNull(key);
-                    }
-                    return ImmutableIntegerHistoricalEntry.of(key, loaded.intValue());
+                    return ImmutableIntegerHistoricalEntry.of(key, loadValue.evaluateInteger(key));
                 };
             }
             return computeEntryF;
@@ -713,7 +705,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public void putDirectly(final FDate key, final IIntegerHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IIntegerEntry value) {
             getValuesMap().putDirectly(key, value);
         }
 
@@ -783,7 +775,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
 
     private final class InnerShiftKeyProvider implements IIntegerHistoricalCacheShiftKeyProvider {
 
-        private final Function<FDate, IIntegerHistoricalEntry> computeEmpty =
+        private final Function<FDate, IIntegerEntry> computeEmpty =
                 t -> new IndexedIntegerHistoricalEntry(internalMethods, t);
 
         private void putOrderedPair(final FDate previousKey, final int previousValue, final FDate nextKey,
@@ -843,7 +835,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
             return shiftKeyDelegate != null && shiftKeyDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
         }
         @Override
-        public IIntegerHistoricalEntry maybeWrap(final FDate key, final int value) {
+        public IIntegerEntry maybeWrap(final FDate key, final int value) {
             if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {
                 final FDate extractedKey = AIntegerHistoricalCache.this.extractKey(key, value);
                 return IndexedIntegerHistoricalEntry.maybeExtractKey(internalMethods, extractedKey, value);
@@ -852,7 +844,7 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IIntegerHistoricalEntry maybeWrap(final FDate key, final IIntegerHistoricalEntry value) {
+        public IIntegerEntry maybeWrap(final FDate key, final IIntegerEntry value) {
             if (shiftKeyDelegate != null) {
                 return value;
             }
@@ -860,13 +852,13 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IIntegerHistoricalEntry maybeWrapLoadedNull(final FDate key) {
-            return IndexedIntegerHistoricalEntry.loadedNull(internalMethods, key);
+        public IIntegerEntry maybeWrapMissing(final FDate key) {
+            return IndexedIntegerHistoricalEntry.loadedMissing(internalMethods, key);
         }
 
         @Override
-        public IIntegerHistoricalEntry putEmpty(final FDate previousKey, final FDate valueKey,
-                final IIntegerHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IIntegerEntry putMissing(final FDate previousKey, final FDate valueKey,
+                final IIntegerEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedIntegerHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedIntegerHistoricalEntry) {
                 entry = (IndexedIntegerHistoricalEntry) shiftKeyValueEntry;
@@ -883,8 +875,8 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IIntegerHistoricalEntry put(final FDate previousKey, final FDate valueKey, final int value,
-                final IIntegerHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IIntegerEntry put(final FDate previousKey, final FDate valueKey, final int value,
+                final IIntegerEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedIntegerHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedIntegerHistoricalEntry) {
                 entry = (IndexedIntegerHistoricalEntry) shiftKeyValueEntry;
@@ -902,19 +894,19 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public IIntegerHistoricalEntry put(final FDate key, final IIntegerHistoricalEntry value) {
+        public IIntegerEntry put(final FDate key, final IIntegerEntry value) {
             final IndexedIntegerHistoricalEntry entry =
                     (IndexedIntegerHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             if (value != null && value.isValuePresent()) {
-                entry.setValue(internalMethods, key, value.getIntegerValue());
+                entry.setValue(internalMethods, key, value.getValue());
             } else {
-                entry.setLoadedNull(internalMethods, key);
+                entry.setLoadedMissing(internalMethods, key);
             }
             return entry;
         }
 
         @Override
-        public IIntegerHistoricalEntry put(final FDate key, final int value) {
+        public IIntegerEntry put(final FDate key, final int value) {
             final FDate extractedKey = shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
                     ? AIntegerHistoricalCache.this.extractKey(key, value)
                     : key;
@@ -947,17 +939,17 @@ public abstract class AIntegerHistoricalCache implements IIntegerHistoricalCache
         }
 
         @Override
-        public void put(final FDate key, final IIntegerHistoricalEntry newEntry, final IIntegerHistoricalEntry prevEntry,
+        public void put(final FDate key, final IIntegerEntry newEntry, final IIntegerEntry prevEntry,
                 final boolean notifyPutListeners) {
             if (!cachingEnabled || newEntry == null || !newEntry.isValuePresent()) {
                 return;
             }
             shiftKeyProvider.put(key, newEntry);
             if (prevEntry != null && prevEntry.isValuePresent()) {
-                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getIntegerValue());
+                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getValue());
             }
             if (notifyPutListeners && prevEntry != null) {
-                notifyPutPrevious(prevEntry.getKey(), newEntry.getIntegerValue(), key);
+                notifyPutPrevious(prevEntry.getKey(), newEntry.getValue(), key);
             }
         }
 

@@ -1,8 +1,8 @@
 package de.invesdwin.util.collections.iterable.internal;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
-public interface ICloseableIteratorImpl<E> extends ICloseableIterator<E> {
+public interface ICloseableIteratorImpl<E> extends IGenericIterator<E> {
 
     boolean isClosed();
 

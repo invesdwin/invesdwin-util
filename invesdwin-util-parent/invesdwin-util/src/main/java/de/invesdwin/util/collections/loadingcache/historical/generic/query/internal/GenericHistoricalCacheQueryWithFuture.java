@@ -4,8 +4,8 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.DisabledGenericHistoricalCacheQueryElementFilter;
@@ -87,17 +87,17 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
         final IGenericHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
             return interceptor.getNextKeys(key, shiftForwardUnits);
         }
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
-        return new ICloseableIterable<FDate>() {
+        return new IGenericIterable<FDate>() {
             @Override
-            public ICloseableIterator<FDate> iterator() {
-                return new ICloseableIterator<FDate>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntries(key,
+            public IGenericIterator<FDate> iterator() {
+                return new IGenericIterator<FDate>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntries(key,
                             shiftForwardUnits).iterator();
 
                     @Override
@@ -153,16 +153,16 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntries(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getNextEntries(final FDate key, final int shiftForwardUnits) {
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
-        final ICloseableIterable<? extends IGenericHistoricalEntry<V>> iterableInterceptor = internalMethods.getQueryCore()
+        final IGenericIterable<? extends IGenericHistoricalEntry<V>> iterableInterceptor = internalMethods.getQueryCore()
                 .getParent()
                 .getNextQueryInterceptor()
                 .getNextEntries(key, shiftForwardUnits);
         if (iterableInterceptor != null) {
             final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = getElementFilter();
             if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
-                return (ICloseableIterable) iterableInterceptor;
+                return (IGenericIterable) iterableInterceptor;
             } else {
                 return new ASkippingIterable<IGenericHistoricalEntry<V>>(iterableInterceptor) {
                     @Override
@@ -181,13 +181,13 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
     }
 
     @Override
-    public ICloseableIterable<V> getNextValues(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<V> getNextValues(final FDate key, final int shiftForwardUnits) {
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
-        return new ICloseableIterable<V>() {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntries(key,
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntries(key,
                             shiftForwardUnits).iterator();
 
                     @Override
@@ -220,17 +220,17 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
     }
 
     @Override
-    public ICloseableIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
         final IGenericHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
             return interceptor.getNextKeysCached(key, shiftForwardUnits);
         }
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
-        return new ICloseableIterable<FDate>() {
+        return new IGenericIterable<FDate>() {
             @Override
-            public ICloseableIterator<FDate> iterator() {
-                return new ICloseableIterator<FDate>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntriesCached(key,
+            public IGenericIterator<FDate> iterator() {
+                return new IGenericIterator<FDate>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntriesCached(key,
                             shiftForwardUnits).iterator();
 
                     @Override
@@ -265,19 +265,19 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntriesCached(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<IGenericHistoricalEntry<V>> getNextEntriesCached(final FDate key, final int shiftForwardUnits) {
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
         return internalMethods.getQueryCore().getNextEntries(this, key, shiftForwardUnits);
     }
 
     @Override
-    public ICloseableIterable<V> getNextValuesCached(final FDate key, final int shiftForwardUnits) {
+    public IGenericIterable<V> getNextValuesCached(final FDate key, final int shiftForwardUnits) {
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
-        return new ICloseableIterable<V>() {
+        return new IGenericIterable<V>() {
             @Override
-            public ICloseableIterator<V> iterator() {
-                return new ICloseableIterator<V>() {
-                    private final ICloseableIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntriesCached(key,
+            public IGenericIterator<V> iterator() {
+                return new IGenericIterator<V>() {
+                    private final IGenericIterator<IGenericHistoricalEntry<V>> nextEntries = getNextEntriesCached(key,
                             shiftForwardUnits).iterator();
 
                     @Override

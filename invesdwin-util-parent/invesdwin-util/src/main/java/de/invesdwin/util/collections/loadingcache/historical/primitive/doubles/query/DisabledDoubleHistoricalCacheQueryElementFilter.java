@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
@@ -19,7 +19,7 @@ public final class DisabledDoubleHistoricalCacheQueryElementFilter
     }
 
     @Override
-    public boolean isValid(final FDate valueKey, final IDoubleHistoricalEntry entry) {
+    public boolean isValid(final FDate valueKey, final IDoubleEntry entry) {
         return true;
     }
 

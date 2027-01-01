@@ -4,7 +4,7 @@ import java.util.Collection;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 
 @NotThreadSafe
@@ -41,7 +41,7 @@ public class UnmodifiableCollection<E> extends AUnmodifiableCollection<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return WrapperCloseableIterable.maybeWrap(delegate).iterator();
     }
 

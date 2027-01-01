@@ -7,7 +7,7 @@ import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.fast.IFastIterableSet;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 
@@ -106,7 +106,7 @@ public abstract class ASynchronizedFastIterableDelegateSet<E> implements IFastIt
     }
 
     @Override
-    public synchronized ICloseableIterator<E> iterator() {
+    public synchronized IGenericIterator<E> iterator() {
         final E[] arrayCopy = array;
         if (arrayCopy != null) {
             return new ArrayCloseableIterator<>(arrayCopy);

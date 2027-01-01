@@ -7,8 +7,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.iterable.skip.ASkippingIterable;
 import de.invesdwin.util.concurrent.lock.ILock;
@@ -19,12 +19,12 @@ public abstract class AIterableGenericGapHistoricalCache<V> extends AGenericGapH
 
     private static final int MAX_DELEGATE_SNAPSHOT_SIZE = 4096;
 
-    private ICloseableIterable<V> delegate;
+    private IGenericIterable<V> delegate;
     private volatile DelegateSnapshot<V> delegateSnapshot;
     private volatile boolean delegateSnapshotUnavailable;
     private final AtomicReference<ILock> delegateSnapshotLockRef = new AtomicReference<>();
 
-    protected synchronized ICloseableIterable<V> getDelegate() {
+    protected synchronized IGenericIterable<V> getDelegate() {
         if (delegate == null) {
             this.delegate = WrapperCloseableIterable.maybeWrap(createDelegate());
         }
@@ -89,7 +89,7 @@ public abstract class AIterableGenericGapHistoricalCache<V> extends AGenericGapH
 
     private V readLatestValueForScan(final FDate key) {
         V previousE = null;
-        try (ICloseableIterator<V> delegate = getDelegate().iterator()) {
+        try (IGenericIterator<V> delegate = getDelegate().iterator()) {
             while (delegate.hasNext()) {
                 final V e = delegate.next();
                 if (previousE == null) {
@@ -133,7 +133,7 @@ public abstract class AIterableGenericGapHistoricalCache<V> extends AGenericGapH
     }
 
     private FDate innerCalculateNextKeyScan(final FDate key) {
-        try (ICloseableIterator<V> delegate = getDelegate().iterator()) {
+        try (IGenericIterator<V> delegate = getDelegate().iterator()) {
             while (delegate.hasNext()) {
                 final V value = delegate.next();
                 final FDate valueKey = extractKey(null, value);
@@ -206,7 +206,7 @@ public abstract class AIterableGenericGapHistoricalCache<V> extends AGenericGapH
         final List<V> values = new ArrayList<>();
         final List<FDate> keys = new ArrayList<>();
         FDate previousKey = null;
-        try (ICloseableIterator<V> delegate = getDelegate().iterator()) {
+        try (IGenericIterator<V> delegate = getDelegate().iterator()) {
             while (delegate.hasNext()) {
                 if (keys.size() >= maximumSize) {
                     return null;

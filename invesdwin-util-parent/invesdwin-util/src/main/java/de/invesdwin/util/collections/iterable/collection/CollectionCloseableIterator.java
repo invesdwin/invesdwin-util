@@ -6,7 +6,7 @@ import java.util.Iterator;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 /**
@@ -14,7 +14,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
  * already. This does not work too well with HashSets where the order is undefined. Thus just keep the default behavior.
  */
 @NotThreadSafe
-public class CollectionCloseableIterator<E> implements ICloseableIterator<E> {
+public class CollectionCloseableIterator<E> implements IGenericIterator<E> {
 
     private Iterator<? extends E> delegate;
 

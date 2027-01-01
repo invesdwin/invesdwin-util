@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.query.inte
 
 import java.util.List;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.FilterDuplicateKeysList;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.GenericHistoricalCacheAssertValue;
@@ -14,7 +14,7 @@ public interface IGenericHistoricalCacheQueryCore<V> {
 
     IGenericHistoricalEntry<V> getPreviousEntry(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key, int shiftBackUnits);
 
-    ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key,
+    IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key,
             int shiftBackUnits);
 
     IGenericHistoricalCacheInternalMethods<V> getParent();
@@ -28,7 +28,7 @@ public interface IGenericHistoricalCacheQueryCore<V> {
     IGenericHistoricalEntry<V> getEntry(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key,
             GenericHistoricalCacheAssertValue assertValue);
 
-    ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntries(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key,
+    IGenericIterable<IGenericHistoricalEntry<V>> getNextEntries(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key,
             int shiftForwardUnits);
 
     IGenericHistoricalEntry<V> getNextEntry(IGenericHistoricalCacheQueryInternalMethods<V> query, FDate key, int shiftForwardUnits);

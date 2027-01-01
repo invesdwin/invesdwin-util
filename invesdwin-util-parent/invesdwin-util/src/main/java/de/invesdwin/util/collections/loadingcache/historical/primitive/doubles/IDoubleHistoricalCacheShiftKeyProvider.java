@@ -19,19 +19,19 @@ public interface IDoubleHistoricalCacheShiftKeyProvider extends IBaseHistoricalC
 
     boolean hasKeysQueryInterceptor();
 
-    IDoubleHistoricalEntry maybeWrap(FDate key, double value);
+    IDoubleEntry maybeWrap(FDate key, double value);
 
-    IDoubleHistoricalEntry maybeWrap(FDate key, IDoubleHistoricalEntry value);
+    IDoubleEntry maybeWrap(FDate key, IDoubleEntry value);
 
-    IDoubleHistoricalEntry maybeWrapLoadedNull(FDate key);
+    IDoubleEntry maybeWrapMissing(FDate key);
 
-    IDoubleHistoricalEntry put(FDate previousKey, FDate valueKey, double value, IDoubleHistoricalEntry shiftKeyValueEntry,
+    IDoubleEntry put(FDate previousKey, FDate valueKey, double value, IDoubleEntry shiftKeyValueEntry,
             FDate nextKey);
 
-    IDoubleHistoricalEntry put(FDate key, IDoubleHistoricalEntry value);
+    IDoubleEntry put(FDate key, IDoubleEntry value);
 
-    IDoubleHistoricalEntry put(FDate key, double value);
-    IDoubleHistoricalEntry putEmpty(FDate previousKey, FDate valueKey, IDoubleHistoricalEntry shiftKeyValueEntry,
+    IDoubleEntry put(FDate key, double value);
+    IDoubleEntry putMissing(FDate previousKey, FDate valueKey, IDoubleEntry shiftKeyValueEntry,
             FDate nextKey);
 
 }

@@ -9,11 +9,10 @@ import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
-public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEntry {
+public final class IndexedIntegerHistoricalEntry implements IIntegerEntry {
 
     private static final byte UNLOADED = 0;
-    private static final byte LOADED_NULL = 1;
-    private static final byte LOADED_PRESENT = 2;
+    private static final byte LOADED = 1;
 
     private final int parentIdentityHashCode;
     private final ILock lock;
@@ -41,14 +40,15 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
         this.parentIdentityHashCode = internalMethods.getParentIdentityHashCode();
         this.lock = newLock(internalMethods);
         this.key = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
-        this.valueState = LOADED_PRESENT;
+        this.valueState = LOADED;
         this.value = value;
     }
 
-    public static IndexedIntegerHistoricalEntry loadedNull(final IIntegerHistoricalCacheInternalMethods internalMethods,
+    public static IndexedIntegerHistoricalEntry loadedMissing(final IIntegerHistoricalCacheInternalMethods internalMethods,
             final FDate key) {
         final IndexedIntegerHistoricalEntry entry = new IndexedIntegerHistoricalEntry(internalMethods, key);
-        entry.valueState = LOADED_NULL;
+        entry.valueState = LOADED;
+        entry.value = Integers.DEFAULT_MISSING_VALUE;
         entry.loadValueInternalMethods = null;
         return entry;
     }
@@ -64,27 +64,18 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
     }
 
     @Override
-    public boolean isValuePresent() {
-        return valueState == LOADED_PRESENT;
-    }
-
-    @Override
-    public int getIntegerValue() {
+    public int getValue() {
         final IIntegerHistoricalCacheInternalMethods loadValueInternalMethodsCopy = loadValueInternalMethods;
         if (loadValueInternalMethodsCopy != null) {
             loadValue(loadValueInternalMethodsCopy);
             loadValueInternalMethods = null;
         }
-        if (valueState == LOADED_PRESENT) {
-            return value;
-        } else {
-            return Integers.DEFAULT_MISSING_VALUE;
-        }
+        return value;
     }
 
     @Override
-    public int getIntegerValueIfPresent() {
-        if (valueState == LOADED_PRESENT) {
+    public int getValueIfPresent() {
+        if (valueState == LOADED) {
             return value;
         } else {
             return Integers.DEFAULT_MISSING_VALUE;
@@ -103,7 +94,7 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_PRESENT;
+            this.valueState = LOADED;
             this.value = value;
             this.loadValueInternalMethods = null;
         } finally {
@@ -111,13 +102,13 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
         }
     }
 
-    public void setLoadedNull(final IIntegerHistoricalCacheInternalMethods internalMethods, final FDate key) {
+    public void setLoadedMissing(final IIntegerHistoricalCacheInternalMethods internalMethods, final FDate key) {
         lock.lock();
         try {
             valueRevision++;
             final FDate adjustedKey = internalMethods.getAdjustKeyProvider().newAlreadyAdjustedKey(key);
             resetKeyIfChanged(internalMethods, adjustedKey);
-            this.valueState = LOADED_NULL;
+            this.valueState = LOADED;
             this.value = Integers.DEFAULT_MISSING_VALUE;
             this.loadValueInternalMethods = null;
         } finally {
@@ -146,19 +137,14 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
         }
         final FDate loadingKey = key;
         final long observedRevision = valueRevision;
-        final Integer loaded = internalMethods.newLoadValue().evaluateIntegerNullable(loadingKey);
+        final int loaded = internalMethods.newLoadValue().evaluateInteger(loadingKey);
         lock.lock();
         try {
             if (valueState != UNLOADED || observedRevision != valueRevision) {
                 return;
             }
-            if (loaded == null) {
-                valueState = LOADED_NULL;
-                value = Integers.DEFAULT_MISSING_VALUE;
-            } else {
-                valueState = LOADED_PRESENT;
-                value = loaded.intValue();
-            }
+            valueState = LOADED;
+            value = loaded;
             loadValueInternalMethods = null;
         } finally {
             lock.unlock();
@@ -293,27 +279,25 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(IndexedIntegerHistoricalEntry.class, Boolean.valueOf(isValuePresent()),
-                Integer.valueOf(getIntegerValue()));
+        return Objects.hashCode(IndexedIntegerHistoricalEntry.class, Integer.valueOf(getValue()));
     }
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof IIntegerHistoricalEntry) {
-            final IIntegerHistoricalEntry cObj = (IIntegerHistoricalEntry) obj;
-            return Objects.equals(getKey(), cObj.getKey()) && isValuePresent() == cObj.isValuePresent()
-                    && (!isValuePresent() || getIntegerValue() == cObj.getIntegerValue());
+        if (obj instanceof IIntegerEntry) {
+            final IIntegerEntry cObj = (IIntegerEntry) obj;
+            return Objects.equals(getKey(), cObj.getKey()) && getValue() == cObj.getValue();
         }
         return false;
     }
 
-    public static IIntegerHistoricalEntry maybeExtractKey(final IIntegerHistoricalCacheInternalMethods internalMethods,
+    public static IIntegerEntry maybeExtractKey(final IIntegerHistoricalCacheInternalMethods internalMethods,
             final FDate key, final int value) {
         return new IndexedIntegerHistoricalEntry(internalMethods, key, value);
     }
 
-    public static IIntegerHistoricalEntry maybeExtractKey(final IIntegerHistoricalCacheInternalMethods internalMethods,
-            final FDate key, final IIntegerHistoricalEntry value) {
+    public static IIntegerEntry maybeExtractKey(final IIntegerHistoricalCacheInternalMethods internalMethods,
+            final FDate key, final IIntegerEntry value) {
         if (value == null) {
             return null;
         }
@@ -324,15 +308,15 @@ public final class IndexedIntegerHistoricalEntry implements IIntegerHistoricalEn
             }
         }
         if (value.isValuePresent()) {
-            return new IndexedIntegerHistoricalEntry(internalMethods, value.getKey(), value.getIntegerValue());
+            return new IndexedIntegerHistoricalEntry(internalMethods, value.getKey(), value.getValue());
         } else {
-            return loadedNull(internalMethods, value.getKey());
+            return loadedMissing(internalMethods, value.getKey());
         }
     }
 
     @Override
     public String toString() {
-        return key + " -> " + (valueState == LOADED_PRESENT ? Integer.toString(value) : "null");
+        return key + " -> " + Integer.toString(getValue());
     }
 
 }

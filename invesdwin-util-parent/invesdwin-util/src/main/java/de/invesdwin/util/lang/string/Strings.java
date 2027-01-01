@@ -16,7 +16,7 @@ import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.factory.pool.set.ICloseableSet;
 import de.invesdwin.util.collections.factory.pool.set.PooledSet;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.lang.comparator.IComparator;
 import de.invesdwin.util.lang.string.internal.AStringsStaticFacade;
@@ -721,20 +721,20 @@ public final class Strings extends AStringsStaticFacade {
         }
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final String str, final int maxLength) {
+    public static IGenericIterator<String> splitByMaxLength(final String str, final int maxLength) {
         return SplitByMaxLengthIterator.splitByMaxLength(str, maxLength);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final String str, final int maxLength,
+    public static IGenericIterator<String> splitByMaxLength(final String str, final int maxLength,
             final boolean once) {
         return SplitByMaxLengthIterator.splitByMaxLength(str, maxLength, once);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final InputStream str, final int maxLength) {
+    public static IGenericIterator<String> splitByMaxLength(final InputStream str, final int maxLength) {
         return SplitByMaxLengthIterator.splitByMaxLength(str, maxLength);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final InputStream str, final int maxLength,
+    public static IGenericIterator<String> splitByMaxLength(final InputStream str, final int maxLength,
             final boolean once) {
         return SplitByMaxLengthIterator.splitByMaxLength(str, maxLength, once);
     }

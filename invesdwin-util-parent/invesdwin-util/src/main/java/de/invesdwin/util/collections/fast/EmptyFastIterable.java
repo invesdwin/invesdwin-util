@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.fast;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.lang.Objects;
 
 @Immutable
@@ -18,7 +18,7 @@ public final class EmptyFastIterable<E> implements IFastIterable<E> {
     private EmptyFastIterable() {}
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return EmptyCloseableIterator.getInstance();
     }
 

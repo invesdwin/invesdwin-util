@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.time.date.FDate;
 
@@ -17,7 +17,7 @@ public class GenericHistoricalCacheNextQueryInterceptorSupport<V> implements IGe
     }
 
     @Override
-    public ICloseableIterable<? extends IGenericHistoricalEntry<V>> getNextEntries(final FDate key,
+    public IGenericIterable<? extends IGenericHistoricalEntry<V>> getNextEntries(final FDate key,
             final int shiftForwardUnits) {
         return null;
     }

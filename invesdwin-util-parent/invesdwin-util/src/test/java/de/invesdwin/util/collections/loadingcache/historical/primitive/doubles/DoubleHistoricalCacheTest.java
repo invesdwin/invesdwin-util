@@ -1,5 +1,7 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
+import de.invesdwin.util.collections.iterable.IDoubleIterator;
+import de.invesdwin.util.collections.iterable.IDoubleIterable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -9,8 +11,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
@@ -25,7 +27,7 @@ import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGene
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Doubles;
-import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
@@ -58,6 +60,19 @@ public class DoubleHistoricalCacheTest {
             }
         }
         return null;
+    }
+
+    private static double loadPrimitive(final IFDateProvider key) {
+        final FDate date = key.asFDate();
+        for (int i = 0; i < DAYS.length; i++) {
+            if (DAYS[i].equals(date)) {
+                if (!PRESENT[i]) {
+                    return Double.NaN;
+                }
+                return VALUES[i];
+            }
+        }
+        return Double.NaN;
     }
 
     @Test
@@ -187,7 +202,7 @@ public class DoubleHistoricalCacheTest {
         final IGenericHistoricalCacheQueryElementFilter<Double> genericFilter = (valueKey, value) -> value != null
                 && value.doubleValue() >= 1.5d;
         final IDoubleHistoricalCacheQueryElementFilter typedFilter =
-                (valueKey, entry) -> entry.isValuePresent() && entry.getDoubleValue() >= 1.5d;
+                (valueKey, entry) -> entry.isValuePresent() && entry.getValue() >= 1.5d;
         assertScalar(label + " filtered future", generic.query().setFutureEnabled().setElementFilter(genericFilter)
                 .getNextValue(DAYS[2], 2), typed.query().setFutureEnabled().setElementFilter(typedFilter)
                         .getNextValue(DAYS[2], 2));
@@ -223,7 +238,7 @@ public class DoubleHistoricalCacheTest {
     }
 
     private static void assertEntry(final String label, final IGenericHistoricalEntry<Double> genericEntry,
-            final IDoubleHistoricalEntry typedEntry) {
+            final IDoubleEntry typedEntry) {
         assertEntryScalar(label, genericEntry, typedEntry);
         final boolean expectedPresent = genericEntry != null && genericEntry.getValue() != null;
         if (typedEntry != null) {
@@ -240,10 +255,10 @@ public class DoubleHistoricalCacheTest {
     }
 
     private static void assertEntryScalar(final String label, final IGenericHistoricalEntry<Double> genericEntry,
-            final IDoubleHistoricalEntry typedEntry) {
+            final IDoubleEntry typedEntry) {
         final Double genericValue = genericEntry == null ? null : genericEntry.getValue();
         final double typedValue = typedEntry == null || !typedEntry.isValuePresent() ? Double.NaN
-                : typedEntry.getDoubleValue();
+                : typedEntry.getValue();
         assertScalar(label, genericValue, typedValue);
     }
 
@@ -254,17 +269,17 @@ public class DoubleHistoricalCacheTest {
     }
 
     private static void assertEntryScalarList(final String label,
-            final ICloseableIterable<IGenericHistoricalEntry<Double>> genericEntries,
-            final ICloseableIterable<IDoubleHistoricalEntry> typedEntries) {
+            final IGenericIterable<IGenericHistoricalEntry<Double>> genericEntries,
+            final IGenericIterable<IDoubleEntry> typedEntries) {
         final List<Double> genericScalars = normalizeGenericEntries(genericEntries);
         final List<Double> typedScalars = typedEntryScalars(typedEntries);
         assertScalarList(label, genericScalars, typedScalars);
     }
 
     private static List<Double> normalizeGenericEntries(
-            final ICloseableIterable<IGenericHistoricalEntry<Double>> entries) {
+            final IGenericIterable<IGenericHistoricalEntry<Double>> entries) {
         final List<Double> scalars = new ArrayList<>();
-        try (ICloseableIterator<IGenericHistoricalEntry<Double>> iterator = entries.iterator()) {
+        try (IGenericIterator<IGenericHistoricalEntry<Double>> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
                 final IGenericHistoricalEntry<Double> entry = iterator.next();
                 final Double value = entry == null || entry.getValue() == null ? null : entry.getValue();
@@ -274,9 +289,9 @@ public class DoubleHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Double> normalizeGenericScalars(final ICloseableIterable<Double> values) {
+    private static List<Double> normalizeGenericScalars(final IGenericIterable<Double> values) {
         final List<Double> scalars = new ArrayList<>();
-        try (ICloseableIterator<Double> iterator = values.iterator()) {
+        try (IGenericIterator<Double> iterator = values.iterator()) {
             while (iterator.hasNext()) {
                 scalars.add(Doubles.nullToNan(iterator.next()));
             }
@@ -284,26 +299,26 @@ public class DoubleHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Double> typedEntryScalars(final ICloseableIterable<IDoubleHistoricalEntry> entries) {
+    private static List<Double> typedEntryScalars(final IGenericIterable<IDoubleEntry> entries) {
         final List<Double> scalars = new ArrayList<>();
         if (entries == null) {
             return scalars;
         }
-        try (ICloseableIterator<IDoubleHistoricalEntry> iterator = entries.iterator()) {
+        try (IGenericIterator<IDoubleEntry> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
-                final IDoubleHistoricalEntry entry = iterator.next();
+                final IDoubleEntry entry = iterator.next();
                 scalars.add(Double.valueOf(entry == null || !entry.isValuePresent() ? Double.NaN
-                        : entry.getDoubleValue()));
+                        : entry.getValue()));
             }
         }
         return scalars;
     }
 
-    private static List<Double> typedScalars(final IDoubleCloseableIterable values) {
+    private static List<Double> typedScalars(final IDoubleIterable values) {
         final List<Double> scalars = new ArrayList<>();
-        try (IDoubleCloseableIterator iterator = values.iterator()) {
+        try (IDoubleIterator iterator = values.iterator()) {
             while (iterator.hasNext()) {
-                scalars.add(Double.valueOf(iterator.nextDouble()));
+                scalars.add(Double.valueOf(iterator.next()));
             }
         }
         return scalars;
@@ -318,64 +333,64 @@ public class DoubleHistoricalCacheTest {
     }
 
     @Test
-    public void typedEntriesKeepLoadedNullZeroAndNanAsExplicitPresence() {
+    public void typedEntriesDerivePresenceFromMissingSentinel() {
         final FDate key = DAY_ZERO;
         final ImmutableDoubleHistoricalEntry zero = ImmutableDoubleHistoricalEntry.of(key, 0d);
         Assertions.assertThat(zero.isLoaded()).isTrue();
         Assertions.assertThat(zero.isValuePresent()).isTrue();
-        Assertions.assertThat(zero.getDoubleValue()).isEqualTo(0d);
+        Assertions.assertThat(zero.getValue()).isEqualTo(0d);
         final ImmutableDoubleHistoricalEntry negZero = ImmutableDoubleHistoricalEntry.of(key, -0d);
-        Assertions.assertThat(Objects.equals(zero.getDoubleValue(), negZero.getDoubleValue())).isFalse();
+        Assertions.assertThat(Objects.equals(zero.getValue(), negZero.getValue())).isFalse();
         final ImmutableDoubleHistoricalEntry nan = ImmutableDoubleHistoricalEntry.of(key, Double.NaN);
-        Assertions.assertThat(nan.isValuePresent()).isTrue();
-        Assertions.assertThat(Double.isNaN(nan.getDoubleValue())).isTrue();
-        final ImmutableDoubleHistoricalEntry loadedNull = ImmutableDoubleHistoricalEntry.ofLoadedNull(key);
-        Assertions.assertThat(loadedNull.isLoaded()).isTrue();
-        Assertions.assertThat(loadedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(loadedNull.getDoubleValue())).isTrue();
-        Assertions.assertThat(loadedNull.asBoxedEntry().getValue()).isNull();
-        Assertions.assertThat(Double.isNaN(nan.asBoxedEntry().getValue())).isTrue();
+        Assertions.assertThat(nan.isValuePresent()).isFalse();
+        Assertions.assertThat(Double.isNaN(nan.getValue())).isTrue();
+        final ImmutableDoubleHistoricalEntry loadedMissing = ImmutableDoubleHistoricalEntry.ofMissing(key);
+        Assertions.assertThat(loadedMissing.isLoaded()).isTrue();
+        Assertions.assertThat(loadedMissing.isValuePresent()).isFalse();
+        Assertions.assertThat(Double.isNaN(loadedMissing.getValue())).isTrue();
+        Assertions.assertThat(loadedMissing.asBoxedEntry().getValue()).isNull();
+        Assertions.assertThat(nan.asBoxedEntry().getValue()).isNull();
 
         final IDoubleHistoricalCacheQueryElementFilter disabled = DisabledDoubleHistoricalCacheQueryElementFilter
                 .getInstance();
-        Assertions.assertThat(disabled.isValid(key, loadedNull)).isTrue();
-        final ImmutableDoubleHistoricalEntry ghost = ImmutableDoubleHistoricalEntry.ofNullable(key, null);
+        Assertions.assertThat(disabled.isValid(key, loadedMissing)).isTrue();
+        final ImmutableDoubleHistoricalEntry ghost = ImmutableDoubleHistoricalEntry.ofMissing(key);
         Assertions.assertThat(ghost.isValuePresent()).isFalse();
 
         final TypedDoubleCache typed = new TypedDoubleCache(null, true, false);
         final IDoubleHistoricalCacheQuery query = typed.query();
-        final IDoubleHistoricalEntry typedNull = query.getEntry(DAYS[0]);
+        final IDoubleEntry typedNull = query.getEntry(DAYS[0]);
         Assertions.assertThat(typedNull.isLoaded()).isTrue();
         Assertions.assertThat(typedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(typedNull.getDoubleValue())).isTrue();
+        Assertions.assertThat(Double.isNaN(typedNull.getValue())).isTrue();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0])).isNotNull();
         Assertions.assertThat(typed.containsKey(DAYS[0])).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(1);
-        final IDoubleHistoricalEntry typedZero = query.getEntry(DAYS[1]);
+        final IDoubleEntry typedZero = query.getEntry(DAYS[1]);
         Assertions.assertThat(typedZero.isValuePresent()).isTrue();
-        Assertions.assertThat(typedZero.getDoubleValue()).isEqualTo(0d);
-        final IDoubleHistoricalEntry typedNan = query.getEntry(DAYS[3]);
-        Assertions.assertThat(typedNan.isValuePresent()).isTrue();
-        Assertions.assertThat(Double.isNaN(typedNan.getDoubleValue())).isTrue();
+        Assertions.assertThat(typedZero.getValue()).isEqualTo(0d);
+        final IDoubleEntry typedNan = query.getEntry(DAYS[3]);
+        Assertions.assertThat(typedNan.isValuePresent()).isFalse();
+        Assertions.assertThat(Double.isNaN(typedNan.getValue())).isTrue();
         Assertions.assertThat(Double.isNaN(query.getValue(DAYS[3]))).isTrue();
-        final IDoubleHistoricalEntry typedNegZero = query.getEntry(DAYS[2]);
+        final IDoubleEntry typedNegZero = query.getEntry(DAYS[2]);
         Assertions.assertThat(typedNegZero.isValuePresent()).isTrue();
-        Assertions.assertThat(Objects.equals(typedZero.getDoubleValue(), typedNegZero.getDoubleValue())).isFalse();
+        Assertions.assertThat(Objects.equals(typedZero.getValue(), typedNegZero.getValue())).isFalse();
 
         final IndexedDoubleHistoricalEntry lazy = new IndexedDoubleHistoricalEntry(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isFalse();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(lazy.getDoubleValueIfPresent())).isTrue();
+        Assertions.assertThat(Double.isNaN(lazy.getValueIfPresent())).isTrue();
         lazy.setValue(typed.internalMethods(), DAYS[4], 0d);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isTrue();
         lazy.setValue(typed.internalMethods(), DAYS[4], Double.NaN);
-        Assertions.assertThat(Double.isNaN(lazy.getDoubleValue())).isTrue();
-        lazy.setLoadedNull(typed.internalMethods(), DAYS[4]);
+        Assertions.assertThat(Double.isNaN(lazy.getValue())).isTrue();
+        lazy.setLoadedMissing(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
 
-        final IDoubleCloseableIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
+        final IDoubleIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
         final List<Double> previous = typedScalars(previousValues);
         Assertions.assertThat(previous.size()).isEqualTo(3);
         Assertions.assertThat(Double.isNaN(previous.get(1))).isTrue();
@@ -383,7 +398,7 @@ public class DoubleHistoricalCacheTest {
         rawKeys.add(DAYS[0]);
         rawKeys.add(DAYS[1]);
         rawKeys.add(DAYS[3]);
-        final IDoubleCloseableIterable rawValues = typed.query().getValues(rawKeys);
+        final IDoubleIterable rawValues = typed.query().getValues(rawKeys);
         final List<Double> raw = typedScalars(rawValues);
         Assertions.assertThat(Double.isNaN(raw.get(0))).isTrue();
         Assertions.assertThat(raw.get(1)).isEqualTo(0d);
@@ -391,13 +406,13 @@ public class DoubleHistoricalCacheTest {
     }
 
     @Test
-    public void typedPutAndLoadedNullHooksKeepPresenceIndependentFromPayload() {
+    public void typedPutAndMissingEntryHooksUseSentinelPresence() {
         final TypedDoubleCache typed = new TypedDoubleCache(null, true, false);
         Assertions.assertThat(typed.putEntry(DAYS[1], 0d, false).isValuePresent()).isTrue();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[1]).isValuePresent()).isTrue();
-        Assertions.assertThat(typed.putEntry(DAYS[3], Double.NaN, false).isValuePresent()).isTrue();
+        Assertions.assertThat(typed.putEntry(DAYS[3], Double.NaN, false).isValuePresent()).isFalse();
         Assertions.assertThat(Double.isNaN(typed.query().getValue(DAYS[3]))).isTrue();
-        Assertions.assertThat(typed.putLoadedNullEntry(DAYS[0], false).isValuePresent()).isFalse();
+        Assertions.assertThat(typed.putMissingEntry(DAYS[0], false).isValuePresent()).isFalse();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0]).isLoaded()).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(3);
         typed.remove(DAYS[1]);
@@ -405,11 +420,11 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(typed.size()).isEqualTo(2);
         Assertions.assertThat(typed.getShiftKeyProvider().getParent()).isSameAs(typed);
         Assertions.assertThat(typed.getExtractKeyProvider()).isNotNull();
-        final IDoubleHistoricalEntry empty = typed.getShiftKeyProvider()
-                .putEmpty(DAYS[1], DAYS[4], null, DAYS[5]);
+        final IDoubleEntry empty = typed.getShiftKeyProvider()
+                .putMissing(DAYS[1], DAYS[4], null, DAYS[5]);
         Assertions.assertThat(empty.isLoaded()).isFalse();
         Assertions.assertThat(empty.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(empty.getDoubleValueIfPresent())).isTrue();
+        Assertions.assertThat(Double.isNaN(empty.getValueIfPresent())).isTrue();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[4]).isLoaded()).isFalse();
         Assertions.assertThat(typed.getShiftKeyProvider().calculateNextKey(DAYS[4])).isEqualTo(DAYS[5]);
     }
@@ -443,10 +458,10 @@ public class DoubleHistoricalCacheTest {
         }
 
         @Override
-        protected IEvaluateDoubleNullableFDate newLoadValue() {
+        protected IEvaluateDoubleFDate newLoadValue() {
             return key -> {
                 loads.incrementAndGet();
-                return loadNullable(key);
+                return loadPrimitive(key);
             };
         }
 

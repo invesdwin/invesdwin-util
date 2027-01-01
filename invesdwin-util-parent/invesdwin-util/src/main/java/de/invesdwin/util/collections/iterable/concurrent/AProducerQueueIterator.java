@@ -5,12 +5,12 @@ import java.util.function.Consumer;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.ADelegateCloseableIterator;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
 public abstract class AProducerQueueIterator<E> extends AGenericProducerQueueIterator<E> {
 
-    private final ICloseableIterator<E> producer;
+    private final IGenericIterator<E> producer;
 
     public AProducerQueueIterator(final String name) {
         this(name, DEFAULT_QUEUE_SIZE);
@@ -21,14 +21,14 @@ public abstract class AProducerQueueIterator<E> extends AGenericProducerQueueIte
         this.producer = new ADelegateCloseableIterator<E>() {
 
             @Override
-            protected ICloseableIterator<E> newDelegate() {
+            protected IGenericIterator<E> newDelegate() {
                 return AProducerQueueIterator.this.newProducer();
             }
         };
         start();
     }
 
-    protected abstract ICloseableIterator<E> newProducer();
+    protected abstract IGenericIterator<E> newProducer();
 
     @Override
     protected void internalProduce(final Consumer<E> consumer) {

@@ -90,7 +90,7 @@ public class CloseableIteratorTest {
         Assertions.assertThat(iterator.isInnerClosed()).isTrue();
     }
 
-    private static FastNoSuchElementException catchFast(final ICloseableIterator<Integer> iterator) {
+    private static FastNoSuchElementException catchFast(final IGenericIterator<Integer> iterator) {
         try {
             iterator.next();
             return null;

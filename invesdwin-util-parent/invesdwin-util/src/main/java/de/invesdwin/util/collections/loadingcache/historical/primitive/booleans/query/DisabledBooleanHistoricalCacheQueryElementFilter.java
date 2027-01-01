@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
@@ -19,7 +19,7 @@ public final class DisabledBooleanHistoricalCacheQueryElementFilter
     }
 
     @Override
-    public boolean isValid(final FDate valueKey, final IBooleanHistoricalEntry entry) {
+    public boolean isValid(final FDate valueKey, final IBooleanEntry entry) {
         return true;
     }
 

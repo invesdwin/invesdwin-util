@@ -6,7 +6,7 @@ import com.google.common.util.concurrent.ListenableScheduledFuture;
 
 import org.slf4j.helpers.Reporter;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
 import de.invesdwin.util.collections.iterable.buffer.NodeBufferingIterator;
 import de.invesdwin.util.concurrent.Executors;
@@ -56,7 +56,7 @@ public abstract class ATimeoutObjectPool<E> implements ICloseableObjectPool<E> {
     protected synchronized void checkTimeouts() {
         final int minimumSize = getMinimumSize();
         if (bufferingIterator.size() > minimumSize) {
-            final ICloseableIterator<TimeoutReference<E>> iterator = bufferingIterator.iterator();
+            final IGenericIterator<TimeoutReference<E>> iterator = bufferingIterator.iterator();
             while (iterator.hasNext()) {
                 final TimeoutReference<E> reference = iterator.next();
                 if (reference.isTimeoutExceeded(timeoutMillis)) {

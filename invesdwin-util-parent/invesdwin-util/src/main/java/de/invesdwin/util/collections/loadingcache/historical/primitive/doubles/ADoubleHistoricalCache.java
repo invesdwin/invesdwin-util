@@ -40,7 +40,7 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.q
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
-import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
@@ -196,7 +196,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
     }
 
-    protected abstract IEvaluateDoubleNullableFDate newLoadValue();
+    protected abstract IEvaluateDoubleFDate newLoadValue();
 
     protected <T> ILoadingCache<FDate, T> newLoadingCacheProvider(final Function<FDate, T> loadValue,
             final Integer maximumSize, final boolean threadSafe) {
@@ -377,7 +377,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
     }
 
     @Override
-    public IDoubleHistoricalEntry getEntryIfPresentUnadjusted(final FDate key) {
+    public IDoubleEntry getEntryIfPresentUnadjusted(final FDate key) {
         return getValuesMap().getIfPresent(key);
     }
 
@@ -461,11 +461,11 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
     }
 
     @Override
-    public IDoubleHistoricalEntry putEntry(final FDate key, final double value, final boolean notifyPutListeners) {
+    public IDoubleEntry putEntry(final FDate key, final double value, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IDoubleHistoricalEntry entry = shiftKeyProvider.put(key, value);
+        final IDoubleEntry entry = shiftKeyProvider.put(key, value);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
         }
@@ -473,11 +473,11 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
     }
 
     @Override
-    public IDoubleHistoricalEntry putLoadedNullEntry(final FDate key, final boolean notifyPutListeners) {
+    public IDoubleEntry putMissingEntry(final FDate key, final boolean notifyPutListeners) {
         if (!cachingEnabled) {
             return null;
         }
-        final IDoubleHistoricalEntry entry = shiftKeyProvider.maybeWrapLoadedNull(key);
+        final IDoubleEntry entry = shiftKeyProvider.maybeWrapMissing(key);
         shiftKeyProvider.put(key, entry);
         if (notifyPutListeners) {
             putProvider.put(key, entry, null, true);
@@ -517,7 +517,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         return null;
     }
 
-    private final class LazyDoubleValuesMap extends DelegateLoadingCache<FDate, IDoubleHistoricalEntry>
+    private final class LazyDoubleValuesMap extends DelegateLoadingCache<FDate, IDoubleEntry>
             implements IDoubleHistoricalValuesMap {
 
         private LazyDoubleValuesMap() {
@@ -540,7 +540,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public void putDirectly(final FDate key, final IDoubleHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IDoubleEntry value) {
             getDelegate().putDirectly(key, value);
         }
 
@@ -561,31 +561,27 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
     }
 
-    public class DoubleValuesMap extends ADelegateLoadingCache<FDate, IDoubleHistoricalEntry>
+    public class DoubleValuesMap extends ADelegateLoadingCache<FDate, IDoubleEntry>
             implements IDoubleHistoricalValuesMap {
 
         @Override
-        public IDoubleHistoricalEntry get(final FDate key) {
+        public IDoubleEntry get(final FDate key) {
             invokeRefreshIfRequested();
             return super.get(key);
         }
 
-        protected IDoubleHistoricalEntry superGet(final FDate key) {
+        protected IDoubleEntry superGet(final FDate key) {
             return super.get(key);
         }
 
         @Override
-        protected ILoadingCache<FDate, IDoubleHistoricalEntry> newDelegate() {
+        protected ILoadingCache<FDate, IDoubleEntry> newDelegate() {
             final Integer size = initialMaximumSize;
             final boolean threadSafe = isThreadSafe();
-            final IEvaluateDoubleNullableFDate loadValueF = internalMethods.newLoadValue();
+            final IEvaluateDoubleFDate loadValueF = internalMethods.newLoadValue();
             return newLoadingCacheProvider(key -> {
                 try {
-                    final Double loaded = loadValueF.evaluateDoubleNullable(key);
-                    if (loaded == null) {
-                        return shiftKeyProvider.maybeWrapLoadedNull(key);
-                    }
-                    return shiftKeyProvider.maybeWrap(key, loaded.doubleValue());
+                    return shiftKeyProvider.maybeWrap(key, loadValueF.evaluateDouble(key));
                 } catch (final Throwable t) {
                     throw new RuntimeException("At: " + ADoubleHistoricalCache.this.toString(), t);
                 }
@@ -593,12 +589,12 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public void put(final FDate key, final IDoubleHistoricalEntry value) {
+        public void put(final FDate key, final IDoubleEntry value) {
             shiftKeyProvider.put(key, value);
         }
 
         @Override
-        public void putDirectly(final FDate key, final IDoubleHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IDoubleEntry value) {
             super.put(key, value);
         }
     }
@@ -606,8 +602,8 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
     private final class DoubleHistoricalCacheInternalMethods implements IDoubleHistoricalCacheInternalMethods {
 
         private final int parentIdentityHashCode = System.identityHashCode(ADoubleHistoricalCache.this);
-        private IEvaluateDoubleNullableFDate loadValueF;
-        private IEvaluateGenericFDate<IDoubleHistoricalEntry> computeEntryF;
+        private IEvaluateDoubleFDate loadValueF;
+        private IEvaluateGenericFDate<IDoubleEntry> computeEntryF;
 
         @Override
         public IDoubleHistoricalCacheQueryCore getQueryCore() {
@@ -645,7 +641,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IEvaluateDoubleNullableFDate newLoadValue() {
+        public IEvaluateDoubleFDate newLoadValue() {
             if (loadValueF == null) {
                 loadValueF = ADoubleHistoricalCache.this.newLoadValue();
             }
@@ -653,15 +649,11 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IEvaluateGenericFDate<IDoubleHistoricalEntry> newComputeEntry() {
+        public IEvaluateGenericFDate<IDoubleEntry> newComputeEntry() {
             if (computeEntryF == null) {
-                final IEvaluateDoubleNullableFDate loadValue = newLoadValue();
+                final IEvaluateDoubleFDate loadValue = newLoadValue();
                 computeEntryF = key -> {
-                    final Double loaded = loadValue.evaluateDoubleNullable(key);
-                    if (loaded == null) {
-                        return ImmutableDoubleHistoricalEntry.ofLoadedNull(key);
-                    }
-                    return ImmutableDoubleHistoricalEntry.of(key, loaded.doubleValue());
+                    return ImmutableDoubleHistoricalEntry.of(key, loadValue.evaluateDouble(key));
                 };
             }
             return computeEntryF;
@@ -713,7 +705,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public void putDirectly(final FDate key, final IDoubleHistoricalEntry value) {
+        public void putDirectly(final FDate key, final IDoubleEntry value) {
             getValuesMap().putDirectly(key, value);
         }
 
@@ -783,7 +775,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
 
     private final class InnerShiftKeyProvider implements IDoubleHistoricalCacheShiftKeyProvider {
 
-        private final Function<FDate, IDoubleHistoricalEntry> computeEmpty =
+        private final Function<FDate, IDoubleEntry> computeEmpty =
                 t -> new IndexedDoubleHistoricalEntry(internalMethods, t);
 
         private void putOrderedPair(final FDate previousKey, final double previousValue, final FDate nextKey,
@@ -843,7 +835,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
             return shiftKeyDelegate != null && shiftKeyDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
         }
         @Override
-        public IDoubleHistoricalEntry maybeWrap(final FDate key, final double value) {
+        public IDoubleEntry maybeWrap(final FDate key, final double value) {
             if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {
                 final FDate extractedKey = ADoubleHistoricalCache.this.extractKey(key, value);
                 return IndexedDoubleHistoricalEntry.maybeExtractKey(internalMethods, extractedKey, value);
@@ -852,7 +844,7 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IDoubleHistoricalEntry maybeWrap(final FDate key, final IDoubleHistoricalEntry value) {
+        public IDoubleEntry maybeWrap(final FDate key, final IDoubleEntry value) {
             if (shiftKeyDelegate != null) {
                 return value;
             }
@@ -860,13 +852,13 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IDoubleHistoricalEntry maybeWrapLoadedNull(final FDate key) {
-            return IndexedDoubleHistoricalEntry.loadedNull(internalMethods, key);
+        public IDoubleEntry maybeWrapMissing(final FDate key) {
+            return IndexedDoubleHistoricalEntry.loadedMissing(internalMethods, key);
         }
 
         @Override
-        public IDoubleHistoricalEntry putEmpty(final FDate previousKey, final FDate valueKey,
-                final IDoubleHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IDoubleEntry putMissing(final FDate previousKey, final FDate valueKey,
+                final IDoubleEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedDoubleHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedDoubleHistoricalEntry) {
                 entry = (IndexedDoubleHistoricalEntry) shiftKeyValueEntry;
@@ -883,8 +875,8 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IDoubleHistoricalEntry put(final FDate previousKey, final FDate valueKey, final double value,
-                final IDoubleHistoricalEntry shiftKeyValueEntry, final FDate nextKey) {
+        public IDoubleEntry put(final FDate previousKey, final FDate valueKey, final double value,
+                final IDoubleEntry shiftKeyValueEntry, final FDate nextKey) {
             final IndexedDoubleHistoricalEntry entry;
             if (shiftKeyValueEntry instanceof IndexedDoubleHistoricalEntry) {
                 entry = (IndexedDoubleHistoricalEntry) shiftKeyValueEntry;
@@ -902,19 +894,19 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public IDoubleHistoricalEntry put(final FDate key, final IDoubleHistoricalEntry value) {
+        public IDoubleEntry put(final FDate key, final IDoubleEntry value) {
             final IndexedDoubleHistoricalEntry entry =
                     (IndexedDoubleHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             if (value != null && value.isValuePresent()) {
-                entry.setValue(internalMethods, key, value.getDoubleValue());
+                entry.setValue(internalMethods, key, value.getValue());
             } else {
-                entry.setLoadedNull(internalMethods, key);
+                entry.setLoadedMissing(internalMethods, key);
             }
             return entry;
         }
 
         @Override
-        public IDoubleHistoricalEntry put(final FDate key, final double value) {
+        public IDoubleEntry put(final FDate key, final double value) {
             final FDate extractedKey = shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
                     ? ADoubleHistoricalCache.this.extractKey(key, value)
                     : key;
@@ -947,17 +939,17 @@ public abstract class ADoubleHistoricalCache implements IDoubleHistoricalCache {
         }
 
         @Override
-        public void put(final FDate key, final IDoubleHistoricalEntry newEntry, final IDoubleHistoricalEntry prevEntry,
+        public void put(final FDate key, final IDoubleEntry newEntry, final IDoubleEntry prevEntry,
                 final boolean notifyPutListeners) {
             if (!cachingEnabled || newEntry == null || !newEntry.isValuePresent()) {
                 return;
             }
             shiftKeyProvider.put(key, newEntry);
             if (prevEntry != null && prevEntry.isValuePresent()) {
-                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getDoubleValue());
+                shiftKeyProvider.put(prevEntry.getKey(), prevEntry.getValue());
             }
             if (notifyPutListeners && prevEntry != null) {
-                notifyPutPrevious(prevEntry.getKey(), newEntry.getDoubleValue(), key);
+                notifyPutPrevious(prevEntry.getKey(), newEntry.getValue(), key);
             }
         }
 

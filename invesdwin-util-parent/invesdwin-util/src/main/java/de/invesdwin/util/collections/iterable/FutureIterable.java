@@ -7,19 +7,19 @@ import javax.annotation.concurrent.ThreadSafe;
 import de.invesdwin.util.concurrent.future.Futures;
 
 @ThreadSafe
-public class FutureIterable<E> implements ICloseableIterable<E> {
+public class FutureIterable<E> implements IGenericIterable<E> {
 
-    private final Future<? extends ICloseableIterable<? extends E>> future;
+    private final Future<? extends IGenericIterable<? extends E>> future;
 
-    public FutureIterable(final Future<? extends ICloseableIterable<? extends E>> future) {
+    public FutureIterable(final Future<? extends IGenericIterable<? extends E>> future) {
         this.future = future;
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         try {
-            return (ICloseableIterator<E>) Futures.get(future).iterator();
+            return (IGenericIterator<E>) Futures.get(future).iterator();
         } catch (final InterruptedException e) {
             throw new RuntimeException(e);
         }

@@ -1,5 +1,7 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
+import de.invesdwin.util.collections.iterable.IBooleanIterator;
+import de.invesdwin.util.collections.iterable.IBooleanIterable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -9,8 +11,8 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
@@ -24,7 +26,7 @@ import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGene
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.math.Booleans;
-import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
@@ -57,6 +59,19 @@ public class BooleanHistoricalCacheTest {
             }
         }
         return null;
+    }
+
+    private static boolean loadPrimitive(final IFDateProvider key) {
+        final FDate date = key.asFDate();
+        for (int i = 0; i < DAYS.length; i++) {
+            if (DAYS[i].equals(date)) {
+                if (!PRESENT[i]) {
+                    return Booleans.DEFAULT_MISSING_VALUE;
+                }
+                return VALUES[i];
+            }
+        }
+        return Booleans.DEFAULT_MISSING_VALUE;
     }
 
     @Test
@@ -186,7 +201,7 @@ public class BooleanHistoricalCacheTest {
         final IGenericHistoricalCacheQueryElementFilter<Boolean> genericFilter = (valueKey, value) -> value != null
                 && value.booleanValue();
         final IBooleanHistoricalCacheQueryElementFilter typedFilter =
-                (valueKey, entry) -> entry.isValuePresent() && entry.getBooleanValue();
+                (valueKey, entry) -> entry.isValuePresent() && entry.getValue();
         assertScalar(label + " filtered future", generic.query().setFutureEnabled().setElementFilter(genericFilter)
                 .getNextValue(DAYS[2], 2), typed.query().setFutureEnabled().setElementFilter(typedFilter)
                         .getNextValue(DAYS[2], 2));
@@ -222,7 +237,7 @@ public class BooleanHistoricalCacheTest {
     }
 
     private static void assertEntry(final String label, final IGenericHistoricalEntry<Boolean> genericEntry,
-            final IBooleanHistoricalEntry typedEntry) {
+            final IBooleanEntry typedEntry) {
         assertEntryScalar(label, genericEntry, typedEntry);
         final boolean expectedPresent = genericEntry != null && genericEntry.getValue() != null;
         if (typedEntry != null) {
@@ -239,10 +254,10 @@ public class BooleanHistoricalCacheTest {
     }
 
     private static void assertEntryScalar(final String label, final IGenericHistoricalEntry<Boolean> genericEntry,
-            final IBooleanHistoricalEntry typedEntry) {
+            final IBooleanEntry typedEntry) {
         final Boolean genericValue = genericEntry == null ? null : genericEntry.getValue();
         final boolean typedValue = typedEntry == null || !typedEntry.isValuePresent() ? Booleans.DEFAULT_MISSING_VALUE
-                : typedEntry.getBooleanValue();
+                : typedEntry.getValue();
         assertScalar(label, genericValue, typedValue);
     }
 
@@ -253,17 +268,17 @@ public class BooleanHistoricalCacheTest {
     }
 
     private static void assertEntryScalarList(final String label,
-            final ICloseableIterable<IGenericHistoricalEntry<Boolean>> genericEntries,
-            final ICloseableIterable<IBooleanHistoricalEntry> typedEntries) {
+            final IGenericIterable<IGenericHistoricalEntry<Boolean>> genericEntries,
+            final IGenericIterable<IBooleanEntry> typedEntries) {
         final List<Boolean> genericScalars = normalizeGenericEntries(genericEntries);
         final List<Boolean> typedScalars = typedEntryScalars(typedEntries);
         assertScalarList(label, genericScalars, typedScalars);
     }
 
     private static List<Boolean> normalizeGenericEntries(
-            final ICloseableIterable<IGenericHistoricalEntry<Boolean>> entries) {
+            final IGenericIterable<IGenericHistoricalEntry<Boolean>> entries) {
         final List<Boolean> scalars = new ArrayList<>();
-        try (ICloseableIterator<IGenericHistoricalEntry<Boolean>> iterator = entries.iterator()) {
+        try (IGenericIterator<IGenericHistoricalEntry<Boolean>> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
                 final IGenericHistoricalEntry<Boolean> entry = iterator.next();
                 final Boolean value = entry == null || entry.getValue() == null ? null : entry.getValue();
@@ -273,9 +288,9 @@ public class BooleanHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Boolean> normalizeGenericScalars(final ICloseableIterable<Boolean> values) {
+    private static List<Boolean> normalizeGenericScalars(final IGenericIterable<Boolean> values) {
         final List<Boolean> scalars = new ArrayList<>();
-        try (ICloseableIterator<Boolean> iterator = values.iterator()) {
+        try (IGenericIterator<Boolean> iterator = values.iterator()) {
             while (iterator.hasNext()) {
                 scalars.add(Booleans.nullToFalse(iterator.next()));
             }
@@ -283,26 +298,26 @@ public class BooleanHistoricalCacheTest {
         return scalars;
     }
 
-    private static List<Boolean> typedEntryScalars(final ICloseableIterable<IBooleanHistoricalEntry> entries) {
+    private static List<Boolean> typedEntryScalars(final IGenericIterable<IBooleanEntry> entries) {
         final List<Boolean> scalars = new ArrayList<>();
         if (entries == null) {
             return scalars;
         }
-        try (ICloseableIterator<IBooleanHistoricalEntry> iterator = entries.iterator()) {
+        try (IGenericIterator<IBooleanEntry> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
-                final IBooleanHistoricalEntry entry = iterator.next();
+                final IBooleanEntry entry = iterator.next();
                 scalars.add(Boolean.valueOf(entry == null || !entry.isValuePresent() ? Booleans.DEFAULT_MISSING_VALUE
-                        : entry.getBooleanValue()));
+                        : entry.getValue()));
             }
         }
         return scalars;
     }
 
-    private static List<Boolean> typedScalars(final IBooleanCloseableIterable values) {
+    private static List<Boolean> typedScalars(final IBooleanIterable values) {
         final List<Boolean> scalars = new ArrayList<>();
-        try (IBooleanCloseableIterator iterator = values.iterator()) {
+        try (IBooleanIterator iterator = values.iterator()) {
             while (iterator.hasNext()) {
-                scalars.add(Boolean.valueOf(iterator.nextBoolean()));
+                scalars.add(Boolean.valueOf(iterator.next()));
             }
         }
         return scalars;
@@ -317,61 +332,61 @@ public class BooleanHistoricalCacheTest {
     }
 
     @Test
-    public void typedEntriesKeepLoadedNullFalseAndBoundaryPresence() {
+    public void typedEntriesDerivePresenceFromMissingSentinel() {
         final FDate key = DAY_ZERO;
         final ImmutableBooleanHistoricalEntry falseEntry = ImmutableBooleanHistoricalEntry.of(key, false);
         Assertions.assertThat(falseEntry.isLoaded()).isTrue();
-        Assertions.assertThat(falseEntry.isValuePresent()).isTrue();
-        Assertions.assertThat(falseEntry.getBooleanValue()).isFalse();
+        Assertions.assertThat(falseEntry.isValuePresent()).isFalse();
+        Assertions.assertThat(falseEntry.getValue()).isFalse();
         final ImmutableBooleanHistoricalEntry trueEntry = ImmutableBooleanHistoricalEntry.of(key, true);
-        Assertions.assertThat(trueEntry.getBooleanValue()).isTrue();
+        Assertions.assertThat(trueEntry.getValue()).isTrue();
         Assertions.assertThat(trueEntry.equals(falseEntry)).isFalse();
-        final ImmutableBooleanHistoricalEntry loadedNull = ImmutableBooleanHistoricalEntry.ofLoadedNull(key);
-        Assertions.assertThat(loadedNull.isLoaded()).isTrue();
-        Assertions.assertThat(loadedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(loadedNull.getBooleanValue()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
-        Assertions.assertThat(loadedNull.asBoxedEntry().getValue()).isNull();
-        Assertions.assertThat(falseEntry.asBoxedEntry().getValue()).isEqualTo(Boolean.FALSE);
+        final ImmutableBooleanHistoricalEntry loadedMissing = ImmutableBooleanHistoricalEntry.ofMissing(key);
+        Assertions.assertThat(loadedMissing.isLoaded()).isTrue();
+        Assertions.assertThat(loadedMissing.isValuePresent()).isFalse();
+        Assertions.assertThat(loadedMissing.getValue()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(loadedMissing.asBoxedEntry().getValue()).isNull();
+        Assertions.assertThat(falseEntry.asBoxedEntry().getValue()).isNull();
 
         final IBooleanHistoricalCacheQueryElementFilter disabled = DisabledBooleanHistoricalCacheQueryElementFilter
                 .getInstance();
-        Assertions.assertThat(disabled.isValid(key, loadedNull)).isTrue();
-        final ImmutableBooleanHistoricalEntry ghost = ImmutableBooleanHistoricalEntry.ofNullable(key, null);
+        Assertions.assertThat(disabled.isValid(key, loadedMissing)).isTrue();
+        final ImmutableBooleanHistoricalEntry ghost = ImmutableBooleanHistoricalEntry.ofMissing(key);
         Assertions.assertThat(ghost.isValuePresent()).isFalse();
 
         final TypedBooleanCache typed = new TypedBooleanCache(null, true, false);
         final IBooleanHistoricalCacheQuery query = typed.query();
-        final IBooleanHistoricalEntry typedNull = query.getEntry(DAYS[0]);
+        final IBooleanEntry typedNull = query.getEntry(DAYS[0]);
         Assertions.assertThat(typedNull.isLoaded()).isTrue();
         Assertions.assertThat(typedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(typedNull.getBooleanValue()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(typedNull.getValue()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0])).isNotNull();
         Assertions.assertThat(typed.containsKey(DAYS[0])).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(1);
-        final IBooleanHistoricalEntry typedFalse = query.getEntry(DAYS[1]);
-        Assertions.assertThat(typedFalse.isValuePresent()).isTrue();
-        Assertions.assertThat(typedFalse.getBooleanValue()).isFalse();
-        final IBooleanHistoricalEntry typedTrue = query.getEntry(DAYS[3]);
+        final IBooleanEntry typedFalse = query.getEntry(DAYS[1]);
+        Assertions.assertThat(typedFalse.isValuePresent()).isFalse();
+        Assertions.assertThat(typedFalse.getValue()).isFalse();
+        final IBooleanEntry typedTrue = query.getEntry(DAYS[3]);
         Assertions.assertThat(typedTrue.isValuePresent()).isTrue();
-        Assertions.assertThat(typedTrue.getBooleanValue()).isTrue();
+        Assertions.assertThat(typedTrue.getValue()).isTrue();
         Assertions.assertThat(query.getValue(DAYS[3])).isTrue();
         Assertions.assertThat(query.getValue(DAYS[1])).isFalse();
 
         final IndexedBooleanHistoricalEntry lazy = new IndexedBooleanHistoricalEntry(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isFalse();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
-        Assertions.assertThat(lazy.getBooleanValueIfPresent()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(lazy.getValueIfPresent()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
         lazy.setValue(typed.internalMethods(), DAYS[4], false);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
-        Assertions.assertThat(lazy.isValuePresent()).isTrue();
-        Assertions.assertThat(lazy.getBooleanValue()).isFalse();
+        Assertions.assertThat(lazy.isValuePresent()).isFalse();
+        Assertions.assertThat(lazy.getValue()).isFalse();
         lazy.setValue(typed.internalMethods(), DAYS[4], true);
-        Assertions.assertThat(lazy.getBooleanValue()).isTrue();
-        lazy.setLoadedNull(typed.internalMethods(), DAYS[4]);
+        Assertions.assertThat(lazy.getValue()).isTrue();
+        lazy.setLoadedMissing(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
 
-        final IBooleanCloseableIterable previousValues = typed.query().getPreviousValues(DAYS[3], 3);
+        final IBooleanIterable previousValues = typed.query().getPreviousValues(DAYS[3], 3);
         final List<Boolean> previous = typedScalars(previousValues);
         Assertions.assertThat(previous.size()).isEqualTo(3);
         Assertions.assertThat(previous.get(0)).isFalse();
@@ -388,13 +403,13 @@ public class BooleanHistoricalCacheTest {
     }
 
     @Test
-    public void typedPutAndLoadedNullHooksKeepPresenceIndependentFromPayload() {
+    public void typedPutAndMissingEntryHooksUseSentinelPresence() {
         final TypedBooleanCache typed = new TypedBooleanCache(null, true, false);
-        Assertions.assertThat(typed.putEntry(DAYS[1], false, false).isValuePresent()).isTrue();
+        Assertions.assertThat(typed.putEntry(DAYS[1], false, false).isValuePresent()).isFalse();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[1]).isValuePresent()).isTrue();
         Assertions.assertThat(typed.putEntry(DAYS[3], true, false).isValuePresent()).isTrue();
         Assertions.assertThat(typed.query().getValue(DAYS[3])).isTrue();
-        Assertions.assertThat(typed.putLoadedNullEntry(DAYS[0], false).isValuePresent()).isFalse();
+        Assertions.assertThat(typed.putMissingEntry(DAYS[0], false).isValuePresent()).isFalse();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0]).isLoaded()).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(3);
         typed.remove(DAYS[1]);
@@ -402,11 +417,11 @@ public class BooleanHistoricalCacheTest {
         Assertions.assertThat(typed.size()).isEqualTo(2);
         Assertions.assertThat(typed.getShiftKeyProvider().getParent()).isSameAs(typed);
         Assertions.assertThat(typed.getExtractKeyProvider()).isNotNull();
-        final IBooleanHistoricalEntry empty = typed.getShiftKeyProvider()
-                .putEmpty(DAYS[1], DAYS[4], null, DAYS[5]);
+        final IBooleanEntry empty = typed.getShiftKeyProvider()
+                .putMissing(DAYS[1], DAYS[4], null, DAYS[5]);
         Assertions.assertThat(empty.isLoaded()).isFalse();
         Assertions.assertThat(empty.isValuePresent()).isFalse();
-        Assertions.assertThat(empty.getBooleanValueIfPresent()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
+        Assertions.assertThat(empty.getValueIfPresent()).isEqualTo(Booleans.DEFAULT_MISSING_VALUE);
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[4]).isLoaded()).isFalse();
         Assertions.assertThat(typed.getShiftKeyProvider().calculateNextKey(DAYS[4])).isEqualTo(DAYS[5]);
     }
@@ -440,10 +455,10 @@ public class BooleanHistoricalCacheTest {
         }
 
         @Override
-        protected IEvaluateBooleanNullableFDate newLoadValue() {
+        protected IEvaluateBooleanFDate newLoadValue() {
             return key -> {
                 loads.incrementAndGet();
-                return loadNullable(key);
+                return loadPrimitive(key);
             };
         }
 

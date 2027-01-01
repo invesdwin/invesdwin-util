@@ -11,14 +11,14 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.delegate.unmodifiable.ConcatenatedUnmodifiableList;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
 public class ListCloseableIterableTest {
 
-    private static <E> List<E> collect(final ICloseableIterator<E> iterator) {
+    private static <E> List<E> collect(final IGenericIterator<E> iterator) {
         final List<E> result = new ArrayList<E>();
         try {
             while (iterator.hasNext()) {

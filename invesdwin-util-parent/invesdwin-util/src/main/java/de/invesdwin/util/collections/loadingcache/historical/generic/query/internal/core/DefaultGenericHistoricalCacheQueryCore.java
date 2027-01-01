@@ -5,7 +5,7 @@ import java.util.List;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.DisabledGenericHistoricalCacheQueryElementFilter;
@@ -86,7 +86,7 @@ public class DefaultGenericHistoricalCacheQueryCore<V> implements IGenericHistor
      * Fills the list with values from the past.
      */
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
+    public IGenericIterable<IGenericHistoricalEntry<V>> getPreviousEntries(
             final IGenericHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         //This has to work with lists internally to support FilterDuplicateKeys option
         final List<IGenericHistoricalEntry<V>> trailing = newEntriesList(shiftBackUnits);
@@ -109,7 +109,7 @@ public class DefaultGenericHistoricalCacheQueryCore<V> implements IGenericHistor
     }
 
     @Override
-    public ICloseableIterable<IGenericHistoricalEntry<V>> getNextEntries(final IGenericHistoricalCacheQueryInternalMethods<V> query,
+    public IGenericIterable<IGenericHistoricalEntry<V>> getNextEntries(final IGenericHistoricalCacheQueryInternalMethods<V> query,
             final FDate key, final int shiftForwardUnits) {
         //This has to work with lists internally to support FilterDuplicateKeys option
         final List<IGenericHistoricalEntry<V>> trailing = newEntriesList(shiftForwardUnits);

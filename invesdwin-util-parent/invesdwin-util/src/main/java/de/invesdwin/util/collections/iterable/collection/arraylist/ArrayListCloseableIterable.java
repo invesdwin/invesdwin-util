@@ -8,7 +8,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import org.agrona.UnsafeApi;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.collection.ArrayCloseableIterator;
 import de.invesdwin.util.collections.iterable.collection.ReverseArrayCloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
@@ -41,7 +41,7 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
      */
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         if (cachedSize != arrayList.size()) {
             cachedSize = arrayList.size();
             try {
@@ -65,7 +65,7 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
+    public IGenericIterator<E> iterator(final int lowIndex, final int highIndex) {
         if (cachedSize != arrayList.size()) {
             cachedSize = arrayList.size();
             try {
@@ -89,7 +89,7 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         if (cachedSize != arrayList.size()) {
             cachedSize = arrayList.size();
             try {
@@ -113,7 +113,7 @@ public class ArrayListCloseableIterable<E> implements IArrayListCloseableIterabl
 
     @SuppressWarnings("unchecked")
     @Override
-    public ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
+    public IGenericIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
         if (cachedSize != arrayList.size()) {
             cachedSize = arrayList.size();
             try {

@@ -12,15 +12,15 @@ import javax.annotation.concurrent.NotThreadSafe;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.ABooleanHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.ADoubleHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.AIntegerHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalEntry;
-import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanNullableFDate;
-import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
+import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
-import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerNullableFDate;
+import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
 import de.invesdwin.util.time.date.millis.FDateMillis;
@@ -186,10 +186,10 @@ public final class RetainedFootprintMain {
             cache.query().getValue(base.addDays(i));
         }
         for (int i = 0; i < nullCount; i++) {
-            cache.putLoadedNullEntry(base.addDays(presentCount + i), false);
+            cache.putMissingEntry(base.addDays(presentCount + i), false);
         }
         for (int i = 0; i < lazyCount; i++) {
-            cache.getShiftKeyProvider().putEmpty(null, base.addDays(presentCount + nullCount + i), null, null);
+            cache.getShiftKeyProvider().putMissing(null, base.addDays(presentCount + nullCount + i), null, null);
         }
         return cache.loads.get();
     }
@@ -214,10 +214,10 @@ public final class RetainedFootprintMain {
             cache.query().getValue(base.addDays(i));
         }
         for (int i = 0; i < nullCount; i++) {
-            cache.putLoadedNullEntry(base.addDays(presentCount + i), false);
+            cache.putMissingEntry(base.addDays(presentCount + i), false);
         }
         for (int i = 0; i < lazyCount; i++) {
-            cache.getShiftKeyProvider().putEmpty(null, base.addDays(presentCount + nullCount + i), null, null);
+            cache.getShiftKeyProvider().putMissing(null, base.addDays(presentCount + nullCount + i), null, null);
         }
         return cache.loads.get();
     }
@@ -242,10 +242,10 @@ public final class RetainedFootprintMain {
             cache.query().getValue(base.addDays(i));
         }
         for (int i = 0; i < nullCount; i++) {
-            cache.putLoadedNullEntry(base.addDays(presentCount + i), false);
+            cache.putMissingEntry(base.addDays(presentCount + i), false);
         }
         for (int i = 0; i < lazyCount; i++) {
-            cache.getShiftKeyProvider().putEmpty(null, base.addDays(presentCount + nullCount + i), null, null);
+            cache.getShiftKeyProvider().putMissing(null, base.addDays(presentCount + nullCount + i), null, null);
         }
         return cache.loads.get();
     }
@@ -288,9 +288,9 @@ public final class RetainedFootprintMain {
             final TypedDoubleCache c = (TypedDoubleCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IDoubleHistoricalEntry present = c.getEntryIfPresentUnadjusted(base);
-            final IDoubleHistoricalEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IDoubleHistoricalEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IDoubleEntry present = c.getEntryIfPresentUnadjusted(base);
+            final IDoubleEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IDoubleEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = present != null && present.isLoaded();
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -316,9 +316,9 @@ public final class RetainedFootprintMain {
             final TypedIntegerCache c = (TypedIntegerCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IIntegerHistoricalEntry present = c.getEntryIfPresentUnadjusted(base);
-            final IIntegerHistoricalEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IIntegerHistoricalEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IIntegerEntry present = c.getEntryIfPresentUnadjusted(base);
+            final IIntegerEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IIntegerEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = present != null && present.isLoaded();
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -344,9 +344,9 @@ public final class RetainedFootprintMain {
             final TypedBooleanCache c = (TypedBooleanCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IBooleanHistoricalEntry present = c.getEntryIfPresentUnadjusted(base);
-            final IBooleanHistoricalEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IBooleanHistoricalEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IBooleanEntry present = c.getEntryIfPresentUnadjusted(base);
+            final IBooleanEntry nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IBooleanEntry lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = present != null && present.isLoaded();
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -443,7 +443,7 @@ public final class RetainedFootprintMain {
         protected IEvaluateGenericFDate<Double> newLoadValue() {
             return key -> {
                 lastLoadedKey = key.asFDate();
-                return Double.valueOf(doublePayload(loads.getAndIncrement()));
+                return doublePayload(loads.getAndIncrement());
             };
         }
 
@@ -474,7 +474,7 @@ public final class RetainedFootprintMain {
         }
 
         @Override
-        protected IEvaluateDoubleNullableFDate newLoadValue() {
+        protected IEvaluateDoubleFDate newLoadValue() {
             return key -> Double.valueOf(doublePayload(loads.getAndIncrement()));
         }
 
@@ -508,7 +508,7 @@ public final class RetainedFootprintMain {
         protected IEvaluateGenericFDate<Integer> newLoadValue() {
             return key -> {
                 lastLoadedKey = key.asFDate();
-                return Integer.valueOf(intPayload(loads.getAndIncrement()));
+                return intPayload(loads.getAndIncrement());
             };
         }
 
@@ -539,7 +539,7 @@ public final class RetainedFootprintMain {
         }
 
         @Override
-        protected IEvaluateIntegerNullableFDate newLoadValue() {
+        protected IEvaluateIntegerFDate newLoadValue() {
             return key -> Integer.valueOf(intPayload(loads.getAndIncrement()));
         }
 
@@ -573,7 +573,7 @@ public final class RetainedFootprintMain {
         protected IEvaluateGenericFDate<Boolean> newLoadValue() {
             return key -> {
                 lastLoadedKey = key.asFDate();
-                return Boolean.valueOf(booleanPayload(loads.getAndIncrement()));
+                return booleanPayload(loads.getAndIncrement());
             };
         }
 
@@ -604,7 +604,7 @@ public final class RetainedFootprintMain {
         }
 
         @Override
-        protected IEvaluateBooleanNullableFDate newLoadValue() {
+        protected IEvaluateBooleanFDate newLoadValue() {
             return key -> Boolean.valueOf(booleanPayload(loads.getAndIncrement()));
         }
 

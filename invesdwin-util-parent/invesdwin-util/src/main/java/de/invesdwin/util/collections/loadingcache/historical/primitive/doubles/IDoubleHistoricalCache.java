@@ -17,12 +17,12 @@ public interface IDoubleHistoricalCache extends IBaseHistoricalCache {
 
     IDoubleHistoricalCacheQuery query();
 
-    IDoubleHistoricalEntry getEntryIfPresentUnadjusted(FDate key);
+    IDoubleEntry getEntryIfPresentUnadjusted(FDate key);
 
     void remove(FDate key);
 
-    IDoubleHistoricalEntry putEntry(FDate key, double value, boolean notifyPutListeners);
+    IDoubleEntry putEntry(FDate key, double value, boolean notifyPutListeners);
 
-    IDoubleHistoricalEntry putLoadedNullEntry(FDate key, boolean notifyPutListeners);
+    IDoubleEntry putMissingEntry(FDate key, boolean notifyPutListeners);
 
 }

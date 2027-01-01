@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
 
@@ -22,7 +22,7 @@ public abstract class AGenericHistoricalCachePreviousKeysQueryInterceptor
     public abstract Optional<FDate> getPreviousKey(FDate key, int shiftBackUnits);
 
     @Override
-    public ICloseableIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
+    public IGenericIterable<FDate> getPreviousKeys(final FDate key, final int shiftBackUnits) {
         final Optional<FDate> optionalFromKey = getPreviousKey(key, shiftBackUnits);
         if (optionalFromKey == null) {
             return null;

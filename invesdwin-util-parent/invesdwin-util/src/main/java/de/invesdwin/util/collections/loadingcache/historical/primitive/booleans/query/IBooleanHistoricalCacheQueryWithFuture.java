@@ -1,9 +1,9 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanCloseableIterable;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
+import de.invesdwin.util.collections.iterable.IBooleanIterable;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IBooleanHistoricalCacheQueryWithFuture
@@ -44,7 +44,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<FDate> getNextKeys(FDate key, int shiftForwardUnits);
+    IGenericIterable<FDate> getNextKeys(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -56,7 +56,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
-    IBooleanHistoricalEntry getNextEntry(FDate key, int shiftForwardUnits);
+    IBooleanEntry getNextEntry(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -66,7 +66,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    IBooleanCloseableIterable getNextValues(FDate key, int shiftForwardUnits);
+    IBooleanIterable getNextValues(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -78,7 +78,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<IBooleanHistoricalEntry> getNextEntries(FDate key, int shiftForwardUnits);
+    IGenericIterable<IBooleanEntry> getNextEntries(FDate key, int shiftForwardUnits);
 
     /**
      * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
@@ -108,7 +108,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<FDate> getNextKeysCached(FDate key, int shiftForwardUnits);
+    IGenericIterable<FDate> getNextKeysCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit.
@@ -117,14 +117,14 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
-    IBooleanHistoricalEntry getNextEntryCached(FDate key, int shiftForwardUnits);
+    IBooleanEntry getNextEntryCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit. Null values are skipped.
      * 
      * key is inclusive
      */
-    IBooleanCloseableIterable getNextValuesCached(FDate key, int shiftForwardUnits);
+    IBooleanIterable getNextValuesCached(FDate key, int shiftForwardUnits);
 
     /**
      * Skips null values for keys.
@@ -133,7 +133,7 @@ public interface IBooleanHistoricalCacheQueryWithFuture
      * 
      * key is inclusive
      */
-    ICloseableIterable<IBooleanHistoricalEntry> getNextEntriesCached(FDate key, int shiftForwardUnits);
+    IGenericIterable<IBooleanEntry> getNextEntriesCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit.

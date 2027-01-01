@@ -2,10 +2,10 @@ package de.invesdwin.util.collections.iterable.buffer;
 
 import java.util.Iterator;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
-public interface IBufferingIterator<E> extends ICloseableIterator<E>, ICloseableIterable<E> {
+public interface IBufferingIterator<E> extends IGenericIterator<E>, IGenericIterable<E> {
 
     boolean isEmpty();
 
@@ -23,13 +23,13 @@ public interface IBufferingIterator<E> extends ICloseableIterator<E>, ICloseable
      */
     boolean add(E element);
 
-    boolean addAll(ICloseableIterator<? extends E> iterator);
+    boolean addAll(IGenericIterator<? extends E> iterator);
 
     boolean addAll(Iterator<? extends E> iterator);
 
     boolean addAll(Iterable<? extends E> iterable);
 
-    boolean addAll(ICloseableIterable<? extends E> iterable);
+    boolean addAll(IGenericIterable<? extends E> iterable);
 
     boolean addAll(IBufferingIterator<E> iterable);
 
@@ -54,12 +54,12 @@ public interface IBufferingIterator<E> extends ICloseableIterator<E>, ICloseable
      */
     boolean consume(IBufferingIterator<E> iterator);
 
-    ICloseableIterable<E> snapshot();
+    IGenericIterable<E> snapshot();
 
-    default ICloseableIterable<E> asConsumingIterable() {
-        return new ICloseableIterable<E>() {
+    default IGenericIterable<E> asConsumingIterable() {
+        return new IGenericIterable<E>() {
             @Override
-            public ICloseableIterator<E> iterator() {
+            public IGenericIterator<E> iterator() {
                 return IBufferingIterator.this;
             }
         };

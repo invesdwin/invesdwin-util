@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
 public class ListIteratorCloseableIteratorTest {
 
-    private static final class RecordingIterator implements ICloseableIterator<Integer> {
+    private static final class RecordingIterator implements IGenericIterator<Integer> {
 
         private final Iterator<Integer> delegate;
         private int closeCount;
