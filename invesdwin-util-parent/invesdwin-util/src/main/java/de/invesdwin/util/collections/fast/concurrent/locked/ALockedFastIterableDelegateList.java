@@ -197,8 +197,9 @@ public abstract class ALockedFastIterableDelegateList<E> implements IFastIterabl
     public ICloseableIterator<E> iterator() {
         lock.lock();
         try {
-            if (array != null) {
-                return new ArrayCloseableIterator<>(array);
+            final E[] arrayCopy = array;
+            if (arrayCopy != null) {
+                return new ArrayCloseableIterator<>(arrayCopy);
             }
             if (fastIterable == null) {
                 fastIterable = new BufferingIterator<E>(delegate);

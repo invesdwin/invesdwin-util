@@ -41,7 +41,6 @@ import de.invesdwin.util.concurrent.reference.lazy.ILazyReference;
 import de.invesdwin.util.concurrent.reference.lazy.LazyReference;
 import de.invesdwin.util.lang.comparator.IComparator;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -112,7 +111,7 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return new Object2ObjectOpenHashMap<>(initialSize, loadFactor);
+        return DisabledPrimitiveLockCollectionFactory.INSTANCE.newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override
@@ -254,6 +253,11 @@ public final class DisabledLockCollectionFactory implements ILockCollectionFacto
 
     @Override
     public boolean isThreadSafe() {
+        return false;
+    }
+
+    @Override
+    public boolean isHighConcurrency() {
         return false;
     }
 

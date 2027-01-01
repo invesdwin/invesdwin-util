@@ -1,21 +1,19 @@
 package de.invesdwin.util.lang.string;
 
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.loadingcache.ALoadingCache;
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 
 @ThreadSafe
 public class UniqueNameGenerator {
 
     public static final String SEPARATOR = "_";
-    private final ALoadingCache<String, AtomicLong> name_sequencenumber = new ALoadingCache<String, AtomicLong>() {
-        @Override
-        protected AtomicLong loadValue(final String key) {
-            return new AtomicLong(getInitialValue());
-        }
-    };
+    private final Map<String, AtomicLong> name_sequencenumber = ILockCollectionFactory.getInstance(true)
+            .newConcurrentMap(ILockCollectionFactory.DEFAULT_INITIAL_SIZE, ILockCollectionFactory.DEFAULT_LOAD_FACTOR,
+                    ILockCollectionFactory.DEFAULT_CONCURRENCY_LEVEL);
 
     /**
      * Generates IDs in the schema of [Name]_[SequenceNumber].
@@ -37,14 +35,29 @@ public class UniqueNameGenerator {
         return SEPARATOR + sequenceNumber;
     }
 
-    public synchronized long nextSequenceNumber(final String name) {
-        final AtomicLong sequenceNumber = name_sequencenumber.get(name);
-        long sequenceNumberIncremented = sequenceNumber.incrementAndGet();
-        if (sequenceNumberIncremented == getResetAtValue()) {
-            sequenceNumber.set(getInitialValue());
-            sequenceNumberIncremented = sequenceNumber.incrementAndGet();
+    private AtomicLong getOrCreateSequencenumber(final String name) {
+        final AtomicLong existing = name_sequencenumber.get(name);
+        if (existing != null) {
+            return existing;
         }
-        return sequenceNumberIncremented;
+        final AtomicLong created = new AtomicLong(getInitialValue());
+        final AtomicLong old = name_sequencenumber.putIfAbsent(name, created);
+        return old != null ? old : created;
+    }
+
+    public long nextSequenceNumber(final String name) {
+        final AtomicLong sequenceNumber = getOrCreateSequencenumber(name);
+        final long resetAtValue = getResetAtValue();
+        while (true) {
+            final long current = sequenceNumber.get();
+            long next = current + 1;
+            if (next == resetAtValue) {
+                next = getInitialValue() + 1;
+            }
+            if (sequenceNumber.compareAndSet(current, next)) {
+                return next;
+            }
+        }
     }
 
     /**
@@ -59,7 +72,7 @@ public class UniqueNameGenerator {
     }
 
     public boolean revertSequenceNumber(final String name, final int lastSequenceNumer) {
-        final AtomicLong sequenceNumber = name_sequencenumber.get(name);
+        final AtomicLong sequenceNumber = getOrCreateSequencenumber(name);
         if (sequenceNumber.get() == lastSequenceNumer) {
             sequenceNumber.decrementAndGet();
             return true;

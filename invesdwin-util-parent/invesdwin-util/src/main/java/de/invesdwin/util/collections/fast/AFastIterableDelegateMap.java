@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
@@ -96,6 +98,56 @@ public abstract class AFastIterableDelegateMap<K, V> implements IFastIterableMap
             refreshFastIterable();
         }
         return removed;
+    }
+
+    @Override
+    public boolean replace(final K key, final V oldValue, final V newValue) {
+        final boolean changed = delegate.replace(key, oldValue, newValue);
+        if (changed) {
+            refreshFastIterable();
+        }
+        return changed;
+    }
+
+    @Override
+    public V replace(final K key, final V value) {
+        final V oldValue = delegate.replace(key, value);
+        refreshFastIterable();
+        return oldValue;
+    }
+
+    @Override
+    public void replaceAll(final BiFunction<? super K, ? super V, ? extends V> function) {
+        delegate.replaceAll(function);
+        refreshFastIterable();
+    }
+
+    @Override
+    public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+        final V newValue = delegate.computeIfAbsent(key, mappingFunction);
+        refreshFastIterable();
+        return newValue;
+    }
+
+    @Override
+    public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        final V newValue = delegate.computeIfPresent(key, remappingFunction);
+        refreshFastIterable();
+        return newValue;
+    }
+
+    @Override
+    public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        final V newValue = delegate.compute(key, remappingFunction);
+        refreshFastIterable();
+        return newValue;
+    }
+
+    @Override
+    public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        final V newValue = delegate.merge(key, value, remappingFunction);
+        refreshFastIterable();
+        return newValue;
     }
 
     /**

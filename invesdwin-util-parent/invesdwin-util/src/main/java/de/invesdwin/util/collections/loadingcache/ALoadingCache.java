@@ -64,7 +64,6 @@ public abstract class ALoadingCache<K, V> extends ADelegateLoadingCache<K, V> {
         final Function<K, V> loadValue = newLoadValueF();
         final boolean threadSafe = isThreadSafe();
         if (isHighConcurrency()) {
-            Assertions.checkTrue(threadSafe);
             return newConcurrentLoadingCache(loadValue, maximumSize);
         } else if (maximumSize == null) {
             if (threadSafe) {

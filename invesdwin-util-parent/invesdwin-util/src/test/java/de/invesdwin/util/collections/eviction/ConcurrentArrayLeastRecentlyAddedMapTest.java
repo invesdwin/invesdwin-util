@@ -55,7 +55,7 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
     }
 
     @Test
-    public void selectsConcurrentBackendOnlyForThreadSafeHighConcurrencyBound() {
+    public void selectsConcurrentBackendByDirectHighConcurrencyDecision() {
         final IEvictionMap<String, Integer> safeMap = EvictionMode.LeastRecentlyAdded.newMap(4, true, true);
         Assertions.assertThat(safeMap).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(safeMap.isThreadSafe()).isTrue();
@@ -70,6 +70,11 @@ public class ConcurrentArrayLeastRecentlyAddedMapTest {
         final IEvictionMap<String, Integer> unsafeMap = EvictionMode.LeastRecentlyAdded.newMap(4, false, false);
         Assertions.assertThat(unsafeMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);
         Assertions.assertThat(unsafeMap.isThreadSafe()).isFalse();
+
+        final IEvictionMap<String, Integer> highWithoutThreadBound =
+                EvictionMode.LeastRecentlyAdded.newMap(4, false, true);
+        Assertions.assertThat(highWithoutThreadBound).isInstanceOf(ConcurrentArrayLeastRecentlyAddedMap.class);
+        Assertions.assertThat(highWithoutThreadBound.isThreadSafe()).isTrue();
 
         final IEvictionMap<String, Integer> legacyMap = EvictionMode.LeastRecentlyAdded.newMap(4);
         Assertions.assertThat(legacyMap.getClass()).isEqualTo(ArrayLeastRecentlyAddedMap.class);

@@ -7,7 +7,7 @@ import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
 import de.invesdwin.util.collections.loadingcache.historical.query.recursive.IRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.concurrent.reference.IMutableReference;
-import de.invesdwin.util.concurrent.reference.MutableReference;
+import de.invesdwin.util.concurrent.reference.VolatileReference;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.time.date.FDate;
 
@@ -23,7 +23,7 @@ public abstract class APushingRecursiveHistoricalResult<D, E, R extends APushing
     protected final FDate previousKey;
     protected final IRecursiveHistoricalCacheQuery<R> recursiveQuery;
     @GuardedBy("this")
-    protected final IMutableReference<D> dataRef = new MutableReference<>();
+    protected final IMutableReference<D> dataRef = new VolatileReference<>();
 
     public APushingRecursiveHistoricalResult(final FDate key, final FDate previousKey,
             final IRecursiveHistoricalCacheQuery<R> recursiveQuery) {
@@ -40,26 +40,32 @@ public abstract class APushingRecursiveHistoricalResult<D, E, R extends APushing
         return Integers.between(recursiveQuery.getRecursionCount(), MIN_RECURSION_COUNT, MAX_RECURSION_COUNT_LIMIT);
     }
 
-    public final synchronized D maybeInit(final int recursionCount, final int maxRecursionCount) {
+    public final D maybeInit(final int recursionCount, final int maxRecursionCount) {
         final D value = dataRef.get();
         if (value != null) {
             return value;
         }
-        if (previousKey != null && !key.equalsNotNullSafe(previousKey) && recursionCount < maxRecursionCount) {
-            final R previousValue = recursiveQuery.getPreviousValueIfPresent(key, previousKey);
-            if (previousValue != null && previousValue != this) {
-                previousValue.maybeInit(recursionCount + 1, maxRecursionCount);
-                final D prevValue = previousValue.pushToNext(key, previousKey).dataRef.get();
-                if (prevValue != null) {
-                    dataRef.set(prevValue);
-                    return prevValue;
+        synchronized (this) {
+            final D synchronizedValue = dataRef.get();
+            if (synchronizedValue != null) {
+                return synchronizedValue;
+            }
+            if (previousKey != null && !key.equalsNotNullSafe(previousKey) && recursionCount < maxRecursionCount) {
+                final R previousValue = recursiveQuery.getPreviousValueIfPresent(key, previousKey);
+                if (previousValue != null && previousValue != this) {
+                    previousValue.maybeInit(recursionCount + 1, maxRecursionCount);
+                    final D prevValue = previousValue.pushToNext(key, previousKey).dataRef.get();
+                    if (prevValue != null) {
+                        dataRef.set(prevValue);
+                        return prevValue;
+                    }
                 }
             }
-        }
 
-        final D initValue = initData();
-        dataRef.set(initValue);
-        return initValue;
+            final D initValue = initData();
+            dataRef.set(initValue);
+            return initValue;
+        }
     }
 
     protected abstract D initData();

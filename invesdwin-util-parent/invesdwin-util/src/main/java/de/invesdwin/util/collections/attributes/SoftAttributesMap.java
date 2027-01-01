@@ -26,20 +26,14 @@ public class SoftAttributesMap extends ADelegateMap<String, Object> implements I
     public Object computeIfAbsent(final String key, final Function<? super String, ? extends Object> mappingFunction) {
         Object v;
         final Map<String, Object> delegate = getDelegate();
-        synchronized (delegate) {
-            v = delegate.get(key);
-        }
+        v = delegate.get(key);
         if (v == null) {
-            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            //bad idea to evaluate in the map operation, this might cause deadlocks when threads are used inside of it
             v = mappingFunction.apply(key);
             if (v != null) {
-                synchronized (delegate) {
-                    final Object oldV = delegate.get(key);
-                    if (oldV != null) {
-                        v = oldV;
-                    } else {
-                        delegate.put(key, v);
-                    }
+                final Object oldV = delegate.putIfAbsent(key, v);
+                if (oldV != null) {
+                    v = oldV;
                 }
             }
         }
@@ -51,20 +45,14 @@ public class SoftAttributesMap extends ADelegateMap<String, Object> implements I
     public <T> T getOrCreate(final String key, final Supplier<T> createSupplier) {
         T v;
         final Map<String, Object> delegate = getDelegate();
-        synchronized (delegate) {
-            v = (T) delegate.get(key);
-        }
+        v = (T) delegate.get(key);
         if (v == null) {
-            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            //bad idea to evaluate in the map operation, this might cause deadlocks when threads are used inside of it
             v = createSupplier.get();
             if (v != null) {
-                synchronized (delegate) {
-                    final T oldV = (T) delegate.get(key);
-                    if (oldV != null) {
-                        v = oldV;
-                    } else {
-                        delegate.put(key, v);
-                    }
+                final T oldV = (T) delegate.putIfAbsent(key, v);
+                if (oldV != null) {
+                    v = oldV;
                 }
             }
         }

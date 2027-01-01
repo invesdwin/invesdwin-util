@@ -44,7 +44,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private final MutableBoolean cachedQueryActive = new MutableBoolean(false);
 
     public TrailingHistoricalCacheQueryCore(final IHistoricalCacheInternalMethods<V> parent) {
-        this.cachedQueryActiveLock = ILockCollectionFactory.getInstance(parent.isThreadSafe())
+        this.cachedQueryActiveLock = ILockCollectionFactory.getInstance(parent.isThreadSafe(), parent.isHighConcurrency())
                 .newLock(TrailingHistoricalCacheQueryCore.class.getSimpleName() + "_cachedQueryActiveLock");
         //reuse lock so that set methods on sublist are synchronized
         this.delegate = new CachedHistoricalCacheQueryCore<V>(parent, cachedQueryActiveLock, cachedQueryActive);

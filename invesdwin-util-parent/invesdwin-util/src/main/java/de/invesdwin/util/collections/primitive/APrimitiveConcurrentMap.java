@@ -5,12 +5,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
-import de.invesdwin.util.concurrent.lock.strategy.BusyWaitingLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.math.Integers;
 import it.unimi.dsi.fastutil.Function;
 
 /**
@@ -32,7 +33,7 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
     }//new
 
     protected APrimitiveConcurrentMap(final int concurrencyLevel) {
-        this(concurrencyLevel, BusyWaitingLockingStrategy.INSTANCE);
+        this(concurrencyLevel, DefaultLockingStrategy.INSTANCE);
     }
 
     protected APrimitiveConcurrentMap(final int concurrencyLevel, final ILockingStrategy lockingStrategy) {
@@ -45,6 +46,10 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
             locks[i] = new PaddedCloseableReentrantLock();
         }
         this.lockingStrategy = lockingStrategy == null ? DefaultLockingStrategy.INSTANCE : lockingStrategy;
+    }
+
+    protected static int newBucketCapacity(final int initialCapacity, final int concurrencyLevel) {
+        return Integers.max(initialCapacity / concurrencyLevel, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
     }
 
     /** Lock must be held! */
@@ -104,12 +109,22 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
     }
 
     private void internalClear() {
-        for (int i = 0; i < locks.length; i++) {
-            try (ICloseableLock lock = writeAt(i)) {
+        final ICloseableLock[] acquiredLocks = new ICloseableLock[locks.length];
+        try {
+            for (int i = 0; i < locks.length; i++) {
+                acquiredLocks[i] = writeAt(i);
+            }
+            for (int i = 0; i < locks.length; i++) {
                 mapAt(i).clear();
             }
+            size.set(0);
+        } finally {
+            for (int i = acquiredLocks.length - 1; i >= 0; i--) {
+                if (acquiredLocks[i] != null) {
+                    acquiredLocks[i].close();
+                }
+            }
         }
-        size.set(0);
     }
 
     protected int getBucket(final long key) {

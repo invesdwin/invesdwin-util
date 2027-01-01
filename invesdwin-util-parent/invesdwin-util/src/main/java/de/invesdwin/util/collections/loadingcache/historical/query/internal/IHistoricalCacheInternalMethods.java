@@ -42,6 +42,8 @@ public interface IHistoricalCacheInternalMethods<V> {
 
     boolean isThreadSafe();
 
+    boolean isHighConcurrency();
+
     Integer getMaximumSize();
 
     void increaseMaximumSize(int maximumSize, String reason);

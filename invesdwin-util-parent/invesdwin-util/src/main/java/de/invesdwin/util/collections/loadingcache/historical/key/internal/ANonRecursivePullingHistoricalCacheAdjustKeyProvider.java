@@ -27,7 +27,7 @@ public abstract class ANonRecursivePullingHistoricalCacheAdjustKeyProvider
 
     public ANonRecursivePullingHistoricalCacheAdjustKeyProvider(final AHistoricalCache<?> parent) {
         this.parent = parent;
-        final ILockCollectionFactory lockFactory = ILockCollectionFactory.getInstance(parent.isThreadSafe());
+        final ILockCollectionFactory lockFactory = ILockCollectionFactory.getInstance(parent.isThreadSafe(), parent.isHighConcurrency());
         this.historicalCachesForClear = lockFactory.newSet();
         this.highestAllowedKeyLock = lockFactory
                 .newLock(getClass().getSimpleName() + "_highestAllowedKeyLock");

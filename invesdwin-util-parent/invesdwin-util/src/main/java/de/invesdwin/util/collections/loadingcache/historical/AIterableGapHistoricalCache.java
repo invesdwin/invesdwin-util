@@ -173,7 +173,7 @@ public abstract class AIterableGapHistoricalCache<V> extends AGapHistoricalCache
         if (lock != null) {
             return lock;
         }
-        final ILock created = ILockCollectionFactory.getInstance(isThreadSafe())
+        final ILock created = ILockCollectionFactory.getInstance(isThreadSafe(), isHighConcurrency())
                 .newLock(AIterableGapHistoricalCache.class.getSimpleName() + "_delegateSnapshot");
         if (delegateSnapshotLockRef.compareAndSet(null, created)) {
             return created;

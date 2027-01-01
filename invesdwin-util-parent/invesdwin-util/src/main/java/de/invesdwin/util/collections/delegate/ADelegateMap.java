@@ -57,9 +57,7 @@ public abstract class ADelegateMap<K, V> implements Map<K, V>, ISerializableValu
 
     @Override
     public V put(final K key, final V value) {
-        if (value == null) {
-            return getDelegate().remove(key);
-        } else if (isPutAllowed(key, value)) {
+        if (isPutAllowed(key, value)) {
             return getDelegate().put(key, value);
         } else {
             return getDelegate().get(key);
@@ -68,9 +66,7 @@ public abstract class ADelegateMap<K, V> implements Map<K, V>, ISerializableValu
 
     @Override
     public V putIfAbsent(final K key, final V value) {
-        if (value == null) {
-            return getDelegate().remove(key);
-        } else if (isPutAllowed(key, value)) {
+        if (isPutAllowed(key, value)) {
             return getDelegate().putIfAbsent(key, value);
         } else {
             return getDelegate().get(key);
@@ -111,17 +107,41 @@ public abstract class ADelegateMap<K, V> implements Map<K, V>, ISerializableValu
 
     @Override
     public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
-        return getDelegate().compute(key, remappingFunction);
+        return getDelegate().compute(key, (k, oldValue) -> {
+            final V newValue = remappingFunction.apply(k, oldValue);
+            if (newValue == null) {
+                return oldValue == null || isPutAllowed(k, null) ? null : oldValue;
+            }
+            if (!isPutAllowed(k, newValue)) {
+                return oldValue;
+            }
+            return newValue;
+        });
     }
 
     @Override
     public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
-        return getDelegate().computeIfAbsent(key, mappingFunction);
+        return getDelegate().computeIfAbsent(key, k -> {
+            final V newValue = mappingFunction.apply(k);
+            if (newValue == null || !isPutAllowed(k, newValue)) {
+                return null;
+            }
+            return newValue;
+        });
     }
 
     @Override
     public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
-        return getDelegate().computeIfPresent(key, remappingFunction);
+        return getDelegate().computeIfPresent(key, (k, oldValue) -> {
+            final V newValue = remappingFunction.apply(k, oldValue);
+            if (newValue == null) {
+                return isPutAllowed(k, null) ? null : oldValue;
+            }
+            if (!isPutAllowed(k, newValue)) {
+                return oldValue;
+            }
+            return newValue;
+        });
     }
 
     @Override
@@ -131,7 +151,16 @@ public abstract class ADelegateMap<K, V> implements Map<K, V>, ISerializableValu
 
     @Override
     public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
-        return getDelegate().merge(key, value, remappingFunction);
+        return getDelegate().merge(key, value, (oldValue, newValue) -> {
+            final V mergedValue = remappingFunction.apply(oldValue, newValue);
+            if (mergedValue == null) {
+                return null;
+            }
+            if (!isPutAllowed(key, mergedValue)) {
+                return oldValue;
+            }
+            return mergedValue;
+        });
     }
 
     @Override
@@ -172,7 +201,16 @@ public abstract class ADelegateMap<K, V> implements Map<K, V>, ISerializableValu
 
     @Override
     public void replaceAll(final BiFunction<? super K, ? super V, ? extends V> function) {
-        getDelegate().replaceAll(function);
+        getDelegate().replaceAll((k, oldValue) -> {
+            final V newValue = function.apply(k, oldValue);
+            if (newValue == null) {
+                return null;
+            }
+            if (!isPutAllowed(k, newValue)) {
+                return oldValue;
+            }
+            return newValue;
+        });
     }
 
     @Override
