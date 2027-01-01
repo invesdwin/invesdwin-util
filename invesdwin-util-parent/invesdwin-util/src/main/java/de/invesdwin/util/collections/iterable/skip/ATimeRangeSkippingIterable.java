@@ -5,6 +5,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.iterable.IReverseCloseableIterable;
+import de.invesdwin.util.collections.iterable.buffer.BufferingIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.range.TimeRange;
@@ -75,43 +76,58 @@ public abstract class ATimeRangeSkippingIterable<E> implements ICloseableIterabl
         }
     }
 
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private ICloseableIterator<E> reverseDelegateIterator() {
+        if (delegate instanceof IReverseCloseableIterable) {
+            return ((IReverseCloseableIterable) delegate).reverseIterator();
+        }
+        final BufferingIterator<E> reversed = new BufferingIterator<>();
+        try (ICloseableIterator<? extends E> iterator = delegate.iterator()) {
+            while (iterator.hasNext()) {
+                reversed.prepend(iterator.next());
+            }
+        }
+        return reversed;
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public ICloseableIterator<E> reverseIterator() {
+        final ICloseableIterator<E> delegateIterator = reverseDelegateIterator();
         if (from == null && to == null) {
-            return (ICloseableIterator<E>) delegate.iterator();
+            return delegateIterator;
         } else if (from != null && to != null) {
-            return new ASkippingIterator<E>(delegate.iterator()) {
+            return new ASkippingIterator<E>(delegateIterator) {
                 @Override
                 protected boolean skip(final E element) {
                     final FDate time = extractEndTime(element);
-                    if (time.isAfterNotNullSafe(from)) {
+                    if (time.isAfterNotNullSafe(to)) {
                         return true;
                     }
-                    if (time.isBeforeNotNullSafe(to)) {
+                    if (time.isBeforeNotNullSafe(from)) {
                         throw FastNoSuchElementException.getInstance("%s end reached", getName());
                     }
                     return false;
                 }
             };
         } else if (from != null) {
-            return new ASkippingIterator<E>(delegate.iterator()) {
+            return new ASkippingIterator<E>(delegateIterator) {
                 @Override
                 protected boolean skip(final E element) {
                     final FDate time = extractEndTime(element);
-                    if (time.isAfterNotNullSafe(from)) {
-                        return true;
+                    if (time.isBeforeNotNullSafe(from)) {
+                        throw FastNoSuchElementException.getInstance("%s end reached", getName());
                     }
                     return false;
                 }
             };
         } else if (to != null) {
-            return new ASkippingIterator<E>(delegate.iterator()) {
+            return new ASkippingIterator<E>(delegateIterator) {
                 @Override
                 protected boolean skip(final E element) {
                     final FDate time = extractEndTime(element);
-                    if (time.isBeforeNotNullSafe(to)) {
-                        throw FastNoSuchElementException.getInstance("%s end reached", getName());
+                    if (time.isAfterNotNullSafe(to)) {
+                        return true;
                     }
                     return false;
                 }

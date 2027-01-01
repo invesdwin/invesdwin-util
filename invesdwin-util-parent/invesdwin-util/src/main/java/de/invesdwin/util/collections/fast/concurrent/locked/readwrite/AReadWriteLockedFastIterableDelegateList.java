@@ -210,8 +210,9 @@ public abstract class AReadWriteLockedFastIterableDelegateList<E> implements IFa
         }
         lock.writeLock().lock();
         try {
-            if (array != null) {
-                return new ArrayCloseableIterator<>(array);
+            final E[] arrayCopy = array;
+            if (arrayCopy != null) {
+                return new ArrayCloseableIterator<>(arrayCopy);
             }
             if (fastIterable == null) {
                 fastIterable = new BufferingIterator<E>(delegate);

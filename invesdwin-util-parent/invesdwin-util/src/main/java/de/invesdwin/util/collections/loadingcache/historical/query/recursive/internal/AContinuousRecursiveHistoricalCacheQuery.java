@@ -1,7 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.recursive.internal;
 
 import java.util.NavigableMap;
-import java.util.Optional;
 
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
@@ -14,6 +13,7 @@ import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
 import de.invesdwin.util.collections.loadingcache.ALoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
@@ -66,6 +66,7 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
 
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager
             .getLogger(AContinuousRecursiveHistoricalCacheQuery.class);
+    private static final Object NULL_VALUE = new Object();
 
     private final AHistoricalCache<V> parent;
     private final int recursionCount;
@@ -90,9 +91,10 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
     private boolean firstAvailableKeyRequested;
     @GuardedBy("parent")
     private int countResets = 0;
+
     //cache separately since the parent could encounter more evictions than this internal cache
     @GuardedBy("parent")
-    private final ALoadingCache<FDate, Optional<V>> cachedRecursionResults;
+    private final ALoadingCache<FDate, V> cachedRecursionResults;
     @GuardedBy("parent")
     private int largeRecalculationsCount = 0;
 
@@ -110,10 +112,15 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         this.maxHighestRecursionResultsCount = Integer.max(recursionCount, MIN_RECURSION_LOOKBACK);
         this.parentQuery = parent.query().setFutureNullEnabled();
         this.parentQueryWithFuture = parent.query().setFutureEnabled();
-        this.cachedRecursionResults = new ALoadingCache<FDate, Optional<V>>() {
+        this.cachedRecursionResults = new ALoadingCache<FDate, V>() {
             @Override
-            protected Optional<V> loadValue(final FDate key) {
-                return Optional.ofNullable(internalGetPreviousValueByRecursion(key));
+            protected boolean isThreadSafe() {
+                return false;
+            }
+
+            @Override
+            protected V loadValue(final FDate key) {
+                return wrapNullableValue(internalGetPreviousValueByRecursion(key));
             }
 
             @Override
@@ -175,11 +182,13 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
     }
 
     protected void resetForRetry() {
-        cachedRecursionResults.clear();
-        highestRecursionResultsAsc.clear();
-        firstAvailableKey = null;
-        firstAvailableKeyRequested = false;
-        shouldAppendHighestRecursionResults = false;
+        synchronized (parent) {
+            cachedRecursionResults.clear();
+            highestRecursionResultsAsc.clear();
+            firstAvailableKey = null;
+            firstAvailableKeyRequested = false;
+            shouldAppendHighestRecursionResults = false;
+        }
     }
 
     @Override
@@ -194,22 +203,26 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
 
     @Override
     public V getPreviousValue(final FDate key, final FDate previousKey) {
-        if (parent.containsKey(previousKey)) {
-            final IHistoricalEntry<V> entry = parentQuery.getEntry(previousKey);
+        validatePreviousKey(key, previousKey);
+        boolean previousKeyEntryPresent = false;
+        if (previousKey != null) {
+            final IHistoricalEntry<V> entry = parent.getEntryIfPresentUnadjusted(previousKey);
             if (entry != null) {
+                previousKeyEntryPresent = true;
                 final V value = entry.getValueIfPresent();
                 if (value != null) {
                     return value;
                 }
             }
         }
-        return getPreviousValueByRecursion(key, previousKey);
+        return getPreviousValueByRecursion(key, previousKey, previousKeyEntryPresent);
     }
 
     @Override
     public V getPreviousValueIfPresent(final FDate key, final FDate previousKey) {
-        if (parent.containsKey(previousKey)) {
-            final IHistoricalEntry<V> entry = parentQuery.getEntry(previousKey);
+        validatePreviousKey(key, previousKey);
+        if (previousKey != null) {
+            final IHistoricalEntry<V> entry = parent.getEntryIfPresentUnadjusted(previousKey);
             if (entry != null) {
                 final V value = entry.getValueIfPresent();
                 if (value != null) {
@@ -220,15 +233,20 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         return null;
     }
 
-    private V getPreviousValueByRecursion(final FDate key, final FDate previousKey) {
-        return getPreviousValueByRecusionTry(key, previousKey, 0);
+    private V getPreviousValueByRecursion(final FDate key, final FDate previousKey,
+            final boolean previousKeyEntryPresent) {
+        return getPreviousValueByRecusionTry(key, previousKey, 0, previousKeyEntryPresent);
     }
 
-    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries) {
+    private void validatePreviousKey(final FDate key, final FDate previousKey) {
         if (key != null && previousKey != null && previousKey.isAfterNotNullSafe(key)) {
             throw new IllegalArgumentException(
                     parent + ": previousKey [" + previousKey + "] cannot be after key [" + key + "]");
         }
+    }
+
+    private V getPreviousValueByRecusionTry(final FDate key, final FDate previousKey, final int tries,
+            final boolean previousKeyEntryPresent) {
         try {
             synchronized (parent) {
                 final FDate firstAvailableKey = getFirstAvailableKey();
@@ -245,11 +263,13 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
                     if (highestRecursionResult != null) {
                         return highestRecursionResult;
                     } else {
-                        final Optional<V> cachedResult = cachedRecursionResults.getIfPresent(previousKey);
+                        final V cachedResult = cachedRecursionResults.getIfPresent(previousKey);
                         if (cachedResult != null) {
-                            return cachedResult.orElse(null);
-                        } else if (previousKey.isBeforeOrEqualToNotNullSafe(firstRecursionKey)
-                                || lastRecursionKey.equals(firstAvailableKey) || key.equals(previousKey)) {
+                            return unwrapNullableValue(cachedResult);
+                        } else if (firstRecursionKey == null
+                                || previousKey.isBeforeOrEqualToNotNullSafe(firstRecursionKey)
+                                || lastRecursionKey == null || lastRecursionKey.equalsNotNullSafe(firstAvailableKey)
+                                || key.equalsNotNullSafe(previousKey)) {
                             return getInitialValue(previousKey);
                         } else {
                             throw new ResetCacheRuntimeException(parent + ": the values between " + firstRecursionKey
@@ -261,7 +281,7 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
                 }
                 recursionInProgress = true;
                 try {
-                    return retryGetPreviousValueByRecursion(previousKey);
+                    return retryGetPreviousValueByRecursion(previousKey, previousKeyEntryPresent);
                 } finally {
                     recursionInProgress = false;
                 }
@@ -274,11 +294,11 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
                 //CHECKSTYLE:ON
                 try {
                     //give it some time, might be initializing
-                    RETRY_SLEEP.sleep();
+                    sleepForRetry(newTries);
                 } catch (final InterruptedException e1) {
                     throw new RuntimeException(e1);
                 }
-                return getPreviousValueByRecusionTry(key, previousKey, newTries);
+                return getPreviousValueByRecusionTry(key, previousKey, newTries, false);
             } else {
                 throw new RuntimeException(
                         parent.toString() + ": Unable to recover after " + newTries + " tries, giving up", e);
@@ -295,11 +315,23 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
         //CHECKSTYLE:ON
     }
 
-    private V retryGetPreviousValueByRecursion(final FDate previousKey) throws ResetCacheException {
+    /**
+     * Recovery sleep seam; subclasses may override to bound or count retry sleeps deterministically.
+     */
+    protected void sleepForRetry(final int newTries) throws InterruptedException {
+        //give it some time, might be initializing
+        RETRY_SLEEP.sleep();
+    }
+
+    private V retryGetPreviousValueByRecursion(final FDate previousKey, final boolean previousKeyEntryPresent)
+            throws ResetCacheException {
         try {
             //need to fetch adj previous key inside retry, since that is sometimes wrong
-            final FDate adjPreviousKey = parentQueryWithFuture.getKey(previousKey);
-            return cachedRecursionResults.get(adjPreviousKey).orElse(null);
+            final FDate adjPreviousKey = resolveRecursionPreviousKey(previousKey, previousKeyEntryPresent);
+            if (adjPreviousKey == null) {
+                return null;
+            }
+            return unwrapNullableValue(cachedRecursionResults.get(adjPreviousKey));
         } catch (final Throwable t) {
             if (Throwables.isCausedByType(t, ResetCacheRuntimeException.class)) {
                 incrementResets(t);
@@ -311,15 +343,60 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
                 parent.clear();
                 try {
                     final FDate adjPreviousKey = parentQueryWithFuture.getKey(previousKey);
-                    return cachedRecursionResults.get(adjPreviousKey).orElse(null);
+                    if (adjPreviousKey == null) {
+                        return null;
+                    }
+                    return unwrapNullableValue(cachedRecursionResults.get(adjPreviousKey));
                 } catch (final Throwable t1) {
-                    throw new ResetCacheException("Follow up " + ResetCacheRuntimeException.class.getSimpleName()
-                            + " on retry after:" + t.toString(), t1);
+                    if (Throwables.isCausedByType(t1, ResetCacheRuntimeException.class)) {
+                        incrementResets(t1);
+                        resetForRetry();
+                        throw new ResetCacheException("Follow up " + ResetCacheRuntimeException.class.getSimpleName()
+                                + " on retry after:" + t.toString(), t1);
+                    }
+                    throw t1;
                 }
             } else {
                 throw t;
             }
         }
+    }
+
+    /**
+     * Skips the query-stack getKey traversal only when the caller passed a present parent entry whose key is already
+     * adjusted for this parent and the current highest-allowed bounds resolve it unchanged; raw, unadjusted, weekend
+     * and clamped keys still go through parentQueryWithFuture.getKey. Reset recovery always re-resolves the key.
+     */
+    private FDate resolveRecursionPreviousKey(final FDate previousKey, final boolean previousKeyEntryPresent) {
+        if (!previousKeyEntryPresent || previousKey == null
+                || parent.getShiftKeyProvider().hasKeysQueryInterceptor()) {
+            return parentQueryWithFuture.getKey(previousKey);
+        }
+        final IHistoricalCacheAdjustKeyProvider adjustKeyProvider = parent.getAdjustKeyProvider();
+        if (!adjustKeyProvider.isAdjustedKey(previousKey)) {
+            return parentQueryWithFuture.getKey(previousKey);
+        }
+        if (adjustKeyProvider.isAlreadyAdjustingKey()) {
+            return previousKey;
+        }
+        final FDate highestAllowedKey = adjustKeyProvider.getHighestAllowedKey(true);
+        if (highestAllowedKey != null) {
+            if (previousKey.isAfterOrEqualToNotNullSafe(highestAllowedKey)) {
+                return previousKey.equalsNotNullSafe(highestAllowedKey) ? previousKey
+                        : parentQueryWithFuture.getKey(previousKey);
+            }
+            final FDate previousHighestAllowedKey = adjustKeyProvider.getPreviousHighestAllowedKey();
+            if (previousHighestAllowedKey != null
+                    && previousKey.isAfterOrEqualToNotNullSafe(previousHighestAllowedKey)) {
+                return previousKey.equalsNotNullSafe(previousHighestAllowedKey) ? previousKey
+                        : parentQueryWithFuture.getKey(previousKey);
+            }
+        }
+        final FDate adjustedKey = adjustKeyProvider.adjustKey(previousKey);
+        if (adjustedKey == null || !previousKey.equalsNotNullSafe(adjustedKey)) {
+            return parentQueryWithFuture.getKey(previousKey);
+        }
+        return previousKey;
     }
 
     private V internalGetPreviousValueByRecursion(final FDate previousKey) {
@@ -341,7 +418,7 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
                 curRecursionKey = recursionKeysIterator.next();
                 value = parentQuery.getValue(curRecursionKey);
                 appendHighestRecursionResult(curRecursionKey, value);
-                cachedRecursionResults.put(curRecursionKey, Optional.ofNullable(value));
+                cachedRecursionResults.put(curRecursionKey, wrapNullableValue(value));
             }
             if (!lastRecursionKey.equals(curRecursionKey)) {
                 throw new ResetCacheRuntimeException("lastRecursionKey[" + lastRecursionKey
@@ -357,6 +434,16 @@ public abstract class AContinuousRecursiveHistoricalCacheQuery<V> implements IRe
             lastRecursionKey = null;
             shouldAppendHighestRecursionResults = false;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T wrapNullableValue(final T value) {
+        return value == null ? (T) NULL_VALUE : value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T unwrapNullableValue(final T value) {
+        return value == NULL_VALUE ? null : value;
     }
 
     private void appendHighestRecursionResult(final FDate key, final V value) {

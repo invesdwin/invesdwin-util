@@ -65,18 +65,8 @@ public abstract class AClearingDelegateMap<K, V> extends ADelegateMap<K, V> impl
 
     protected void maybeClear() {
         final Map<K, V> delegate = getDelegate();
-        if (threadSafe) {
-            if (delegate.size() >= maximumSize) {
-                synchronized (delegate) {
-                    if (delegate.size() >= maximumSize) {
-                        delegate.clear();
-                    }
-                }
-            }
-        } else {
-            if (delegate.size() >= maximumSize) {
-                delegate.clear();
-            }
+        if (delegate.size() >= maximumSize) {
+            delegate.clear();
         }
     }
 

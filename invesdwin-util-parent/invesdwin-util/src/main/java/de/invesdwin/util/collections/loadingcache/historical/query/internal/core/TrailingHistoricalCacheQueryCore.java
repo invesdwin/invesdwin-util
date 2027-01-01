@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.internal.core;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.concurrent.GuardedBy;
@@ -22,7 +23,6 @@ import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.query.index.QueryCoreIndex;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.error.Throwables;
@@ -44,7 +44,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private final MutableBoolean cachedQueryActive = new MutableBoolean(false);
 
     public TrailingHistoricalCacheQueryCore(final IHistoricalCacheInternalMethods<V> parent) {
-        this.cachedQueryActiveLock = ILockCollectionFactory.getInstance(parent.isThreadSafe())
+        this.cachedQueryActiveLock = ILockCollectionFactory.getInstance(parent.isThreadSafe(), parent.isHighConcurrency())
                 .newLock(TrailingHistoricalCacheQueryCore.class.getSimpleName() + "_cachedQueryActiveLock");
         //reuse lock so that set methods on sublist are synchronized
         this.delegate = new CachedHistoricalCacheQueryCore<V>(parent, cachedQueryActiveLock, cachedQueryActive);
@@ -102,9 +102,20 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
             }
         } else {
             cachedQueryActive.setTrue();
-            final ICloseableIterable<IHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query, key,
-                    shiftBackUnits);
-            return new UnlockingResultIterable(result);
+            boolean unlockDeferred = false;
+            try {
+                final ICloseableIterable<IHistoricalEntry<V>> result = tryCachedGetPreviousEntriesIfAvailable(query,
+                        key, shiftBackUnits);
+                final ICloseableIterable<IHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                        result);
+                unlockDeferred = true;
+                return unlockingResultIterable;
+            } finally {
+                if (!unlockDeferred) {
+                    cachedQueryActive.setFalse();
+                    cachedQueryActiveLock.unlock();
+                }
+            }
         }
     }
 
@@ -116,7 +127,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private ICloseableIterable<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
         if (!isQueryCacheCompatible(query)) {
-            final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key,
+            final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key,
                     shiftBackUnits);
             return WrapperCloseableIterable.maybeWrap(result);
         }
@@ -131,7 +142,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private ICloseableIterable<IHistoricalEntry<V>> defaultGetPreviousEntries(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         //explicitly not calling updateCachedPreviousResult for it to be reset, it will get updated later
         replaceCachedEntries(key, result);
         return WrapperCloseableIterable.maybeWrap(result);
@@ -175,7 +186,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
             return filterDuplicateKeys(cachedIterable);
         } else {
             final IHistoricalEntry<V> fristValueFromCache = cachedIterable.getFirstValueFromCache();
-            final List<IHistoricalEntry<V>> remainingResult = delegate.getPreviousEntriesListUnlocked(query,
+            final List<IHistoricalEntry<V>> remainingResult = delegate.getPreviousEntriesListUncached(query,
                     fristValueFromCache.getKey(), newUnitsBack + 1);
             if (remainingResult.isEmpty()) {
                 return filterDuplicateKeys(cachedIterable);
@@ -246,21 +257,31 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private void prependCachedEntries(final FDate key, final List<IHistoricalEntry<V>> trailing,
             final int trailingCountFoundInCache) {
-        for (int i = trailing.size() - trailingCountFoundInCache - 1; i >= 0; i--) {
-            final IHistoricalEntry<V> prependEntry = trailing.get(i);
-            if (!cachedPreviousEntries.isEmpty()) {
+        final int prependLastIndex = trailing.size() - trailingCountFoundInCache - 1;
+        final int prependCount = prependLastIndex + 1;
+        final int newIncrementIndex = cachedPreviousEntries_modIncrementIndex.intValue() + prependCount;
+        if (prependCount > 0) {
+            final List<IHistoricalEntry<V>> prepared = new ArrayList<>(prependCount);
+            for (int i = 0; i < prependCount; i++) {
+                final IHistoricalEntry<V> prependEntry = trailing.get(i);
+                if (i > 0 && !prependEntry.getKey().isAfterNotNullSafe(trailing.get(i - 1).getKey())) {
+                    throw new IllegalStateException("prependEntry [" + trailing.get(i - 1).getKey()
+                            + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
+                }
+                final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey(), getParent().isThreadSafe());
+                indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount, i - newIncrementIndex);
+                prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
+            }
+            if (prependLastIndex >= 0 && !cachedPreviousEntries.isEmpty()) {
                 final IHistoricalEntry<V> firstCachedEntry = getFirstCachedEntry();
-                if (!prependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
-                    throw new IllegalStateException("prependEntry [" + prependEntry.getKey()
+                final IHistoricalEntry<V> lastPrependEntry = prepared.get(prepared.size() - 1);
+                if (!lastPrependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
+                    throw new IllegalStateException("prependEntry [" + lastPrependEntry.getKey()
                             + "] should be before firstCachedEntry [" + firstCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    -1 - cachedPreviousEntries_modIncrementIndex.intValue()));
-            final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue());
-            cachedPreviousEntries.add(0, indexedEntry);
-            cachedPreviousEntries_modIncrementIndex.increment();
+            cachedPreviousEntries.addAll(0, prepared);
+            cachedPreviousEntries_modIncrementIndex.setValue(newIncrementIndex);
         }
         final Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null && cachedPreviousEntries.size() > maximumSize) {
@@ -280,15 +301,15 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
                             + "] should be after lastCachedEntry [" + lastCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey(), getParent().isThreadSafe());
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, appendEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
         }
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null) {
             maximumSize = maybeIncreaseMaximumSize(trailing.size());
@@ -301,7 +322,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
     private List<IHistoricalEntry<V>> getPreviousEntries_newerData(final IHistoricalCacheQueryInternalMethods<V> query,
             final FDate key, final int shiftBackUnits, final IHistoricalEntry<V> firstCachedEntry,
             final IHistoricalEntry<V> lastCachedEntry) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         mergeResult(key, firstCachedEntry, lastCachedEntry, result);
         return result;
     }
@@ -358,7 +379,7 @@ public class TrailingHistoricalCacheQueryCore<V> extends ACachedEntriesHistorica
 
     private ICloseableIterable<IHistoricalEntry<V>> getPreviousEntries_tooOldData(
             final IHistoricalCacheQueryInternalMethods<V> query, final FDate key, final int shiftBackUnits) {
-        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
+        final List<IHistoricalEntry<V>> result = delegate.getPreviousEntriesListUncached(query, key, shiftBackUnits);
         return WrapperCloseableIterable.maybeWrap(result);
     }
 

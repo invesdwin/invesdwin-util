@@ -5,10 +5,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
-import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantReadWriteLock;
+import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
+import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.math.Integers;
 import it.unimi.dsi.fastutil.Function;
 
 /**
@@ -21,32 +24,43 @@ import it.unimi.dsi.fastutil.Function;
  */
 @ThreadSafe
 public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> implements IPrimitiveConcurrentMap {
-    protected final PaddedCloseableReentrantReadWriteLock[] locks;
+    protected final PaddedCloseableReentrantLock[] locks;
     protected final AtomicInteger size = new AtomicInteger();
     private final ILockingStrategy lockingStrategy;
 
     protected APrimitiveConcurrentMap(final PrimitiveConcurrentMapConfig config) {
-        final int concurrencyLevel = config.getConcurrencyLevel();
+        this(config.getConcurrencyLevel(), config.getLockingStrategy());
+    }//new
+
+    protected APrimitiveConcurrentMap(final int concurrencyLevel) {
+        this(concurrencyLevel, DefaultLockingStrategy.INSTANCE);
+    }
+
+    protected APrimitiveConcurrentMap(final int concurrencyLevel, final ILockingStrategy lockingStrategy) {
         if (concurrencyLevel < 1 || concurrencyLevel > 100_000_000) {
             throw new IllegalArgumentException(
                     "concurrencyLevel must be between 1 and 100_000_000, but: " + concurrencyLevel);
         }
-        this.locks = new PaddedCloseableReentrantReadWriteLock[concurrencyLevel];
+        this.locks = new PaddedCloseableReentrantLock[concurrencyLevel];
         for (int i = 0; i < concurrencyLevel; i++) {
-            locks[i] = new PaddedCloseableReentrantReadWriteLock();
+            locks[i] = new PaddedCloseableReentrantLock();
         }
-        this.lockingStrategy = config.getLockingStrategy();
-    }//new
+        this.lockingStrategy = lockingStrategy == null ? DefaultLockingStrategy.INSTANCE : lockingStrategy;
+    }
+
+    protected static int newBucketCapacity(final int initialCapacity, final int concurrencyLevel) {
+        return Integers.max(initialCapacity / concurrencyLevel, ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+    }
 
     /** Lock must be held! */
     protected abstract Function<K, V> mapAt(int index);
 
     protected ICloseableLock readAt(final int lockIndex) {
-        return locks[lockIndex].readLocked(lockingStrategy);
+        return locks[lockIndex].locked(lockingStrategy);
     }
 
     protected ICloseableLock writeAt(final int lockIndex) {
-        return locks[lockIndex].writeLocked(lockingStrategy);
+        return locks[lockIndex].locked(lockingStrategy);
     }
 
     @Override
@@ -95,12 +109,22 @@ public abstract class APrimitiveConcurrentMap<K, V> extends AbstractMap<K, V> im
     }
 
     private void internalClear() {
-        for (int i = 0; i < locks.length; i++) {
-            try (ICloseableLock lock = writeAt(i)) {
+        final ICloseableLock[] acquiredLocks = new ICloseableLock[locks.length];
+        try {
+            for (int i = 0; i < locks.length; i++) {
+                acquiredLocks[i] = writeAt(i);
+            }
+            for (int i = 0; i < locks.length; i++) {
                 mapAt(i).clear();
             }
+            size.set(0);
+        } finally {
+            for (int i = acquiredLocks.length - 1; i >= 0; i--) {
+                if (acquiredLocks[i] != null) {
+                    acquiredLocks[i].close();
+                }
+            }
         }
-        size.set(0);
     }
 
     protected int getBucket(final long key) {

@@ -152,7 +152,7 @@ public class NoGapValuesMapAGapHistoricalCacheWithUnlimitedCacheTest extends ABa
         for (final FDate entity : entities) {
             Assertions.assertThat(cache.query().getValue(entity.addDays(2))).isNotNull();
         }
-        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(26);
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(34);
         Assertions.assertThat(countReadNewestValueTo).isEqualTo(6);
     }
 

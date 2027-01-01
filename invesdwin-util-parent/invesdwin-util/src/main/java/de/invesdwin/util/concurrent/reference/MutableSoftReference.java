@@ -7,7 +7,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 @NotThreadSafe
 public class MutableSoftReference<T> implements IMutableReference<T> {
 
-    private SoftReference<T> reference;
+    private volatile SoftReference<T> reference;
 
     public MutableSoftReference(final T value) {
         this.reference = SoftReferences.newInstance(value);

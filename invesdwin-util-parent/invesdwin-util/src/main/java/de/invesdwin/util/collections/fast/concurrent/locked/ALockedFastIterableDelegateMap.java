@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import javax.annotation.concurrent.GuardedBy;
 import javax.annotation.concurrent.ThreadSafe;
@@ -143,6 +145,182 @@ public abstract class ALockedFastIterableDelegateMap<K, V> implements IFastItera
             lock.unlock();
         }
     }
+
+    @Override
+    public boolean replace(final K key, final V oldValue, final V newValue) {
+        lock.lock();
+        try {
+            final boolean changed = delegate.replace(key, oldValue, newValue);
+            if (changed) {
+                refreshFastIterable();
+            }
+            return changed;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public V replace(final K key, final V value) {
+        lock.lock();
+        try {
+            final V oldValue = delegate.replace(key, value);
+            refreshFastIterable();
+            return oldValue;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void replaceAll(final BiFunction<? super K, ? super V, ? extends V> function) {
+        lock.lock();
+        try {
+            delegate.replaceAll(function);
+            refreshFastIterable();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
+        final V oldValue;
+        lock.lock();
+        try {
+            oldValue = delegate.get(key);
+        } finally {
+            lock.unlock();
+        }
+        if (oldValue != null) {
+            return oldValue;
+        }
+        //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+        final V newValue = mappingFunction.apply(key);
+        if (newValue == null) {
+            return null;
+        }
+        lock.lock();
+        try {
+            final V current = delegate.get(key);
+            if (current != null) {
+                return current;
+            }
+            delegate.put(key, newValue);
+            refreshFastIterable();
+            return newValue;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+
+    @Override
+public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.lock();
+            try {
+                oldValue = delegate.get(key);
+            } finally {
+                lock.unlock();
+            }
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+        lock.lock();
+            try {
+                final V current = delegate.get(key);
+                if (current == null || !java.util.Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    delegate.remove(key);
+                    refreshFastIterable();
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            } finally {
+                lock.unlock();
+            }
+        }
+    }
+
+
+    @Override
+public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.lock();
+            try {
+                oldValue = delegate.get(key);
+            } finally {
+                lock.unlock();
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+        lock.lock();
+            try {
+                if (!java.util.Objects.equals(oldValue, delegate.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        delegate.remove(key);
+                        refreshFastIterable();
+                    }
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            } finally {
+                lock.unlock();
+            }
+        }
+    }
+
+
+    @Override
+public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(value);
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue;
+        lock.lock();
+            try {
+                oldValue = delegate.get(key);
+            } finally {
+                lock.unlock();
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+        lock.lock();
+            try {
+                if (!java.util.Objects.equals(oldValue, delegate.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    delegate.remove(key);
+                    refreshFastIterable();
+                    return null;
+                }
+                delegate.put(key, newValue);
+                refreshFastIterable();
+                return newValue;
+            } finally {
+                lock.unlock();
+            }
+        }
+    }
+
 
     /**
      * protected so it can be used inside addToFastIterable to refresh instead if desired by overriding
@@ -622,8 +800,9 @@ public abstract class ALockedFastIterableDelegateMap<K, V> implements IFastItera
         public Iterator<Entry<K, V>> iterator() {
             lock.lock();
             try {
-                if (entryArray != null) {
-                    return new ArrayCloseableIterator<>(entryArray);
+                final Entry<K, V>[] entryArrayCopy = entryArray;
+                if (entryArrayCopy != null) {
+                    return new ArrayCloseableIterator<>(entryArrayCopy);
                 }
                 if (fastIterable == null) {
                     fastIterable = new NodeBufferingIterator<NodeImmutableEntry<K, V>>();

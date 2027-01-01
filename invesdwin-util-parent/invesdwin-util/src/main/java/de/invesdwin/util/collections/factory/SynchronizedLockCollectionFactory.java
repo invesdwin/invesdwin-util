@@ -54,7 +54,7 @@ import de.invesdwin.util.lang.comparator.IComparator;
 import de.invesdwin.util.lang.reflection.Reflections;
 
 @Immutable
-public final class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
+public class SynchronizedLockCollectionFactory implements ILockCollectionFactory {
 
     public static final SynchronizedLockCollectionFactory INSTANCE = new SynchronizedLockCollectionFactory();
 
@@ -64,7 +64,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
         KEYSETVIEW_CONSTRUCTOR = newKeySetViewConstructor();
     }
 
-    private SynchronizedLockCollectionFactory() {}
+    protected SynchronizedLockCollectionFactory() {}
 
     private static MethodHandle newKeySetViewConstructor() {
         try {
@@ -123,7 +123,7 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
 
     @Override
     public <K, V> Map<K, V> newMap(final int initialSize, final float loadFactor) {
-        return Collections.synchronizedMap(DisabledLockCollectionFactory.INSTANCE.newMap(initialSize, loadFactor));
+        return SynchronizedPrimitiveLockCollectionFactory.INSTANCE.newObject2ObjectMap(initialSize, loadFactor);
     }
 
     @Override
@@ -292,6 +292,11 @@ public final class SynchronizedLockCollectionFactory implements ILockCollectionF
     @Override
     public boolean isThreadSafe() {
         return true;
+    }
+
+    @Override
+    public boolean isHighConcurrency() {
+        return false;
     }
 
     @Override

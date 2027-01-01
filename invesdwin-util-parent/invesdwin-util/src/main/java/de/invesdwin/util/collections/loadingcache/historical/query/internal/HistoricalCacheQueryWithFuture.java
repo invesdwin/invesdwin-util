@@ -19,14 +19,49 @@ import de.invesdwin.util.time.date.FDate;
 public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
         implements IHistoricalCacheQueryWithFuture<V> {
 
+    private IHistoricalCacheQueryWithFuture<?> futureKeysQueryInterceptor;
+    private IHistoricalCacheQuery<?> futureKeysQueryInterceptorSource;
+
     public HistoricalCacheQueryWithFuture(final IHistoricalCacheInternalMethods<V> internalMethods) {
         super(internalMethods);
+    }
+
+    protected IHistoricalCacheQueryWithFuture<?> getFutureKeysQueryInterceptor() {
+        final IHistoricalCacheQuery<?> keysQueryInterceptor = getKeysQueryInterceptor();
+        if (keysQueryInterceptor == null) {
+            return null;
+        }
+        if (futureKeysQueryInterceptorSource != keysQueryInterceptor) {
+            futureKeysQueryInterceptorSource = keysQueryInterceptor;
+            futureKeysQueryInterceptor = keysQueryInterceptor.setFutureEnabled();
+        }
+        return futureKeysQueryInterceptor;
+    }
+
+    private void clearFutureKeysQueryInterceptorCache() {
+        futureKeysQueryInterceptorSource = null;
+        futureKeysQueryInterceptor = null;
+    }
+
+    @Override
+    public void copyQuerySettings(final IHistoricalCacheQuery copyFrom) {
+        super.copyQuerySettings(copyFrom);
+        clearFutureKeysQueryInterceptorCache();
+    }
+
+    @Override
+    public void resetQuerySettings() {
+        super.resetQuerySettings();
+        clearFutureKeysQueryInterceptorCache();
     }
 
     @Override
     public IHistoricalCacheQueryWithFuture<V> setElementFilter(
             final IHistoricalCacheQueryElementFilter<V> elementFilter) {
-        return (IHistoricalCacheQueryWithFuture<V>) super.setElementFilter(elementFilter);
+        final IHistoricalCacheQueryWithFuture<V> result = (IHistoricalCacheQueryWithFuture<V>) super
+                .setElementFilter(elementFilter);
+        clearFutureKeysQueryInterceptorCache();
+        return result;
     }
 
     @Deprecated
@@ -43,9 +78,9 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
 
     @Override
     public final FDate getNextKey(final FDate key, final int shiftForwardUnits) {
-        final IHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
+        final IHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            return interceptor.setFutureEnabled().getNextKey(key, shiftForwardUnits);
+            return interceptor.getNextKey(key, shiftForwardUnits);
         }
         assertShiftUnitsPositive(shiftForwardUnits);
         return IHistoricalEntry.unwrapEntryKey(getNextEntry(key, shiftForwardUnits));
@@ -53,9 +88,9 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
 
     @Override
     public ICloseableIterable<FDate> getNextKeys(final FDate key, final int shiftForwardUnits) {
-        final IHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
+        final IHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            return interceptor.setFutureEnabled().getNextKeys(key, shiftForwardUnits);
+            return interceptor.getNextKeys(key, shiftForwardUnits);
         }
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
         return new ICloseableIterable<FDate>() {
@@ -176,9 +211,9 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
 
     @Override
     public final FDate getNextKeyCached(final FDate key, final int shiftForwardUnits) {
-        final IHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
+        final IHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            return interceptor.setFutureEnabled().getNextKeyCached(key, shiftForwardUnits);
+            return interceptor.getNextKeyCached(key, shiftForwardUnits);
         }
         assertShiftUnitsPositive(shiftForwardUnits);
         return IHistoricalEntry.unwrapEntryKey(getNextEntryCached(key, shiftForwardUnits));
@@ -186,9 +221,9 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
 
     @Override
     public ICloseableIterable<FDate> getNextKeysCached(final FDate key, final int shiftForwardUnits) {
-        final IHistoricalCacheQuery<?> interceptor = getKeysQueryInterceptor();
+        final IHistoricalCacheQueryWithFuture<?> interceptor = getFutureKeysQueryInterceptor();
         if (interceptor != null) {
-            return interceptor.setFutureEnabled().getNextKeysCached(key, shiftForwardUnits);
+            return interceptor.getNextKeysCached(key, shiftForwardUnits);
         }
         assertShiftUnitsPositiveNonZero(shiftForwardUnits);
         return new ICloseableIterable<FDate>() {
@@ -274,6 +309,15 @@ public class HistoricalCacheQueryWithFuture<V> extends HistoricalCacheQuery<V>
         //Already future-enabled: setFutureNullEnabled() throws on this type, so there is no other mode to arm and no
         //copy to build - and this keeps the base implementation from writing onto an instance a caller retains.
         return this;
+    }
+
+    @Override
+    protected HistoricalCacheQueryWithFuture<V> newFutureEnabledQuery(final FDate highestAllowedKeySnapshot) {
+        //the range iterator carries its own snapshot state so a caller-owned future query is never mutated
+        final HistoricalCacheQueryWithFuture<V> query = new HistoricalCacheQueryWithFuture<V>(internalMethods);
+        query.copyQuerySettings(this);
+        query.setNextEntryWalkState(highestAllowedKeySnapshot, 0, null);
+        return query;
     }
 
 }

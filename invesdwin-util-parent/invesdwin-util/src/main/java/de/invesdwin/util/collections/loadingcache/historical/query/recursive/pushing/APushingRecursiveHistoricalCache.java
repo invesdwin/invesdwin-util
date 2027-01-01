@@ -46,6 +46,11 @@ public abstract class APushingRecursiveHistoricalCache<R extends APushingRecursi
         return parent.isThreadSafe();
     }
 
+    @Override
+    public boolean isHighConcurrency() {
+        return parent.isHighConcurrency();
+    }
+
     protected abstract R newResult(FDate key, FDate previousKey, IRecursiveHistoricalCacheQuery<R> recursiveQuery);
 
     @Override

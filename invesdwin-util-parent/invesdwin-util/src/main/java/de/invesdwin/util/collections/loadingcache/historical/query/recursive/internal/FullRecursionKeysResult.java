@@ -34,11 +34,11 @@ final class FullRecursionKeysResult
         if (key == null) {
             return null;
         }
-        return IndexedFDate.maybeWrap(key)
-                .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider());
+        return IndexedFDate.maybeWrap(key, parent.isThreadSafe())
+                .putExtractedKey(parent.getExtractKeyProvider(), parent.getAdjustKeyProvider(), parent.isThreadSafe());
     }
 
-    public synchronized ICloseableIterator<FDate> getFullRecursionKeys() {
+    public ICloseableIterator<FDate> getFullRecursionKeys() {
         final BufferingIterator<FDate> data = maybeInit();
         return data.snapshot().iterator();
     }
@@ -54,6 +54,11 @@ final class FullRecursionKeysResult
             }
         }
         return data;
+    }
+
+    @Override
+    protected BufferingIterator<FDate> copyData(final BufferingIterator<FDate> data) {
+        return new BufferingIterator<FDate>(data.snapshot());
     }
 
     @Override

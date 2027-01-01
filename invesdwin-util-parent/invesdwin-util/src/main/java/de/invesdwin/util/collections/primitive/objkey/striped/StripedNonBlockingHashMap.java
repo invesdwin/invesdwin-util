@@ -30,6 +30,7 @@ import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Integers;
 import it.unimi.dsi.fastutil.objects.Object2ObjectFunction;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -269,21 +270,22 @@ public class StripedNonBlockingHashMap<K, V> extends AbstractMap<K, V>
 
     @Override
     public V merge(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
-        return ConcurrentMap.super.merge(key, value, remappingFunction);
+        return mergeAtomic(key, value, remappingFunction);
     }
 
     @Override
     public V compute(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
-        return ConcurrentMap.super.compute(key, remappingFunction);
+        return computeAtomic(key, remappingFunction);
     }
 
     @Override
     public V computeIfPresent(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
-        return ConcurrentMap.super.computeIfPresent(key, remappingFunction);
+        return computeIfPresentAtomic(key, remappingFunction);
     }
 
     @Override
     public V computeIfAbsent(final K key, final Function<? super K, ? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
         V v = m.get(key);
         if (v == null) {
             //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
@@ -304,8 +306,12 @@ public class StripedNonBlockingHashMap<K, V> extends AbstractMap<K, V>
 
     @Override
     public V computeIfAbsent(final K key, final Object2ObjectFunction<? super K, ? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
         V v = m.get(key);
         if (v == null) {
+            if (!mappingFunction.containsKey(key)) {
+                return null;
+            }
             //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
             v = mappingFunction.apply(key);
             if (v != null) {
@@ -320,6 +326,73 @@ public class StripedNonBlockingHashMap<K, V> extends AbstractMap<K, V>
             }
         }
         return v;
+    }
+
+    public V computeIfPresentAtomic(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue = m.get(key);
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = write(key)) {
+                final V current = m.get(key);
+                if (current == null || !Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeAtomic(final K key, final BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue = m.get(key);
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(key, oldValue);
+            try (ICloseableLock lock = write(key)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        m.remove(key);
+                    }
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeAtomic(final K key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        while (true) {
+            final V oldValue = m.get(key);
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = write(key)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
     }
 
     @Override
@@ -643,9 +716,26 @@ public class StripedNonBlockingHashMap<K, V> extends AbstractMap<K, V>
 
                 @Override
                 public Map.Entry<K, V> next() {
-                    final Map.Entry<K, V> next = it.next();
-                    seenKey = next.getKey();
-                    return next;
+                    final Map.Entry<K, V> entry = it.next();
+                    seenKey = entry.getKey();
+                    return new Map.Entry<K, V>() {
+                        @Override
+                        public K getKey() {
+                            return entry.getKey();
+                        }
+
+                        @Override
+                        public V getValue() {
+                            return entry.getValue();
+                        }
+
+                        @Override
+                        public V setValue(final V value) {
+                            try (ICloseableLock lock = write(entry.getKey())) {
+                                return entry.setValue(value);
+                            }
+                        }
+                    };
                 }
 
                 @Override
@@ -768,7 +858,9 @@ public class StripedNonBlockingHashMap<K, V> extends AbstractMap<K, V>
 
                         @Override
                         public V setValue(final V value) {
-                            return entry.setValue(value);
+                            try (ICloseableLock lock = write(entry.getKey())) {
+                                return entry.setValue(value);
+                            }
                         }
                     };
                 }

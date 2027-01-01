@@ -17,6 +17,7 @@ import javax.annotation.concurrent.Immutable;
 import de.invesdwin.norva.apt.staticfacade.StaticFacadeDefinition;
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.Collections;
+import de.invesdwin.util.collections.delegate.ADelegateList;
 import de.invesdwin.util.collections.fast.IFastIterableList;
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
@@ -67,21 +68,23 @@ public final class Lists extends AListsStaticFacade {
         if (list instanceof IFastIterableList) {
             final IFastIterableList<?> cList = (IFastIterableList<?>) list;
             return cList.removeRange(fromIndexInclusive, toIndexExclusive);
-        } else if (list instanceof ArrayList) {
+        }
+        final List<?> rootList = list instanceof ADelegateList ? ADelegateList.maybeUnwrapToRoot(list) : list;
+        if (rootList instanceof ArrayList) {
             try {
-                ARRAYLIST_REMOVERANGE_MH.invoke(list, fromIndexInclusive, toIndexExclusive);
+                ARRAYLIST_REMOVERANGE_MH.invoke(rootList, fromIndexInclusive, toIndexExclusive);
             } catch (final Throwable e) {
                 throw new RuntimeException(e);
             }
-        } else {
-            if (fromIndexInclusive > toIndexExclusive) {
-                throw FastIndexOutOfBoundsException.getInstance("From Index: %s > To Index: %s", fromIndexInclusive,
-                        toIndexExclusive);
-            }
-            final int index = fromIndexInclusive;
-            for (int i = fromIndexInclusive; i < toIndexExclusive; i++) {
-                list.remove(index);
-            }
+            return toIndexExclusive - fromIndexInclusive;
+        }
+        if (fromIndexInclusive > toIndexExclusive) {
+            throw FastIndexOutOfBoundsException.getInstance("From Index: %s > To Index: %s", fromIndexInclusive,
+                    toIndexExclusive);
+        }
+        final int index = fromIndexInclusive;
+        for (int i = fromIndexInclusive; i < toIndexExclusive; i++) {
+            list.remove(index);
         }
         return toIndexExclusive - fromIndexInclusive;
     }

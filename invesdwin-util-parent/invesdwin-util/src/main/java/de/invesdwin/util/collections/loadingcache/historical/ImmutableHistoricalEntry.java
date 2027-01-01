@@ -57,6 +57,8 @@ public final class ImmutableHistoricalEntry<T> implements IHistoricalEntry<T> {
             return ImmutableHistoricalEntry.of(key, null);
         } else if (value instanceof IHistoricalEntry) {
             return (IHistoricalEntry<T>) value;
+        } else if (value instanceof FDate) {
+            return ImmutableHistoricalEntry.of((FDate) value, value);
         } else if (value instanceof IHistoricalValue) {
             final IHistoricalValue<T> cValue = (IHistoricalValue<T>) value;
             return (IHistoricalEntry<T>) cValue.asHistoricalEntry();

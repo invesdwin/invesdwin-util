@@ -49,8 +49,9 @@ public interface ILockCollectionFactory {
     IReentrantReadWriteLock newReadWriteLock(String name);
 
     /**
-     * Int-indexed view for the primitive bitsets and circular queues; this factory stays the single starting point of
-     * the fluent api, so primitive allocations can never be mixed with the long-indexed large ones.
+     * Int-indexed view for the primitive bitsets, circular queues and typed primitive maps; this factory stays the
+     * single starting point of the fluent api, so primitive allocations can never be mixed with the long-indexed large
+     * ones.
      */
     IPrimitiveLockCollectionFactory primitive();
 
@@ -272,14 +273,22 @@ public interface ILockCollectionFactory {
     ILockCollectionFactory disabled();
 
     static ILockCollectionFactory getInstance(final boolean threadSafe) {
-        if (threadSafe) {
-            return SynchronizedLockCollectionFactory.INSTANCE;
-        } else {
+        return getInstance(threadSafe, true);
+    }
+
+    static ILockCollectionFactory getInstance(final boolean threadSafe, final boolean highConcurrency) {
+        if (!threadSafe) {
             return DisabledLockCollectionFactory.INSTANCE;
+        } else if (highConcurrency) {
+            return HighConcurrencyLockCollectionFactory.INSTANCE;
+        } else {
+            return SynchronizedLockCollectionFactory.INSTANCE;
         }
     }
 
     boolean isThreadSafe();
+
+    boolean isHighConcurrency();
 
     <K, V> Map<K, V> synchronizedMap(Map<K, V> map);
 

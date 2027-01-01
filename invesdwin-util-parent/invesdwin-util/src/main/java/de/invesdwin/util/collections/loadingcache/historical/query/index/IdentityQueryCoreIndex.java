@@ -8,7 +8,11 @@ public class IdentityQueryCoreIndex extends QueryCoreIndex {
     private final int queryCoreIdentityHashCode;
 
     public IdentityQueryCoreIndex(final int queryCoreIdentityHashCode, final QueryCoreIndex delegate) {
-        super(delegate.getModCount(), delegate.getIndex());
+        this(queryCoreIdentityHashCode, delegate.getModCount(), delegate.getIndex());
+    }
+
+    public IdentityQueryCoreIndex(final int queryCoreIdentityHashCode, final int modCount, final int index) {
+        super(modCount, index);
         this.queryCoreIdentityHashCode = queryCoreIdentityHashCode;
     }
 

@@ -15,6 +15,7 @@ import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCa
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.CachedHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.query.internal.core.IHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.random.PseudoRandomGenerator;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
@@ -324,6 +325,21 @@ public class HistoricalCacheResetStressTest {
         Assertions.assertThat(cache.core().getResetCount()).isEqualTo(1);
     }
 
+    @Test
+    public void runtimeFailureReleasesActiveQueryLock() {
+        final List<FDate> source = dedupSorted(newSource());
+        final CountingProbeCache cache = new CountingProbeCache(source);
+        cache.core().injectRuntimeFailureOnce();
+        try {
+            Lists.toListWithoutHasNext(cache.query().getPreviousValues(source.get(5), 4));
+            Assertions.fail("injected runtime failure should escape the cached query");
+        } catch (final IllegalStateException e) {
+            Assertions.assertThat(e.getMessage()).isEqualTo("injected runtime failure");
+        }
+        cache.core().clear();
+        Assertions.assertThat(cache.core().getResetCount()).isEqualTo(1);
+    }
+
     private static List<FDate> filterSource(final List<FDate> source, final int modulus) {
         final List<FDate> filtered = new ArrayList<>();
         final long firstDay = source.get(0).millisValue() / 86400000L;
@@ -411,10 +427,25 @@ public class HistoricalCacheResetStressTest {
 
         private final AtomicInteger resetCount = new AtomicInteger();
         private boolean suppressCachedPreviousResultReset;
+        private boolean faultRuntimeExceptionOnce;
         private FDate faultFirstCachedEntryKey;
 
         InspectableCore(final IHistoricalCacheInternalMethods<FDate> parent) {
             super(parent);
+        }
+
+        public void injectRuntimeFailureOnce() {
+            faultRuntimeExceptionOnce = true;
+        }
+
+        @Override
+        public List<IHistoricalEntry<FDate>> getPreviousEntriesListUnlocked(
+                final IHistoricalCacheQueryInternalMethods<FDate> query, final FDate key, final int shiftBackUnits) {
+            if (faultRuntimeExceptionOnce) {
+                faultRuntimeExceptionOnce = false;
+                throw new IllegalStateException("injected runtime failure");
+            }
+            return super.getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
         }
 
         public void suppressCachedPreviousResultReset(final boolean suppress) {
@@ -431,6 +462,7 @@ public class HistoricalCacheResetStressTest {
         @Override
         protected void resetForRetry() {
             suppressCachedPreviousResultReset = false;
+            faultRuntimeExceptionOnce = false;
             faultFirstCachedEntryKey = null;
             resetCount.incrementAndGet();
             super.resetForRetry();

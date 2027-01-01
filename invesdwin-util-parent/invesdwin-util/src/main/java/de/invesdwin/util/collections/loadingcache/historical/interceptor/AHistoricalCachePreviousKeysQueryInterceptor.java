@@ -27,7 +27,10 @@ public abstract class AHistoricalCachePreviousKeysQueryInterceptor
         if (optionalFromKey == null) {
             return null;
         }
-        final FDate fromKey = optionalFromKey.orElseGet(null);
+        final FDate fromKey = optionalFromKey.orElse(null);
+        if (fromKey == null) {
+            return null;
+        }
         return parentQuery.getKeys(fromKey, key);
     }
 

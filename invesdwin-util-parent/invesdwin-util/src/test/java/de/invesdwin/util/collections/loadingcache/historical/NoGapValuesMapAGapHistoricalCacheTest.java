@@ -152,8 +152,27 @@ public class NoGapValuesMapAGapHistoricalCacheTest extends ABaseHistoricalCacheT
         for (final FDate entity : entities) {
             Assertions.assertThat(cache.query().getValue(entity.addDays(2))).isNotNull();
         }
-        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(26);
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(34);
         Assertions.assertThat(countReadNewestValueTo).isEqualTo(6);
+    }
+
+    @Test
+    public void testResetBoundsDoNotKeepStaleLoadFurtherValuesAfterShrunkReload() {
+        returnMaxResults = testReturnMaxResultsValue;
+        final List<FDate> original = new ArrayList<>(entities);
+        for (final FDate entity : original) {
+            Assertions.assertThat(cache.query().getValue(entity)).isNotNull();
+        }
+        entities.remove(entities.size() - 1);
+        entities.remove(entities.size() - 1);
+        cache.clear();
+        final List<FDate> reloaded = new ArrayList<>();
+        for (final FDate entity : entities) {
+            reloaded.add(cache.query().getValue(entity.addDays(1)));
+        }
+        Assertions.assertThat(reloaded).hasSize(entities.size());
+        Assertions.assertThat(countReadAllValuesAscendingFrom).isEqualTo(7);
+        Assertions.assertThat(countReadNewestValueTo).isEqualTo(4);
     }
 
     @Test
@@ -1012,6 +1031,18 @@ public class NoGapValuesMapAGapHistoricalCacheTest extends ABaseHistoricalCacheT
         Assertions.assertThat(countReadNewestValueTo).isEqualTo(7);
         Assertions.assertThat(countInnerExtractKey).isEqualTo(5);
         Assertions.assertThat(countAdjustKey).isEqualTo(0);
+    }
+
+    @Test
+    public void testLoadedFurtherValuesExtendMaxKeyInDB() {
+        Assertions.assertThat(cache.query().getValue(entities.get(entities.size() - 1)))
+                .isEqualTo(entities.get(entities.size() - 1));
+        final FDate newerEntity = FDateBuilder.newDate(1996, 1, 1);
+        entities.add(newerEntity);
+        //drain furtherValues and reload from before the cached max so the new tail lands in furtherValues
+        Assertions.assertThat(cache.query().getValue(entities.get(4))).isEqualTo(entities.get(4));
+        //the cached old max must not shadow the newly loaded tail
+        Assertions.assertThat(cache.query().getValue(newerEntity)).isEqualTo(newerEntity);
     }
 
     private final class TestGapHistoricalCacheNoGapDefault extends ATestGapHistoricalCache {

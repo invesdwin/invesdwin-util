@@ -194,42 +194,57 @@ public class WrappedExecutorService implements ListeningExecutorService, Closeab
                      * Though that loop is not needed here anyway
                      */
                     awaitPendingCount(fullPendingCountCondition);
-                    notifyPendingCountListeners(pendingCount.incrementAndGet());
+                    incrementPendingCountAndNotify();
                 }
             } else {
-                notifyPendingCountListeners(pendingCount.incrementAndGet());
+                incrementPendingCountAndNotify();
             }
         } else {
-            notifyPendingCountListeners(pendingCount.incrementAndGet());
+            incrementPendingCountAndNotify();
         }
+    }
+
+    private void incrementPendingCountAndNotify() {
+        final int previousPendingCount = pendingCount.getAndIncrement();
+        notifyPendingCountListeners(previousPendingCount, previousPendingCount + 1);
     }
 
     protected void decrementPendingCount() {
-        notifyPendingCountListeners(pendingCount.decrementAndGet());
+        final int currentPendingCount = pendingCount.getAndDecrement();
+        notifyPendingCountListeners(currentPendingCount + 1, currentPendingCount);
     }
 
     protected void notifyPendingCountListeners(final int currentPendingCount) {
-        if (!pendingCount_condition.isEmpty()) {
-            final PendingCountCondition[] conditionArray = pendingCount_condition
-                    .asValueArray(PendingCountCondition.EMPTY_ARRAY);
-            for (int i = 0; i < conditionArray.length; i++) {
-                final PendingCountCondition condition = conditionArray[i];
-                if (currentPendingCount <= condition.getLimit()) {
-                    pendingCountLock.lock();
-                    try {
-                        condition.getCondition().signalAll();
-                    } finally {
-                        pendingCountLock.unlock();
-                    }
+        notifyPendingCountConditions(currentPendingCount, Integer.MIN_VALUE);
+        notifyPendingCountListenersOnly(currentPendingCount);
+    }
+
+    protected void notifyPendingCountListeners(final int previousPendingCount, final int currentPendingCount) {
+        notifyPendingCountConditions(currentPendingCount, previousPendingCount);
+        notifyPendingCountListenersOnly(currentPendingCount);
+    }
+
+    private void notifyPendingCountConditions(final int currentPendingCount, final int previousPendingCount) {
+        final PendingCountCondition[] conditionArray = pendingCount_condition
+                .asValueArray(PendingCountCondition.EMPTY_ARRAY);
+        for (int i = 0; i < conditionArray.length; i++) {
+            final PendingCountCondition condition = conditionArray[i];
+            if (previousPendingCount > condition.getLimit() && currentPendingCount <= condition.getLimit()) {
+                pendingCountLock.lock();
+                try {
+                    condition.getCondition().signalAll();
+                } finally {
+                    pendingCountLock.unlock();
                 }
             }
         }
-        if (!pendingCountListeners.isEmpty()) {
-            final IPendingCountListener[] listenerArray = pendingCountListeners
-                    .asArray(IPendingCountListener.EMPTY_ARRAY);
-            for (int i = 0; i < listenerArray.length; i++) {
-                listenerArray[i].onPendingCountChanged(currentPendingCount);
-            }
+    }
+
+    private void notifyPendingCountListenersOnly(final int currentPendingCount) {
+        final IPendingCountListener[] listenerArray = pendingCountListeners
+                .asArray(IPendingCountListener.EMPTY_ARRAY);
+        for (int i = 0; i < listenerArray.length; i++) {
+            listenerArray[i].onPendingCountChanged(currentPendingCount);
         }
     }
 

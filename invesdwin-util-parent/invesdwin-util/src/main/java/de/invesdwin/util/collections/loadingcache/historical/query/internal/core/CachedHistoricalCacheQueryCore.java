@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.query.internal.core;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -129,8 +130,20 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             return WrapperCloseableIterable.maybeWrap(result);
         } else {
             cachedQueryActive.setTrue();
-            final List<IHistoricalEntry<V>> result = getPreviousEntriesListUnlocked(query, key, shiftBackUnits);
-            return new UnlockingResultIterable(WrapperCloseableIterable.maybeWrap(result));
+            boolean unlockDeferred = false;
+            try {
+                final List<IHistoricalEntry<V>> result = getPreviousEntriesListUnlocked(query, key,
+                        shiftBackUnits);
+                final ICloseableIterable<IHistoricalEntry<V>> unlockingResultIterable = new UnlockingResultIterable(
+                        WrapperCloseableIterable.maybeWrap(result));
+                unlockDeferred = true;
+                return unlockingResultIterable;
+            } finally {
+                if (!unlockDeferred) {
+                    cachedQueryActive.setFalse();
+                    cachedQueryActiveLock.unlock();
+                }
+            }
         }
     }
 
@@ -164,6 +177,16 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
                         e1);
             }
         }
+    }
+
+    /**
+     * Runs the delegate query without consulting or updating this core's cached window. The trailing core owns the
+     * cache for its fallback paths and must not maintain a duplicate window in this delegate.
+     */
+    public List<IHistoricalEntry<V>> getPreviousEntriesListUncached(final IHistoricalCacheQueryInternalMethods<V> query,
+            final FDate key, final int shiftBackUnits) {
+        final List<IHistoricalEntry<V>> trailing = newEntriesList(shiftBackUnits);
+        return queryPreviousEntries(query, key, shiftBackUnits, trailing);
     }
 
     private List<IHistoricalEntry<V>> tryCachedGetPreviousEntriesIfAvailable(
@@ -301,9 +324,6 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
         int unitsBack = fillFromQueryUntilCacheCanBeUsed(query, shiftBackUnits, key, trailing);
 
         if (unitsBack == -1) {
-            //we can replace the cache since it was too far away anyway
-            //explicitly not calling updateCachedPreviousResult for it to be reset
-            replaceCachedEntries(key, trailing);
             //we were above the cache and did not find anything useful in the cache, so we filled everything from query
             return trailing;
         }
@@ -322,9 +342,7 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
         } else {
             //and use the query again if there are missing elements at the end
             loadFurtherTrailingValuesViaQuery(query, trailing, unitsBack);
-            //we can replace the cache since we extended it in both directions
-            //explicitly not calling updateCachedPreviousResult for it to be reset
-            replaceCachedEntries(key, trailing);
+            //the caller updates the cache once after this result is returned
             return trailing;
         }
     }
@@ -366,21 +384,31 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
 
     private void prependCachedEntries(final FDate key, final List<IHistoricalEntry<V>> trailing,
             final int trailingCountFoundInCache) throws ResetCacheException {
-        for (int i = trailing.size() - trailingCountFoundInCache - 1; i >= 0; i--) {
-            final IHistoricalEntry<V> prependEntry = trailing.get(i);
-            if (!cachedPreviousEntries.isEmpty()) {
+        final int prependLastIndex = trailing.size() - trailingCountFoundInCache - 1;
+        final int prependCount = prependLastIndex + 1;
+        final int newIncrementIndex = cachedPreviousEntries_modIncrementIndex.intValue() + prependCount;
+        if (prependCount > 0) {
+            final List<IHistoricalEntry<V>> prepared = new ArrayList<>(prependCount);
+            for (int i = 0; i < prependCount; i++) {
+                final IHistoricalEntry<V> prependEntry = trailing.get(i);
+                if (i > 0 && !prependEntry.getKey().isAfterNotNullSafe(trailing.get(i - 1).getKey())) {
+                    throw new ResetCacheException("prependEntry [" + trailing.get(i - 1).getKey()
+                            + "] should be before firstCachedEntry [" + prependEntry.getKey() + "]");
+                }
+                final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey(), getParent().isThreadSafe());
+                indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount, i - newIncrementIndex);
+                prepared.add(ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue()));
+            }
+            if (prependLastIndex >= 0 && !cachedPreviousEntries.isEmpty()) {
                 final IHistoricalEntry<V> firstCachedEntry = getFirstCachedEntry();
-                if (!prependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
-                    throw new ResetCacheException("prependEntry [" + prependEntry.getKey()
+                final IHistoricalEntry<V> lastPrependEntry = prepared.get(prepared.size() - 1);
+                if (!lastPrependEntry.getKey().isBeforeNotNullSafe(firstCachedEntry.getKey())) {
+                    throw new ResetCacheException("prependEntry [" + lastPrependEntry.getKey()
                             + "] should be before firstCachedEntry [" + firstCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(prependEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    -1 - cachedPreviousEntries_modIncrementIndex.intValue()));
-            final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, prependEntry.getValue());
-            cachedPreviousEntries.add(0, indexedEntry);
-            cachedPreviousEntries_modIncrementIndex.increment();
+            cachedPreviousEntries.addAll(0, prepared);
+            cachedPreviousEntries_modIncrementIndex.setValue(newIncrementIndex);
         }
         Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null) {
@@ -410,15 +438,15 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
                             + "] should be after lastCachedEntry [" + lastCachedEntry.getKey() + "]");
                 }
             }
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(appendEntry.getKey(), getParent().isThreadSafe());
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, appendEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
         }
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         cachedPreviousEntriesKey = indexedKey;
         Integer maximumSize = getParent().getMaximumSize();
         if (maximumSize != null) {
@@ -442,8 +470,7 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
             return trailing;
         } else {
             loadFurtherTrailingValuesViaQuery(query, trailing, unitsBack);
-            //explicitly not calling updateCachedPreviousResult for it to be reset
-            replaceCachedEntries(key, trailing);
+            //the caller updates the cache once after this result is returned
             return trailing;
         }
     }
@@ -497,10 +524,7 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
 
     private List<IHistoricalEntry<V>> defaultGetPreviousEntries(final IHistoricalCacheQueryInternalMethods<V> query,
             final FDate key, final int shiftBackUnits, final List<IHistoricalEntry<V>> trailing) {
-        final List<IHistoricalEntry<V>> result = queryPreviousEntries(query, key, shiftBackUnits, trailing);
-        //explicitly not calling updateCachedPreviousResult for it to be reset
-        replaceCachedEntries(key, result);
-        return result;
+        return queryPreviousEntries(query, key, shiftBackUnits, trailing);
     }
 
     private List<IHistoricalEntry<V>> queryPreviousEntries(final IHistoricalCacheQueryInternalMethods<V> query,
@@ -602,9 +626,9 @@ public class CachedHistoricalCacheQueryCore<V> extends ACachedResultHistoricalCa
     private void registerIndex(final FDate key, final int index,
             final ACachedEntriesHistoricalCacheQueryCore<V> useIndex) {
         if (useIndex != null) {
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-            indexedKey.putQueryCoreIndex(useIndex, new QueryCoreIndex(useIndex.cachedPreviousEntries_modCount,
-                    index - useIndex.cachedPreviousEntries_modIncrementIndex.intValue()));
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
+            indexedKey.putQueryCoreIndex(useIndex, useIndex.cachedPreviousEntries_modCount,
+                    index - useIndex.cachedPreviousEntries_modIncrementIndex.intValue());
         }
     }
 

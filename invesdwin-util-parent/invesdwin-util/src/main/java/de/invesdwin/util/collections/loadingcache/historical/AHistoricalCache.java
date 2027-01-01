@@ -17,11 +17,15 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.eviction.EvictionMode;
+import de.invesdwin.util.collections.eviction.IEvictionMap;
 import de.invesdwin.util.collections.fast.concurrent.ASynchronizedFastIterableDelegateList;
 import de.invesdwin.util.collections.loadingcache.ADelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ALoadingCache;
 import de.invesdwin.util.collections.loadingcache.DelegateLoadingCache;
 import de.invesdwin.util.collections.loadingcache.ILoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
+import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCacheNextQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCachePreviousKeysQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.interceptor.DisabledHistoricalCacheRangeQueryInterceptor;
@@ -109,7 +113,7 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     private IHistoricalCacheShiftKeyProvider<V> shiftKeyProvider = new InnerHistoricalCacheShiftKeyProvider();
     private IHistoricalCacheExtractKeyProvider<V> extractKeyProvider = new InnerHistoricalCacheExtractKeyProvider();
     @GuardedBy("this only during initialization")
-    private IValuesMap<V> valuesMap = new LazyValuesMap();
+    private volatile IValuesMap<V> valuesMap = new LazyValuesMap();
     private boolean alignKeys = DEFAULT_ALIGN_KEYS;
     @GuardedBy("none for performance")
     private IHistoricalCacheRangeQueryInterceptor<V> rangeQueryInterceptor;
@@ -147,6 +151,15 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     @Override
     public boolean isThreadSafe() {
         return true;
+    }
+
+    /**
+     * Return true to select the lock-free ConcurrentHashMap backing for many concurrent readers at the cost of
+     * per-entry node memory and allocation. Default false keeps the synchronized compact array backing.
+     */
+    @Override
+    public boolean isHighConcurrency() {
+        return false;
     }
 
     @Override
@@ -356,6 +369,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             }
 
             @Override
+            protected boolean isHighConcurrency() {
+                return AHistoricalCache.this.isHighConcurrency();
+            }
+
+            @Override
             protected T loadValue(final FDate key) {
                 return loadValue.apply(key);
             }
@@ -363,6 +381,21 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             @Override
             protected EvictionMode getEvictionMode() {
                 return EVICTION_MODE;
+            }
+
+            @Override
+            protected ILoadingCache<FDate, T> newConcurrentLoadingCache(final Function<FDate, T> loadValue,
+                    final Integer maximumSize) {
+                if (maximumSize == null) {
+                    return new ConcurrentMapLoadingCache<FDate, T>(loadValue);
+                }
+                if (maximumSize == 0) {
+                    return new NoCachingLoadingCache<FDate, T>(loadValue);
+                }
+                final IEvictionMap<FDate, T> evictionMap = getEvictionMode().newMap(maximumSize, true, true);
+                Assertions.checkTrue(evictionMap.isThreadSafe(),
+                        "Eviction mode does not support high concurrency: " + getEvictionMode());
+                return new EvictionMapLoadingCache<FDate, T>(loadValue, evictionMap);
             }
 
         };
@@ -400,6 +433,8 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             if (value instanceof IHistoricalEntry) {
                 final IHistoricalEntry<?> cValue = (IHistoricalEntry<?>) value;
                 extractedKey = cValue.getKey();
+            } else if (value instanceof FDate) {
+                extractedKey = (FDate) value;
             } else if (value instanceof IHistoricalValue) {
                 final IHistoricalValue<?> cValue = (IHistoricalValue<?>) value;
                 extractedKey = cValue.asHistoricalEntry().getKey();
@@ -408,8 +443,8 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             }
             return adjustKeyProvider.newAlreadyAdjustedKey(extractedKey);
         } else {
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-            final FDate extractedKey = indexedKey.maybeExtractKey(extractKeyProvider, adjustKeyProvider, value);
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, isThreadSafe());
+            final FDate extractedKey = indexedKey.maybeExtractKey(extractKeyProvider, adjustKeyProvider, value, isThreadSafe());
             return extractedKey;
         }
     }
@@ -475,6 +510,13 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
     }
 
     /**
+     * Internal non-loading probe for a raw or already-adjusted key without align/adjust resolution.
+     */
+    public IHistoricalEntry<V> getEntryIfPresentUnadjusted(final FDate key) {
+        return getValuesMap().getIfPresent(key);
+    }
+
+    /**
      * For internal use only. Removal is only required in very special cases.
      */
     @Deprecated
@@ -530,8 +572,14 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         }
         if (increaseMaximumSizeListeners.add(l)) {
             // propagate setting directly (does not cause an endless loop here)
-            l.increaseMaximumSize(getMaximumSize(), "setShiftKeyDelegate");
-            increaseMaximumSize(l.getMaximumSize(), "setShiftKeyDelegate");
+            final Integer maximumSize = getMaximumSize();
+            if (maximumSize != null) {
+                l.increaseMaximumSize(maximumSize, "setShiftKeyDelegate");
+            }
+            final Integer listenerMaximumSize = l.getMaximumSize();
+            if (listenerMaximumSize != null) {
+                increaseMaximumSize(listenerMaximumSize, "setShiftKeyDelegate");
+            }
             return true;
         } else {
             return false;
@@ -772,6 +820,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         }
 
         @Override
+        public boolean isHighConcurrency() {
+            return AHistoricalCache.this.isHighConcurrency();
+        }
+
+        @Override
         public void increaseMaximumSize(final int maximumSize, final String reason) {
             AHistoricalCache.this.increaseMaximumSize(maximumSize, reason);
         }
@@ -865,8 +918,8 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         @Override
         public FDate extractKey(final IFDateProvider key, final V value) {
             final FDate innerExtractKey = innerExtractKey(value);
-            final IndexedFDate indexed = IndexedFDate.maybeWrap(innerExtractKey);
-            indexed.putExtractedKey(extractKeyProvider, adjustKeyProvider);
+            final IndexedFDate indexed = IndexedFDate.maybeWrap(innerExtractKey, isThreadSafe());
+            indexed.putExtractedKey(extractKeyProvider, adjustKeyProvider, isThreadSafe());
             return indexed;
         }
 
@@ -890,6 +943,18 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
                 return new IndexedHistoricalEntry<>(internalMethods, t);
             }
         };
+
+        private void putOrderedPair(final FDate previousKey, final V previousValue, final FDate nextKey,
+                final V nextValue) {
+            final IndexedHistoricalEntry<V> previousEntry = (IndexedHistoricalEntry<V>) getValuesMap()
+                    .computeIfAbsent(previousKey, computeEmpty);
+            final IndexedHistoricalEntry<V> nextEntry = (IndexedHistoricalEntry<V>) getValuesMap()
+                    .computeIfAbsent(nextKey, computeEmpty);
+            previousEntry.setValue(internalMethods, previousKey, previousValue);
+            previousEntry.setNextKey(internalMethods, nextKey);
+            nextEntry.setValue(internalMethods, nextKey, nextValue);
+            nextEntry.setPrevKey(internalMethods, previousKey);
+        }
 
         @Override
         public FDate calculatePreviousKey(final FDate key) {
@@ -916,6 +981,11 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
         @Override
         public IHistoricalCacheQuery<?> newKeysQueryInterceptor() {
             return null;
+        }
+
+        @Override
+        public boolean hasKeysQueryInterceptor() {
+            return false;
         }
 
         @Override
@@ -1049,9 +1119,7 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
             }
             if (newValue != null) {
                 if (prevValue != null) {
-                    putPrevAndNext(newKey, prevKey, prevValue, null, false);
-                    //notifyPutListeners only relevant for putPrevious
-                    putPrevAndNext(null, newKey, newValue, prevKey, notifyPutListeners);
+                    putPrevAndNextPair(newKey, newValue, prevKey, prevValue, notifyPutListeners);
                 } else {
                     putPrevAndNext(null, newKey, newValue, null, false);
                 }
@@ -1067,9 +1135,7 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
                 final FDate newKey = extractKey(null, newValue);
                 if (prevValue != null) {
                     final FDate prevKey = extractKey(null, prevValue);
-                    putPrevAndNext(newKey, prevKey, prevValue, null, false);
-                    //notifyPutListeners only relevant for putPrevious
-                    putPrevAndNext(null, newKey, newValue, prevKey, notifyPutListeners);
+                    putPrevAndNextPair(newKey, newValue, prevKey, prevValue, notifyPutListeners);
                 } else {
                     putPrevAndNext(null, newKey, newValue, null, false);
                 }
@@ -1089,13 +1155,28 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
                     if (prevEntry != null) {
                         final FDate prevKey = prevEntry.getKey();
                         final V prevValue = prevEntry.getValue();
-                        putPrevAndNext(newKey, prevKey, prevValue, null, false);
-                        //notifyPutListeners only relevant for putPrevious
-                        putPrevAndNext(null, newKey, newValue, prevKey, notifyPutListeners);
+                        putPrevAndNextPair(newKey, newValue, prevKey, prevValue, notifyPutListeners);
                     } else {
                         putPrevAndNext(null, newKey, newValue, null, false);
                     }
                 }
+            }
+        }
+
+        private void putPrevAndNextPair(final FDate newKey, final V newValue, final FDate prevKey, final V prevValue,
+                final boolean notifyPutListeners) {
+            final IHistoricalCacheShiftKeyProvider<V> shiftProvider = shiftKeyProvider;
+            if (shiftProvider != null && shiftProvider.getClass() == InnerHistoricalCacheShiftKeyProvider.class
+                    && prevKey != null && newKey != null && prevKey.compareTo(newKey) < 0) {
+                ((InnerHistoricalCacheShiftKeyProvider) shiftProvider).putOrderedPair(prevKey, prevValue, newKey,
+                        newValue);
+                if (notifyPutListeners) {
+                    notifyPutPrevious(prevKey, newValue, newKey);
+                }
+            } else {
+                putPrevAndNext(newKey, prevKey, prevValue, null, false);
+                //notifyPutListeners only relevant for putPrevious
+                putPrevAndNext(null, newKey, newValue, prevKey, notifyPutListeners);
             }
         }
 
@@ -1139,23 +1220,28 @@ public abstract class AHistoricalCache<V> implements IHistoricalCache<V> {
                 //from previous to value forward
                 shiftKeyProvider.put(null, previousKey, null, null, valueKey);
                 if (notifyPutListeners) {
-                    queryCore.putPrevious(previousKey, value, valueKey);
-                    if (!putListenersFast.isEmpty()) {
-                        final WeakReference[] array = putListenersFast.asArray(WEAKREFERENCE_EMPTY_ARRAY);
-                        for (int i = 0, fastIndex = 0; i < array.length; i++, fastIndex++) {
-                            final IHistoricalCachePutListener l = (IHistoricalCachePutListener) array[i].get();
-                            if (l == null) {
-                                putListenersFast.remove(fastIndex);
-                                fastIndex--;
-                            } else {
-                                l.putPreviousKey(previousKey, valueKey);
-                            }
-                        }
-                    }
+                    notifyPutPrevious(previousKey, value, valueKey);
                 }
                 return newShiftKeyValueEntry;
             } else {
                 return null;
+            }
+        }
+
+        @SuppressWarnings("rawtypes")
+        private void notifyPutPrevious(final FDate previousKey, final V value, final FDate valueKey) {
+            queryCore.putPrevious(previousKey, value, valueKey);
+            if (!putListenersFast.isEmpty()) {
+                final WeakReference[] array = putListenersFast.asArray(WEAKREFERENCE_EMPTY_ARRAY);
+                for (int i = 0, fastIndex = 0; i < array.length; i++, fastIndex++) {
+                    final IHistoricalCachePutListener l = (IHistoricalCachePutListener) array[i].get();
+                    if (l == null) {
+                        putListenersFast.remove(fastIndex);
+                        fastIndex--;
+                    } else {
+                        l.putPreviousKey(previousKey, valueKey);
+                    }
+                }
             }
         }
 

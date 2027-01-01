@@ -24,6 +24,14 @@ public interface IHistoricalCache<V>
     boolean isThreadSafe();
 
     /**
+     * Return true to trade per-entry memory and node allocation for lock-free concurrent reads when many threads hit
+     * the same cache.
+     */
+    default boolean isHighConcurrency() {
+        return false;
+    }
+
+    /**
      * Use a different type of query core that works faster with limited unstable recursive queries, but minimally
      * slower with normal queries.
      */

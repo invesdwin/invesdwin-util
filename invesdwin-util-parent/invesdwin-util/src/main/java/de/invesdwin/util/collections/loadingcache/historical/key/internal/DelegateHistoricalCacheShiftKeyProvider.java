@@ -54,6 +54,11 @@ public final class DelegateHistoricalCacheShiftKeyProvider<V> implements IHistor
     }
 
     @Override
+    public boolean hasKeysQueryInterceptor() {
+        return true;
+    }
+
+    @Override
     public IHistoricalEntry<V> put(final FDate previousKey, final FDate valueKey, final V value,
             final IHistoricalEntry<V> shiftKeyValueEntry, final FDate nextKey) {
         return delegate.put(previousKey, valueKey, null, shiftKeyValueEntry, nextKey);

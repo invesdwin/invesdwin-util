@@ -22,7 +22,6 @@ import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.query.error.ResetCacheException;
 import de.invesdwin.util.collections.loadingcache.historical.query.index.IndexedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.query.index.QueryCoreIndex;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.FilterDuplicateKeysList;
 import de.invesdwin.util.collections.loadingcache.historical.query.internal.HistoricalCacheAssertValue;
 import de.invesdwin.util.math.Integers;
@@ -68,12 +67,14 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             //do not remember an empty result with future null (a call with future next might trip on it)
             return;
         }
+        resetCachedPreviousResult();
         if (cachedPreviousResult_shiftBackUnits != null && !cachedPreviousEntries.isEmpty() && result.size() > 1) {
             //somehow this does not happen in debugger, maybe some JVM optimization
             throw new ResetCacheException("cachedPreviousResult should have been reset by preceeding code!");
         }
         final IndexedFDate replaced = super.replaceCachedEntries(key, result);
         if (replaced != null) {
+            cachedPreviousEntriesKey = replaced;
             cachedPreviousResult_filteringDuplicates = result;
             cachedPreviousResult_shiftBackUnits = shiftBackUnits;
             cachedPreviousResult_modIncrementIndex = new MutableInt(0);
@@ -106,9 +107,9 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
                         "cachedPreviousResult_shiftBackUnits is null even though it should be extended");
             }
 
-            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey());
-            indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue()));
+            final IndexedFDate indexedKey = IndexedFDate.maybeWrap(latestEntry.getKey(), getParent().isThreadSafe());
+            indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                    cachedPreviousEntries.size() - cachedPreviousEntries_modIncrementIndex.intValue());
             final IHistoricalEntry<V> indexedEntry = ImmutableHistoricalEntry.of(indexedKey, latestEntry.getValue());
             cachedPreviousEntries.add(indexedEntry);
 
@@ -133,9 +134,9 @@ public abstract class ACachedResultHistoricalCacheQueryCore<V> extends ACachedEn
             }
 
         }
-        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key);
-        indexedKey.putQueryCoreIndex(this, new QueryCoreIndex(cachedPreviousEntries_modCount,
-                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue()));
+        final IndexedFDate indexedKey = IndexedFDate.maybeWrap(key, getParent().isThreadSafe());
+        indexedKey.putQueryCoreIndex(this, cachedPreviousEntries_modCount,
+                cachedPreviousEntries.size() - 1 - cachedPreviousEntries_modIncrementIndex.intValue());
         cachedPreviousEntriesKey = indexedKey;
     }
 

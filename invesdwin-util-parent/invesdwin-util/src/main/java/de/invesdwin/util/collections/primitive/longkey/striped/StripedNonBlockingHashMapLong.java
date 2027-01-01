@@ -31,6 +31,7 @@ import de.invesdwin.util.collections.primitive.util.BucketHashUtil;
 import de.invesdwin.util.concurrent.lock.ICloseableLock;
 import de.invesdwin.util.concurrent.lock.padded.PaddedCloseableReentrantLock;
 import de.invesdwin.util.concurrent.lock.strategy.ILockingStrategy;
+import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.Longs;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
@@ -359,8 +360,12 @@ public class StripedNonBlockingHashMapLong<V> extends AbstractMap<Long, V>
 
     @Override
     public V computeIfAbsent(final long key, final Long2ObjectFunction<? extends V> mappingFunction) {
+        java.util.Objects.requireNonNull(mappingFunction);
         V v = m.get(key);
         if (v == null) {
+            if (!mappingFunction.containsKey(key)) {
+                return null;
+            }
             //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
             v = mappingFunction.apply(key);
             if (v != null) {
@@ -395,6 +400,106 @@ public class StripedNonBlockingHashMapLong<V> extends AbstractMap<Long, V>
             }
         }
         return v;
+    }
+
+    @Override
+    public V computeIfPresent(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeIfPresentLongAtomic(key, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V computeIfPresent(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeIfPresentLongAtomic(key.longValue(), remappingFunction);
+    }
+
+    @Override
+    public V compute(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeLongAtomic(key, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V compute(final Long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        return computeLongAtomic(key.longValue(), remappingFunction);
+    }
+
+    @Override
+    public V merge(final long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        return mergeLongAtomic(key, value, remappingFunction);
+    }
+
+    @Deprecated
+    @Override
+    public V merge(final Long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        return mergeLongAtomic(key.longValue(), value, remappingFunction);
+    }
+
+    public V computeIfPresentLongAtomic(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue = m.get(key);
+            if (oldValue == null) {
+                return null;
+            }
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Long.valueOf(key), oldValue);
+            try (ICloseableLock lock = write(key)) {
+                final V current = m.get(key);
+                if (current == null || !Objects.equals(oldValue, current)) {
+                    continue;
+                }
+                if (newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V computeLongAtomic(final long key, final BiFunction<? super Long, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        while (true) {
+            final V oldValue = m.get(key);
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = remappingFunction.apply(Long.valueOf(key), oldValue);
+            try (ICloseableLock lock = write(key)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (newValue == null) {
+                    if (oldValue != null) {
+                        m.remove(key);
+                    }
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
+    }
+
+    public V mergeLongAtomic(final long key, final V value, final BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        java.util.Objects.requireNonNull(remappingFunction);
+        java.util.Objects.requireNonNull(value);
+        while (true) {
+            final V oldValue = m.get(key);
+            //bad idea to synchronize in apply, this might cause deadlocks when threads are used inside of it
+            final V newValue = oldValue != null ? remappingFunction.apply(oldValue, value) : value;
+            try (ICloseableLock lock = write(key)) {
+                if (!Objects.equals(oldValue, m.get(key))) {
+                    continue;
+                }
+                if (oldValue != null && newValue == null) {
+                    m.remove(key);
+                    return null;
+                }
+                m.put(key, newValue);
+                return newValue;
+            }
+        }
     }
 
     @Override
@@ -630,7 +735,9 @@ public class StripedNonBlockingHashMapLong<V> extends AbstractMap<Long, V>
 
                 @Override
                 public Long next() {
-                    return it.next();
+                    final Long next = it.next();
+                    seenKey = next;
+                    return next;
                 }
 
                 @Override
@@ -792,9 +899,26 @@ public class StripedNonBlockingHashMapLong<V> extends AbstractMap<Long, V>
 
                 @Override
                 public Map.Entry<Long, V> next() {
-                    final Map.Entry<Long, V> next = it.next();
-                    seenKey = next.getKey();
-                    return next;
+                    final Map.Entry<Long, V> entry = it.next();
+                    seenKey = entry.getKey();
+                    return new Map.Entry<Long, V>() {
+                        @Override
+                        public Long getKey() {
+                            return entry.getKey();
+                        }
+
+                        @Override
+                        public V getValue() {
+                            return entry.getValue();
+                        }
+
+                        @Override
+                        public V setValue(final V value) {
+                            try (ICloseableLock lock = write(entry.getKey())) {
+                                return entry.setValue(value);
+                            }
+                        }
+                    };
                 }
 
                 @Override
@@ -923,7 +1047,9 @@ public class StripedNonBlockingHashMapLong<V> extends AbstractMap<Long, V>
 
                         @Override
                         public V setValue(final V value) {
-                            return entry.setValue(value);
+                            try (ICloseableLock lock = write(entry.getKey())) {
+                                return entry.setValue(value);
+                            }
                         }
 
                     };
