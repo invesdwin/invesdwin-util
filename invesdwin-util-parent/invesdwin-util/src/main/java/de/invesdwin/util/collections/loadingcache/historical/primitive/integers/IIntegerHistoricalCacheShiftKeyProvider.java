@@ -1,10 +1,11 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers;
 
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IIntegerHistoricalCacheShiftKeyProvider {
+public interface IIntegerHistoricalCacheShiftKeyProvider extends IBaseHistoricalCacheShiftKeyProvider {
 
     FDate calculatePreviousKey(FDate key);
 

@@ -3,14 +3,14 @@ package de.invesdwin.util.math.timed;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.bean.tuple.IPair;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
 
 @Immutable
-public class TimedBoolean implements IHistoricalValue<TimedBoolean>, Comparable<Object>, IPair<FDate, Boolean> {
+public class TimedBoolean implements IGenericHistoricalValue<TimedBoolean>, Comparable<Object>, IPair<FDate, Boolean> {
 
     public static final TimedBoolean DUMMY = new TimedBoolean(FDates.MIN_DATE, false);
 
@@ -78,8 +78,8 @@ public class TimedBoolean implements IHistoricalValue<TimedBoolean>, Comparable<
     }
 
     @Override
-    public IHistoricalEntry<? extends TimedBoolean> asHistoricalEntry() {
-        return new IHistoricalEntry<TimedBoolean>() {
+    public IGenericHistoricalEntry<? extends TimedBoolean> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<TimedBoolean>() {
 
             @Override
             public FDate getKey() {

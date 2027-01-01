@@ -1,7 +1,7 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
-import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IBooleanHistoricalEntry {
@@ -28,11 +28,11 @@ public interface IBooleanHistoricalEntry {
      */
     boolean getBooleanValueIfPresent();
 
-    default IHistoricalEntry<Boolean> asBoxedEntry() {
+    default IGenericHistoricalEntry<Boolean> asBoxedEntry() {
         if (isValuePresent()) {
-            return ImmutableHistoricalEntry.of(getKey(), Boolean.valueOf(getBooleanValue()));
+            return ImmutableGenericHistoricalEntry.of(getKey(), Boolean.valueOf(getBooleanValue()));
         } else {
-            return ImmutableHistoricalEntry.of(getKey(), null);
+            return ImmutableGenericHistoricalEntry.of(getKey(), null);
         }
     }
 

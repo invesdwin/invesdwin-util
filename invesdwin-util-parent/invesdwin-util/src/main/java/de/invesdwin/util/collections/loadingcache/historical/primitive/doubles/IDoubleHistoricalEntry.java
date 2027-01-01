@@ -1,7 +1,7 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
-import de.invesdwin.util.collections.loadingcache.historical.ImmutableHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IDoubleHistoricalEntry {
@@ -28,11 +28,11 @@ public interface IDoubleHistoricalEntry {
      */
     double getDoubleValueIfPresent();
 
-    default IHistoricalEntry<Double> asBoxedEntry() {
+    default IGenericHistoricalEntry<Double> asBoxedEntry() {
         if (isValuePresent()) {
-            return ImmutableHistoricalEntry.of(getKey(), Double.valueOf(getDoubleValue()));
+            return ImmutableGenericHistoricalEntry.of(getKey(), Double.valueOf(getDoubleValue()));
         } else {
-            return ImmutableHistoricalEntry.of(getKey(), null);
+            return ImmutableGenericHistoricalEntry.of(getKey(), null);
         }
     }
 

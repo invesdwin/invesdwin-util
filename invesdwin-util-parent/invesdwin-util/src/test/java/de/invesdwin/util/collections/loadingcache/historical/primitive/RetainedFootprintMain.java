@@ -9,8 +9,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.ABooleanHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.ADoubleHistoricalCache;
@@ -273,9 +273,9 @@ public final class RetainedFootprintMain {
             final GenericDoubleCache c = (GenericDoubleCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IHistoricalEntry<Double> present = c.getEntryIfPresentUnadjusted(base);
-            final IHistoricalEntry<Double> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IHistoricalEntry<Double> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IGenericHistoricalEntry<Double> present = c.getEntryIfPresentUnadjusted(base);
+            final IGenericHistoricalEntry<Double> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IGenericHistoricalEntry<Double> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = true;
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -302,9 +302,9 @@ public final class RetainedFootprintMain {
             final GenericIntegerCache c = (GenericIntegerCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IHistoricalEntry<Integer> present = c.getEntryIfPresentUnadjusted(base);
-            final IHistoricalEntry<Integer> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IHistoricalEntry<Integer> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IGenericHistoricalEntry<Integer> present = c.getEntryIfPresentUnadjusted(base);
+            final IGenericHistoricalEntry<Integer> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IGenericHistoricalEntry<Integer> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = true;
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -330,9 +330,9 @@ public final class RetainedFootprintMain {
             final GenericBooleanCache c = (GenericBooleanCache) cache;
             loads = c.loads.get();
             size = c.size();
-            final IHistoricalEntry<Boolean> present = c.getEntryIfPresentUnadjusted(base);
-            final IHistoricalEntry<Boolean> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
-            final IHistoricalEntry<Boolean> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
+            final IGenericHistoricalEntry<Boolean> present = c.getEntryIfPresentUnadjusted(base);
+            final IGenericHistoricalEntry<Boolean> nullEntry = c.getEntryIfPresentUnadjusted(nullKey);
+            final IGenericHistoricalEntry<Boolean> lazyEntry = c.getEntryIfPresentUnadjusted(lazyKey);
             presentPresent = present != null && present.isValuePresent();
             presentLoaded = true;
             nullPresent = nullEntry != null && nullEntry.isValuePresent();
@@ -415,7 +415,7 @@ public final class RetainedFootprintMain {
         return out.toString();
     }
 
-    private static class GenericDoubleCache extends AHistoricalCache<Double> {
+    private static class GenericDoubleCache extends AGenericHistoricalCache<Double> {
 
         private final AtomicInteger loads = new AtomicInteger();
         private volatile FDate lastLoadedKey;
@@ -480,7 +480,7 @@ public final class RetainedFootprintMain {
 
     }
 
-    private static class GenericIntegerCache extends AHistoricalCache<Integer> {
+    private static class GenericIntegerCache extends AGenericHistoricalCache<Integer> {
 
         private final AtomicInteger loads = new AtomicInteger();
         private volatile FDate lastLoadedKey;
@@ -545,7 +545,7 @@ public final class RetainedFootprintMain {
 
     }
 
-    private static class GenericBooleanCache extends AHistoricalCache<Boolean> {
+    private static class GenericBooleanCache extends AGenericHistoricalCache<Boolean> {
 
         private final AtomicInteger loads = new AtomicInteger();
         private volatile FDate lastLoadedKey;

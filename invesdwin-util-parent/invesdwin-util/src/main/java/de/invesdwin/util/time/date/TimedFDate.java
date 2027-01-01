@@ -3,12 +3,12 @@ package de.invesdwin.util.time.date;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.bean.tuple.IPair;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.lang.Objects;
 
 @Immutable
-public class TimedFDate implements IHistoricalValue<TimedFDate>, Comparable<Object>, IPair<FDate, FDate> {
+public class TimedFDate implements IGenericHistoricalValue<TimedFDate>, Comparable<Object>, IPair<FDate, FDate> {
 
     public static final TimedFDate DUMMY = new TimedFDate(FDates.MIN_DATE, FDates.MIN_DATE);
 
@@ -65,8 +65,8 @@ public class TimedFDate implements IHistoricalValue<TimedFDate>, Comparable<Obje
     }
 
     @Override
-    public IHistoricalEntry<? extends TimedFDate> asHistoricalEntry() {
-        return new IHistoricalEntry<TimedFDate>() {
+    public IGenericHistoricalEntry<? extends TimedFDate> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<TimedFDate>() {
 
             @Override
             public FDate getKey() {

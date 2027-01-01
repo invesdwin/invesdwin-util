@@ -5,6 +5,11 @@ import de.invesdwin.util.time.date.FDate;
 
 public interface IBaseHistoricalCacheQuery {
 
+    IBaseHistoricalCacheQuery setFutureNullEnabled();
+
+    IBaseHistoricalCacheQueryWithFuture setFutureEnabled();
+
+
     FDate getKey(FDate key);
 
     FDate getPreviousKey(FDate key, int shiftBackUnits);

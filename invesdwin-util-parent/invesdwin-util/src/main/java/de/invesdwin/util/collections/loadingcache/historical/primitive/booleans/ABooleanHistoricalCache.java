@@ -27,13 +27,9 @@ import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.NoCachingLoadingCache;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.TypedHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheShiftKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheIncreaseMaximumSizeListener;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCachePutListener;
@@ -306,8 +302,7 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
 
     @Override
     public FDate extractKey(final IFDateProvider key, final boolean value) {
-        if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey
-                && shiftKeyDelegate instanceof IHistoricalCache) {
+        if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {
             return extractDelegateKey(key, value);
         }
         if (key == null) {
@@ -316,24 +311,16 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
         return adjustKeyProvider.newAlreadyAdjustedKey(key.asFDate());
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     private FDate extractDelegateKey(final IFDateProvider key, final boolean value) {
         if (key == null) {
             return null;
         }
-        final IHistoricalCache<Object> rawDelegate = (IHistoricalCache<Object>) shiftKeyDelegate;
         final FDate requestKey = key.asFDate();
-        final FDate adjKey = rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(requestKey);
-        final IHistoricalCacheQueryWithFuture<Object> delegateQuery = rawDelegate.query().setFutureEnabled();
-        final IHistoricalEntry<Object> shiftEntry = delegateQuery.getEntry(adjKey);
-        FDate extractedKey;
-        if (shiftEntry != null) {
-            extractedKey = shiftEntry.getKey();
-        } else {
+        final FDate adjKey = shiftKeyDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(requestKey);
+        final IBaseHistoricalCacheQueryWithFuture delegateQuery = shiftKeyDelegate.query().setFutureEnabled();
+        final FDate extractedKey = delegateQuery.getKey(adjKey);
+        if (extractedKey == null) {
             return adjKey;
-        }
-        if (extractedKey.equalsNotNullSafe(requestKey)) {
-            extractedKey = requestKey;
         }
         return adjustKeyProvider.newAlreadyAdjustedKey(extractedKey);
     }
@@ -811,28 +798,22 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
             nextEntry.setPrevKey(internalMethods, previousKey);
         }
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public FDate calculatePreviousKey(final FDate key) {
-            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
-                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
-                final IHistoricalCacheShiftKeyProvider delegateShift = rawDelegate.getShiftKeyProvider();
-                final FDate prevKey = delegateShift.calculatePreviousKey(key);
-                return rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
+            if (shiftKeyDelegate != null) {
+                final FDate prevKey = shiftKeyDelegate.getShiftKeyProvider().calculatePreviousKey(key);
+                return shiftKeyDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(prevKey);
             }
             final IndexedBooleanHistoricalEntry entry =
                     (IndexedBooleanHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
             return entry.getPrevKey(internalMethods);
         }
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public FDate calculateNextKey(final FDate key) {
-            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
-                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
-                final IHistoricalCacheShiftKeyProvider delegateShift = rawDelegate.getShiftKeyProvider();
-                final FDate nextKey = delegateShift.calculateNextKey(key);
-                return rawDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
+            if (shiftKeyDelegate != null) {
+                final FDate nextKey = shiftKeyDelegate.getShiftKeyProvider().calculateNextKey(key);
+                return shiftKeyDelegate.getAdjustKeyProvider().newAlreadyAdjustedKey(nextKey);
             }
             final IndexedBooleanHistoricalEntry entry =
                     (IndexedBooleanHistoricalEntry) getValuesMap().computeIfAbsent(key, computeEmpty);
@@ -850,28 +831,17 @@ public abstract class ABooleanHistoricalCache implements IBooleanHistoricalCache
             return ABooleanHistoricalCache.this;
         }
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public IBaseHistoricalCacheQuery newKeysQueryInterceptor() {
-            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
-                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
-                if (rawDelegate.getShiftKeyProvider().hasKeysQueryInterceptor()) {
-                    return (IBaseHistoricalCacheQuery) rawDelegate.query().setFutureEnabled();
-                }
+            if (shiftKeyDelegate != null && shiftKeyDelegate.getShiftKeyProvider().hasKeysQueryInterceptor()) {
+                return shiftKeyDelegate.query().setFutureEnabled();
             }
             return null;
         }
-
-        @SuppressWarnings({ "unchecked", "rawtypes" })
         @Override
         public boolean hasKeysQueryInterceptor() {
-            if (shiftKeyDelegate != null && shiftKeyDelegate instanceof IHistoricalCache) {
-                final IHistoricalCache rawDelegate = (IHistoricalCache) shiftKeyDelegate;
-                return rawDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
-            }
-            return false;
+            return shiftKeyDelegate != null && shiftKeyDelegate.getShiftKeyProvider().hasKeysQueryInterceptor();
         }
-
         @Override
         public IBooleanHistoricalEntry maybeWrap(final FDate key, final boolean value) {
             if (shiftKeyDelegate != null && shiftKeyDelegateAlsoExtractKey) {

@@ -12,17 +12,17 @@ import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.iterable.ICloseableIterable;
 import de.invesdwin.util.collections.iterable.ICloseableIterator;
 import de.invesdwin.util.collections.list.Lists;
-import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.DisabledDoubleHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryElementFilter;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQueryWithFuture;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryElementFilter;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryWithFuture;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleNullableFDate;
@@ -79,7 +79,7 @@ public class DoubleHistoricalCacheTest {
     }
 
     private void runParityScript(final String label, final GenericDoubleOracle generic, final TypedDoubleCache typed) {
-        final IHistoricalCacheQuery<Double> gq = generic.query();
+        final IGenericHistoricalCacheQuery<Double> gq = generic.query();
         final IDoubleHistoricalCacheQuery tq = typed.query();
         assertScalar(label + " current zero", gq.getValue(DAYS[2]), tq.getValue(DAYS[2]));
         assertScalar(label + " current nan", gq.getValue(DAYS[3]), tq.getValue(DAYS[3]));
@@ -106,7 +106,7 @@ public class DoubleHistoricalCacheTest {
                 tq.getPreviousEntries(DAYS[5], 4));
         assertScalarList(label + " previous scalar values", normalizeGenericScalars(gq.getPreviousValues(DAYS[5], 4)), typedScalars(tq.getPreviousValues(DAYS[5], 4)));
 
-        final IHistoricalCacheQueryWithFuture<Double> gf = gq.setFutureEnabled();
+        final IGenericHistoricalCacheQueryWithFuture<Double> gf = gq.setFutureEnabled();
         final IDoubleHistoricalCacheQueryWithFuture tf = tq.setFutureEnabled();
         for (int shift = 0; shift <= 2; shift++) {
             assertScalar(label + " next value " + shift, gf.getNextValue(DAYS[2], shift), tf.getNextValue(DAYS[2], shift));
@@ -184,14 +184,14 @@ public class DoubleHistoricalCacheTest {
 
     private void assertFilteredParity(final String label, final GenericDoubleOracle generic,
             final TypedDoubleCache typed) {
-        final IHistoricalCacheQueryElementFilter<Double> genericFilter = (valueKey, value) -> value != null
+        final IGenericHistoricalCacheQueryElementFilter<Double> genericFilter = (valueKey, value) -> value != null
                 && value.doubleValue() >= 1.5d;
         final IDoubleHistoricalCacheQueryElementFilter typedFilter =
                 (valueKey, entry) -> entry.isValuePresent() && entry.getDoubleValue() >= 1.5d;
         assertScalar(label + " filtered future", generic.query().setFutureEnabled().setElementFilter(genericFilter)
                 .getNextValue(DAYS[2], 2), typed.query().setFutureEnabled().setElementFilter(typedFilter)
                         .getNextValue(DAYS[2], 2));
-        final IHistoricalCacheQuery<Double> genericFilteredPrev = generic.query().setElementFilter(genericFilter);
+        final IGenericHistoricalCacheQuery<Double> genericFilteredPrev = generic.query().setElementFilter(genericFilter);
         final IDoubleHistoricalCacheQuery typedFilteredPrev = typed.query().setElementFilter(typedFilter);
         assertScalar(label + " filtered previous", genericFilteredPrev.getPreviousValue(DAYS[5], 2),
                 typedFilteredPrev.getPreviousValue(DAYS[5], 2));
@@ -201,7 +201,7 @@ public class DoubleHistoricalCacheTest {
 
     private void assertClampedBoundaryDuplicates(final String label, final GenericDoubleOracle generic,
             final TypedDoubleCache typed) {
-        final IHistoricalCacheQuery<Double> genericQuery = generic.query();
+        final IGenericHistoricalCacheQuery<Double> genericQuery = generic.query();
         final IDoubleHistoricalCacheQuery typedQuery = typed.query();
         assertEntryScalarList(label + " clamped previous entries", genericQuery.getPreviousEntries(DAYS[1], 4),
                 typedQuery.getPreviousEntries(DAYS[1], 4));
@@ -210,7 +210,7 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(genericPrevious.size()).as(label + " generic clamped previous size").isEqualTo(1);
         Assertions.assertThat(typedPrevious.size()).as(label + " typed clamped previous size").isEqualTo(1);
         assertScalarList(label + " clamped previous values", genericPrevious, typedPrevious);
-        final IHistoricalCacheQueryWithFuture<Double> genericFuture = genericQuery.setFutureEnabled();
+        final IGenericHistoricalCacheQueryWithFuture<Double> genericFuture = genericQuery.setFutureEnabled();
         final IDoubleHistoricalCacheQueryWithFuture typedFuture = typedQuery.setFutureEnabled();
         assertEntryScalarList(label + " clamped next entries", genericFuture.getNextEntries(DAYS[5], 4),
                 typedFuture.getNextEntries(DAYS[5], 4));
@@ -222,7 +222,7 @@ public class DoubleHistoricalCacheTest {
         assertScalarList(label + " clamped next values", genericNext, typedNext);
     }
 
-    private static void assertEntry(final String label, final IHistoricalEntry<Double> genericEntry,
+    private static void assertEntry(final String label, final IGenericHistoricalEntry<Double> genericEntry,
             final IDoubleHistoricalEntry typedEntry) {
         assertEntryScalar(label, genericEntry, typedEntry);
         final boolean expectedPresent = genericEntry != null && genericEntry.getValue() != null;
@@ -239,7 +239,7 @@ public class DoubleHistoricalCacheTest {
         }
     }
 
-    private static void assertEntryScalar(final String label, final IHistoricalEntry<Double> genericEntry,
+    private static void assertEntryScalar(final String label, final IGenericHistoricalEntry<Double> genericEntry,
             final IDoubleHistoricalEntry typedEntry) {
         final Double genericValue = genericEntry == null ? null : genericEntry.getValue();
         final double typedValue = typedEntry == null || !typedEntry.isValuePresent() ? Double.NaN
@@ -254,7 +254,7 @@ public class DoubleHistoricalCacheTest {
     }
 
     private static void assertEntryScalarList(final String label,
-            final ICloseableIterable<IHistoricalEntry<Double>> genericEntries,
+            final ICloseableIterable<IGenericHistoricalEntry<Double>> genericEntries,
             final ICloseableIterable<IDoubleHistoricalEntry> typedEntries) {
         final List<Double> genericScalars = normalizeGenericEntries(genericEntries);
         final List<Double> typedScalars = typedEntryScalars(typedEntries);
@@ -262,11 +262,11 @@ public class DoubleHistoricalCacheTest {
     }
 
     private static List<Double> normalizeGenericEntries(
-            final ICloseableIterable<IHistoricalEntry<Double>> entries) {
+            final ICloseableIterable<IGenericHistoricalEntry<Double>> entries) {
         final List<Double> scalars = new ArrayList<>();
-        try (ICloseableIterator<IHistoricalEntry<Double>> iterator = entries.iterator()) {
+        try (ICloseableIterator<IGenericHistoricalEntry<Double>> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
-                final IHistoricalEntry<Double> entry = iterator.next();
+                final IGenericHistoricalEntry<Double> entry = iterator.next();
                 final Double value = entry == null || entry.getValue() == null ? null : entry.getValue();
                 scalars.add(Doubles.nullToNan(value));
             }

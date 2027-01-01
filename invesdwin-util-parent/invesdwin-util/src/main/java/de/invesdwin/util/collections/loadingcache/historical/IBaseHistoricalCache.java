@@ -43,6 +43,10 @@ public interface IBaseHistoricalCache
 
     IHistoricalCacheAdjustKeyProvider getAdjustKeyProvider();
 
+    IBaseHistoricalCacheShiftKeyProvider getShiftKeyProvider();
+
+    IBaseHistoricalCacheQuery query();
+
     boolean containsKey(FDate key);
 
     void clear();

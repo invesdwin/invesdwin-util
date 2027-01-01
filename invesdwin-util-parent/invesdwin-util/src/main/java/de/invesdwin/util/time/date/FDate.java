@@ -18,8 +18,8 @@ import org.joda.time.ReadablePartial;
 
 import de.invesdwin.norva.marker.IDate;
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.error.UnknownArgumentException;
 import de.invesdwin.util.lang.comparator.IComparator;
 import de.invesdwin.util.lang.string.Strings;
@@ -47,7 +47,7 @@ import jakarta.persistence.Transient;
  */
 @ThreadSafe
 public class FDate extends Number implements IDate, Serializable, Cloneable, Comparable<Object>,
-        IHistoricalValue<FDate>, IFDateProvider, IFDateData {
+        IGenericHistoricalValue<FDate>, IFDateProvider, IFDateData {
 
     public static final IComparator<FDate> COMPARATOR = IComparator.getDefaultInstance();
 
@@ -1536,7 +1536,7 @@ public class FDate extends Number implements IDate, Serializable, Cloneable, Com
 
     /**
      * This property allows to extend existing FDate instances and thus propagating meta information to external holders
-     * of this instance. For example to carry the IndexedFDate information outside of the AHistoricalCache. The
+     * of this instance. For example to carry the IndexedFDate information outside of the AGenericHistoricalCache. The
      * extension and this instance should normally contain the same timestamp internally.
      * 
      * WARNING: for framework use only.
@@ -1547,8 +1547,8 @@ public class FDate extends Number implements IDate, Serializable, Cloneable, Com
     }
 
     @Override
-    public IHistoricalEntry<FDate> asHistoricalEntry() {
-        return new IHistoricalEntry<FDate>() {
+    public IGenericHistoricalEntry<FDate> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<FDate>() {
 
             @Override
             public FDate getValue() {

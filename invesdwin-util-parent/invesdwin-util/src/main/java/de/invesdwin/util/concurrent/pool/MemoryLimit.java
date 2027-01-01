@@ -11,7 +11,7 @@ import com.github.benmanes.caffeine.cache.AsyncCache;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import de.invesdwin.util.collections.loadingcache.historical.AHistoricalCache;
+import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.Locks;
 import de.invesdwin.util.concurrent.lock.disabled.DisabledLock;
@@ -266,7 +266,7 @@ public final class MemoryLimit {
     }
 
     private static void logWarning(final Object holder, final String name, final long size) {
-        if (!AHistoricalCache.isDebugAutomaticReoptimization() || !LOGGER.isWarnEnabled()) {
+        if (!AGenericHistoricalCache.isDebugAutomaticReoptimization() || !LOGGER.isWarnEnabled()) {
             return;
         }
         final String holderStr;

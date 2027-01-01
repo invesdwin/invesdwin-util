@@ -2,9 +2,10 @@ package de.invesdwin.util.collections.loadingcache.historical;
 
 import javax.annotation.concurrent.Immutable;
 
+import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.query.IHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.query.internal.IHistoricalCacheInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.IGenericHistoricalCacheInternalMethods;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
@@ -47,18 +48,15 @@ public final class TypedHistoricalCacheAdjustKeyProvider implements IHistoricalC
         return null;
     }
 
-    @Override
-    public boolean registerHistoricalCache(final AHistoricalCache<?> historicalCache) {
+    public boolean registerHistoricalCache(final AGenericHistoricalCache<?> historicalCache) {
         return true;
     }
 
-    @Override
-    public AHistoricalCache<?> getParent() {
+    public AGenericHistoricalCache<?> getParent() {
         return null;
     }
 
-    @Override
-    public <T> IHistoricalCacheQuery<T> newQuery(final IHistoricalCacheInternalMethods<T> internalMethodsArg) {
+    public <T> IGenericHistoricalCacheQuery<T> newQuery(final IGenericHistoricalCacheInternalMethods<T> internalMethodsArg) {
         throw new UnsupportedOperationException("Typed cache queries use typed cores");
     }
 
