@@ -28,6 +28,12 @@ public class RunningMedian {
         this.size = size;
     }
 
+    public RunningMedian(final RunningMedian copy) {
+        this.size = copy.size;
+        queue.addAll(copy.queue);
+        sortedList.addAll(copy.sortedList);
+    }
+
     @SuppressWarnings("rawtypes")
     protected List<Double> newSortedList(final IComparator<Double> comparator) {
         return new BisectSortedList<Double>(comparator);

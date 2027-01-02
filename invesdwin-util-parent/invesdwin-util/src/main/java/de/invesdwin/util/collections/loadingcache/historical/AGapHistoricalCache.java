@@ -104,6 +104,7 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
 
     private volatile boolean clearRequested;
     private final AtomicInteger lastResetIndex = new AtomicInteger();
+    private volatile int lastDataSourceResetIndex = Integer.MIN_VALUE;
 
     @Override
     protected void innerIncreaseMaximumSize(final int maximumSize, final String reason) {
@@ -624,8 +625,36 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         lastResetIndex.incrementAndGet();
     }
 
-    private void maybeClear() {
+    /**
+     * Index that changes whenever the backing source is reset and rewritten at the same keys instead of only appended.
+     * Subclasses backed by stores exposing a reset counter override this so stale gap-window rows are not served.
+     */
+    protected int getDataSourceResetIndex() {
+        return 0;
+    }
+
+    private void maybeClearOnDataSourceReset() {
         if (clearRequested) {
+            maybeClear();
+            return;
+        }
+        final int resetIndex = getDataSourceResetIndex();
+        if (lastDataSourceResetIndex != Integer.MIN_VALUE && lastDataSourceResetIndex == resetIndex) {
+            return;
+        }
+        maybeClear();
+    }
+
+    private synchronized void maybeClear() {
+        boolean dataSourceReset = false;
+        final int dataSourceResetIndex = getDataSourceResetIndex();
+        if (lastDataSourceResetIndex == Integer.MIN_VALUE) {
+            lastDataSourceResetIndex = dataSourceResetIndex;
+        } else if (lastDataSourceResetIndex != dataSourceResetIndex) {
+            lastDataSourceResetIndex = dataSourceResetIndex;
+            dataSourceReset = true;
+        }
+        if (clearRequested || dataSourceReset) {
             //remove flags so that the limit check gets skipped if get has not been called yet and this method might be called again
             maxKeyInDB = null;
             minKeyInDB = null;
@@ -639,6 +668,10 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
             furtherValues.clear();
             lastValuesFromFurtherValues.clear();
             clearRequested = false;
+            if (dataSourceReset) {
+                lastResetIndex.incrementAndGet();
+                super.clear();
+            }
         }
     }
 
@@ -650,6 +683,7 @@ public abstract class AGapHistoricalCache<V> extends AHistoricalCache<V> {
         @Override
         public IHistoricalEntry<V> get(final FDate key) {
             invokeRefreshIfRequested();
+            maybeClearOnDataSourceReset();
             LatestValueByGapCache<V> latestValueByGapCache = latestValueByGapCacheHolder.get();
             if (latestValueByGapCache == null) {
                 latestValueByGapCache = new LatestValueByGapCache<>(this);

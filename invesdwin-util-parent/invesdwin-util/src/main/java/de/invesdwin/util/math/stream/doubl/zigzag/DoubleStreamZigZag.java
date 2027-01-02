@@ -32,6 +32,18 @@ public class DoubleStreamZigZag implements IDoubleStreamAlgorithm {
         this.reversalThresholdRate = reversalThreshold.getRate();
     }
 
+    public DoubleStreamZigZag(final DoubleStreamZigZag copy) {
+        this.reversalThresholdRate = copy.reversalThresholdRate;
+        this.troughIndex = copy.troughIndex;
+        this.trough = copy.trough;
+        this.peakIndex = copy.peakIndex;
+        this.peak = copy.peak;
+        this.curIndex = copy.curIndex;
+        this.current = copy.current;
+        this.previous = copy.previous;
+        this.direction = copy.direction;
+    }
+
     @Override
     public double process(final double value) {
         curIndex++;
