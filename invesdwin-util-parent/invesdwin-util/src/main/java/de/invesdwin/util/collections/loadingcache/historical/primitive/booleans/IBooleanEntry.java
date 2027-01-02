@@ -1,13 +1,14 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiveHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
 import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericKey;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IBooleanEntry extends IGenericHistoricalValue<Boolean> {
+public interface IBooleanEntry extends IGenericHistoricalValue<Boolean>, IPrimitiveHistoricalEntry {
 
     FDate getKey();
 
@@ -21,7 +22,7 @@ public interface IBooleanEntry extends IGenericHistoricalValue<Boolean> {
      * Presence is derived from the missing-value sentinel: false is absent, true is present.
      */
     default boolean isValuePresent() {
-        return getValue() != Booleans.DEFAULT_MISSING_VALUE;
+        return getValueIfPresent() != Booleans.DEFAULT_MISSING_VALUE;
     }
 
     /**

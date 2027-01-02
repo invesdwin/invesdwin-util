@@ -23,4 +23,9 @@ public final class DisabledDoubleHistoricalCacheQueryElementFilter
         return true;
     }
 
+    @Override
+    public boolean isDisabled() {
+        return true;
+    }
+
 }

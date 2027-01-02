@@ -1,13 +1,14 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers;
 
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiveHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericKey;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IIntegerEntry extends IGenericHistoricalValue<Integer> {
+public interface IIntegerEntry extends IGenericHistoricalValue<Integer>, IPrimitiveHistoricalEntry {
 
     FDate getKey();
 
@@ -21,7 +22,7 @@ public interface IIntegerEntry extends IGenericHistoricalValue<Integer> {
      * Presence is derived from the missing-value sentinel: zero is absent, every nonzero integer is present.
      */
     default boolean isValuePresent() {
-        return getValue() != Integers.DEFAULT_MISSING_VALUE;
+        return getValueIfPresent() != Integers.DEFAULT_MISSING_VALUE;
     }
 
     /**
@@ -63,7 +64,8 @@ public interface IIntegerEntry extends IGenericHistoricalValue<Integer> {
         return ImmutableIntegerHistoricalEntry.of(key, value);
     }
 
-    static IIntegerEntry valueOf(final IEvaluateGenericKey<FDate> timeConverter, final long index, final int value) {
+    static IIntegerEntry valueOf(final IEvaluateGenericKey<FDate> timeConverter, final long index,
+            final int value) {
         return ImmutableIntegerHistoricalEntry.of(timeConverter.evaluateGeneric(index), value);
     }
 

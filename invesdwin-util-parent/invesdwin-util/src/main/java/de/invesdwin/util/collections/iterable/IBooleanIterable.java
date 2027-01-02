@@ -6,10 +6,6 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.
 import de.invesdwin.util.collections.array.large.IBooleanLargeArray;
 import de.invesdwin.util.collections.array.large.bitset.ILargeBitSet;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
-import de.invesdwin.util.collections.iterable.IBooleanIterable;
-import de.invesdwin.util.collections.iterable.IBooleanIterator;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.math.decimal.Decimal;
 import de.invesdwin.util.streams.buffer.bytes.ByteBuffers;

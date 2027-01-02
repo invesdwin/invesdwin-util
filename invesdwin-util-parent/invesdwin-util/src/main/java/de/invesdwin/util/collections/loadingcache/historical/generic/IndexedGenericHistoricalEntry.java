@@ -5,7 +5,7 @@ import java.util.Optional;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.IGenericHistoricalCacheInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheInternalMethods;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;

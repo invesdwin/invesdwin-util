@@ -4,7 +4,7 @@ import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.iterable.IDoubleIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.core.IDoubleHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;

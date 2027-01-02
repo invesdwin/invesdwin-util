@@ -8,11 +8,10 @@ import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ANonRecursivePullingGenericHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ARecursivePullingGenericHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.GenericHistoricalCacheForClear;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.adjust.AdjustingGenericHistoricalCacheQuery;
 
 @ThreadSafe
 public abstract class APushingGenericHistoricalCacheAdjustKeyProvider implements IGenericHistoricalCacheAdjustKeyProvider {
@@ -157,8 +156,8 @@ public abstract class APushingGenericHistoricalCacheAdjustKeyProvider implements
 
     @Override
     public final <T> IGenericHistoricalCacheQuery<T> newQuery(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.IGenericHistoricalCacheInternalMethods<T> internalMethods) {
-        return new de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.adjust.AdjustingGenericHistoricalCacheQuery<T>(
+            final IGenericHistoricalCacheInternalMethods<T> internalMethods) {
+        return new AdjustingGenericHistoricalCacheQuery<T>(
                 internalMethods);
     }
 

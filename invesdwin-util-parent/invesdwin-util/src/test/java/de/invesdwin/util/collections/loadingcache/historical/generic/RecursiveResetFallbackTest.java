@@ -13,8 +13,8 @@ import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.error.ResetCacheRuntimeException;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.AGenericRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.IGenericRecursiveHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.internal.AGenericContinuousRecursiveHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.internal.AGenericUnstableRecursiveHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.AGenericContinuousRecursiveHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.AGenericUnstableRecursiveHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.SynchronizedEvictionMapLoadingCache;
 import de.invesdwin.util.lang.reflection.Reflections;
@@ -22,6 +22,7 @@ import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDateBuilder;
 import de.invesdwin.util.time.date.IFDateProvider;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.error.ResetCacheException;
 
 //CHECKSTYLE:OFF
 @NotThreadSafe
@@ -282,7 +283,7 @@ public class RecursiveResetFallbackTest {
                 Assertions.fail(label + ": persistent reset must exhaust MAX_TRIES");
             } catch (final RuntimeException e) {
                 Assertions.assertThat(e.getMessage()).as(label).contains("Unable to recover after 11 tries");
-                Assertions.assertThat(e.getCause()).isInstanceOf(de.invesdwin.util.collections.loadingcache.historical.generic.query.error.ResetCacheException.class);
+                Assertions.assertThat(e.getCause()).isInstanceOf(ResetCacheException.class);
             }
             Assertions.assertThat(parent.getResetCount()).as(label).isEqualTo((AGenericContinuousRecursiveHistoricalCacheQuery.MAX_TRIES + 1) * 2);
             Assertions.assertThat(parent.getSleepCount()).as(label).isEqualTo(AGenericContinuousRecursiveHistoricalCacheQuery.MAX_TRIES);

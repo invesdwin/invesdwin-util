@@ -3,10 +3,9 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.key;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ANonRecursivePullingGenericHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ARecursivePullingGenericHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheInternalMethods;
 
 @ThreadSafe
 public abstract class APullingGenericHistoricalCacheAdjustKeyProvider implements IGenericHistoricalCacheAdjustKeyProvider {
@@ -82,7 +81,7 @@ public abstract class APullingGenericHistoricalCacheAdjustKeyProvider implements
 
     @Override
     public <T> IGenericHistoricalCacheQuery<T> newQuery(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.IGenericHistoricalCacheInternalMethods<T> queryCore) {
+            final IGenericHistoricalCacheInternalMethods<T> queryCore) {
         return delegate.newQuery(queryCore);
     }
 

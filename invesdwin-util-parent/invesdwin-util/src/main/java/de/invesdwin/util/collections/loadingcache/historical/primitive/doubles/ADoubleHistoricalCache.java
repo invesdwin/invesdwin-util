@@ -36,8 +36,8 @@ import de.invesdwin.util.collections.loadingcache.historical.listener.IHistorica
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.DoubleHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.IDoubleHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.DoubleDefaultHistoricalCacheQueryCore;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.core.DoubleDefaultHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.core.IDoubleHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;

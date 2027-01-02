@@ -14,8 +14,7 @@ import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.Lists;
-import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.DefaultQueryCoreHistoricalCacheTest;
+import de.invesdwin.util.collections.loadingcache.historical.ADefaultQueryCoreHistoricalCacheTest;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.listener.IHistoricalCacheOnClearListener;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.DisabledDoubleHistoricalCacheQueryElementFilter;
@@ -37,7 +36,7 @@ import de.invesdwin.util.time.date.IFDateProvider;
 public class DoubleHistoricalCacheTest {
 
     private static final FDate DAY_ZERO = FDateBuilder.newDate(1990, 1, 1);
-    private static final boolean[] PRESENT = { false, true, true, true, true, true };
+    private static final boolean[] PRESENT = { false, true, true, false, true, true };
     private static final double[] VALUES = { 0d, 0d, -0d, Double.NaN, 1.5d, -2.5d };
     private static final FDate[] DAYS = createDays();
 
@@ -129,13 +128,24 @@ public class DoubleHistoricalCacheTest {
             Assertions.assertThat(gf.getNextKey(DAYS[2], shift)).as(label + " next key " + shift)
                     .isEqualTo(tf.getNextKey(DAYS[2], shift));
         }
-        Assertions.assertThat(Lists.toListWithoutHasNext(gf.getNextKeys(DAYS[2], 3)))
-                .as(label + " next keys")
-                .isEqualTo(Lists.toListWithoutHasNext(tf.getNextKeys(DAYS[2], 3)));
-        assertEntryScalarList(label + " next entries", gf.getNextEntries(DAYS[2], 3),
-                tf.getNextEntries(DAYS[2], 3));
-        assertScalarList(label + " next scalar values", normalizeGenericScalars(gf.getNextValues(DAYS[2], 3)),
-                typedScalars(tf.getNextValues(DAYS[2], 3)));
+        final IGenericIterable<FDate> genericNextKeys = gf.getNextKeys(DAYS[2], 3);
+        final IGenericIterable<FDate> typedNextKeys = tf.getNextKeys(DAYS[2], 3);
+        Assertions.assertThat(genericNextKeys == null).as(label + " generic next keys null")
+                .isEqualTo(typedNextKeys == null);
+        if (genericNextKeys != null && typedNextKeys != null) {
+            Assertions.assertThat(Lists.toListWithoutHasNext(genericNextKeys))
+                    .as(label + " next keys")
+                    .isEqualTo(Lists.toListWithoutHasNext(typedNextKeys));
+        }
+        final IGenericIterable<IGenericHistoricalEntry<Double>> genericNextEntries = gf.getNextEntries(DAYS[2], 3);
+        final IGenericIterable<IDoubleEntry> typedNextEntries = tf.getNextEntries(DAYS[2], 3);
+        Assertions.assertThat(genericNextEntries == null).as(label + " generic next entries null")
+                .isEqualTo(typedNextEntries == null);
+        assertEntryScalarList(label + " next entries", genericNextEntries, typedNextEntries);
+        if (genericNextEntries != null && typedNextEntries != null) {
+            assertScalarList(label + " next scalar values", normalizeGenericScalars(gf.getNextValues(DAYS[2], 3)),
+                    typedScalars(tf.getNextValues(DAYS[2], 3)));
+        }
 
         Assertions.assertThat(Lists.toListWithoutHasNext(gq.getKeys(DAYS[1], DAYS[4])))
                 .as(label + " range keys")
@@ -279,6 +289,9 @@ public class DoubleHistoricalCacheTest {
     private static List<Double> normalizeGenericEntries(
             final IGenericIterable<IGenericHistoricalEntry<Double>> entries) {
         final List<Double> scalars = new ArrayList<>();
+        if (entries == null) {
+            return scalars;
+        }
         try (IGenericIterator<IGenericHistoricalEntry<Double>> iterator = entries.iterator()) {
             while (iterator.hasNext()) {
                 final IGenericHistoricalEntry<Double> entry = iterator.next();
@@ -360,9 +373,7 @@ public class DoubleHistoricalCacheTest {
         final TypedDoubleCache typed = new TypedDoubleCache(null, true, false);
         final IDoubleHistoricalCacheQuery query = typed.query();
         final IDoubleEntry typedNull = query.getEntry(DAYS[0]);
-        Assertions.assertThat(typedNull.isLoaded()).isTrue();
-        Assertions.assertThat(typedNull.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(typedNull.getValue())).isTrue();
+        Assertions.assertThat(typedNull).isNull();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[0])).isNotNull();
         Assertions.assertThat(typed.containsKey(DAYS[0])).isTrue();
         Assertions.assertThat(typed.size()).isEqualTo(1);
@@ -370,8 +381,7 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(typedZero.isValuePresent()).isTrue();
         Assertions.assertThat(typedZero.getValue()).isEqualTo(0d);
         final IDoubleEntry typedNan = query.getEntry(DAYS[3]);
-        Assertions.assertThat(typedNan.isValuePresent()).isFalse();
-        Assertions.assertThat(Double.isNaN(typedNan.getValue())).isTrue();
+        Assertions.assertThat(typedNan).isNull();
         Assertions.assertThat(Double.isNaN(query.getValue(DAYS[3]))).isTrue();
         final IDoubleEntry typedNegZero = query.getEntry(DAYS[2]);
         Assertions.assertThat(typedNegZero.isValuePresent()).isTrue();
@@ -392,17 +402,16 @@ public class DoubleHistoricalCacheTest {
 
         final IDoubleIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
         final List<Double> previous = typedScalars(previousValues);
-        Assertions.assertThat(previous.size()).isEqualTo(3);
-        Assertions.assertThat(Double.isNaN(previous.get(1))).isTrue();
+        Assertions.assertThat(previous.size()).isEqualTo(1);
+        Assertions.assertThat(previous.get(0)).isEqualTo(1.5d);
         final List<FDate> rawKeys = new ArrayList<>();
         rawKeys.add(DAYS[0]);
         rawKeys.add(DAYS[1]);
         rawKeys.add(DAYS[3]);
         final IDoubleIterable rawValues = typed.query().getValues(rawKeys);
         final List<Double> raw = typedScalars(rawValues);
-        Assertions.assertThat(Double.isNaN(raw.get(0))).isTrue();
-        Assertions.assertThat(raw.get(1)).isEqualTo(0d);
-        Assertions.assertThat(Double.isNaN(raw.get(2))).isTrue();
+        Assertions.assertThat(raw.size()).isEqualTo(1);
+        Assertions.assertThat(raw.get(0)).isEqualTo(0d);
     }
 
     @Test
@@ -487,7 +496,7 @@ public class DoubleHistoricalCacheTest {
 
     }
 
-    private static class GenericDoubleOracle extends DefaultQueryCoreHistoricalCacheTest<Double> {
+    private static class GenericDoubleOracle extends ADefaultQueryCoreHistoricalCacheTest<Double> {
 
         private final AtomicInteger loads = new AtomicInteger();
         private final Integer initialMaxSize;

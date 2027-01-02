@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query;
 
+import de.invesdwin.util.collections.loadingcache.historical.query.HistoricalCacheAssertValue;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.iterable.IGenericIterable;
@@ -16,7 +17,6 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerHistoricalCacheSizeQueryInterceptor;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IndexedIntegerHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IntegerHistoricalCacheAssertValue;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
@@ -29,7 +29,7 @@ public class IntegerHistoricalCacheQuery
         implements IIntegerHistoricalCacheQuery, IIntegerHistoricalCacheQueryWithFuture {
 
     protected final IIntegerHistoricalCacheInternalMethods internalMethods;
-    private IntegerHistoricalCacheAssertValue assertValue = IntegerHistoricalCacheAssertValue.WITHOUT_FUTURE;
+    private HistoricalCacheAssertValue assertValue = HistoricalCacheAssertValue.ASSERT_VALUE_WITHOUT_FUTURE;
     private IIntegerHistoricalCacheQueryElementFilter elementFilter = DisabledIntegerHistoricalCacheQueryElementFilter
             .getInstance();
     private FDate nextEntryHighestAllowedKeySnapshot;
@@ -42,7 +42,7 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public void resetQuerySettings() {
-        assertValue = IntegerHistoricalCacheAssertValue.WITHOUT_FUTURE;
+        assertValue = HistoricalCacheAssertValue.ASSERT_VALUE_WITHOUT_FUTURE;
         elementFilter = DisabledIntegerHistoricalCacheQueryElementFilter.getInstance();
         nextEntryHighestAllowedKeySnapshot = null;
         nextEntryInitialEntry = null;
@@ -50,7 +50,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     @Override
-    public IntegerHistoricalCacheAssertValue getAssertValue() {
+    public HistoricalCacheAssertValue getAssertValue() {
         return assertValue;
     }
 
@@ -94,22 +94,22 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public IntegerHistoricalCacheQuery setFutureNullEnabled() {
-        checkAssertValueUnchangedAndSet(IntegerHistoricalCacheAssertValue.WITH_FUTURE_NULL);
+        checkAssertValueUnchangedAndSet(HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE_NULL);
         return this;
     }
 
     @Override
     public IntegerHistoricalCacheQuery setFutureEnabled() {
-        if (assertValue == IntegerHistoricalCacheAssertValue.WITH_FUTURE) {
+        if (assertValue == HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE) {
             return this;
         }
-        checkAssertValueUnchangedAndSet(IntegerHistoricalCacheAssertValue.WITH_FUTURE);
+        checkAssertValueUnchangedAndSet(HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE);
         return this;
     }
 
-    private void checkAssertValueUnchangedAndSet(final IntegerHistoricalCacheAssertValue newAssertValue) {
+    private void checkAssertValueUnchangedAndSet(final HistoricalCacheAssertValue newAssertValue) {
         if (newAssertValue != assertValue) {
-            if (assertValue != IntegerHistoricalCacheAssertValue.WITHOUT_FUTURE) {
+            if (assertValue != HistoricalCacheAssertValue.ASSERT_VALUE_WITHOUT_FUTURE) {
                 throw new IllegalStateException(
                         "Either withFuture() or withFutureNull() can be used, but not both!");
             }
@@ -139,7 +139,11 @@ public class IntegerHistoricalCacheQuery
 
     @Override
     public IIntegerEntry getEntryIfPresent(final FDate key) {
-        return internalMethods.getValuesMap().getIfPresent(key);
+        final IIntegerEntry entry = internalMethods.getValuesMap().getIfPresent(key);
+        if (entry != null && entry.isLoaded() && !entry.isValuePresent()) {
+            return null;
+        }
+        return entry;
     }
 
     @Override
@@ -196,10 +200,6 @@ public class IntegerHistoricalCacheQuery
             return filterRangeKeys(interceptor.getPreviousKeys(key, shiftBackUnits), null, key);
         }
         assertShiftUnitsPositiveNonZero(shiftBackUnits);
-        final IIntegerEntry result = getPreviousEntry(key, shiftBackUnits);
-        if (result == null) {
-            return null;
-        }
         return keyIterable(getPreviousEntries(key, shiftBackUnits));
     }
 
@@ -296,7 +296,7 @@ public class IntegerHistoricalCacheQuery
     private IntegerHistoricalCacheQuery newFutureEnabledQuery() {
         final IntegerHistoricalCacheQuery query = new IntegerHistoricalCacheQuery(internalMethods);
         query.copyQuerySettings(this);
-        query.assertValue = IntegerHistoricalCacheAssertValue.WITH_FUTURE;
+        query.assertValue = HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE;
         return query;
     }
 
@@ -396,11 +396,11 @@ public class IntegerHistoricalCacheQuery
             return null;
         }
         final IIntegerEntry potentialPreviousEntry = internalMethods.getQueryCore().getEntry(this, previousKey,
-                IntegerHistoricalCacheAssertValue.WITH_FUTURE);
+                HistoricalCacheAssertValue.ASSERT_VALUE_WITH_FUTURE);
         if (potentialPreviousEntry == null) {
             return null;
         }
-        return assertValue.assertValue(internalMethods.getQueryCore().getParent(), curKey, potentialPreviousEntry);
+        return assertValue.assertValue(curKey, potentialPreviousEntry);
     }
 
     @Override
@@ -818,9 +818,9 @@ public class IntegerHistoricalCacheQuery
     private final class KeyEntriesIterable implements IGenericIterable<IIntegerEntry> {
 
         private final Iterable<FDate> keys;
-        private final IntegerHistoricalCacheAssertValue expectedAssertValue;
+        private final HistoricalCacheAssertValue expectedAssertValue;
 
-        KeyEntriesIterable(final Iterable<FDate> keys, final IntegerHistoricalCacheAssertValue assertValueArg) {
+        KeyEntriesIterable(final Iterable<FDate> keys, final HistoricalCacheAssertValue assertValueArg) {
             this.keys = keys;
             this.expectedAssertValue = assertValueArg;
         }

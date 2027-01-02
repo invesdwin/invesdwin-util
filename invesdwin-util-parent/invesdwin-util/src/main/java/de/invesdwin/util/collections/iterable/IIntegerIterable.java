@@ -4,10 +4,6 @@ import java.util.NoSuchElementException;
 
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.array.large.IIntegerLargeArray;
-import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
-import de.invesdwin.util.collections.iterable.IIntegerIterable;
-import de.invesdwin.util.collections.iterable.IIntegerIterator;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.math.decimal.Decimal;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;

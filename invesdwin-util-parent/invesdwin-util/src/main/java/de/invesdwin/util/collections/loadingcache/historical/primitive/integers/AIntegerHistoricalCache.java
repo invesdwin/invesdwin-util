@@ -36,8 +36,8 @@ import de.invesdwin.util.collections.loadingcache.historical.listener.IHistorica
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.IntegerHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.IIntegerHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.IIntegerHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IntegerDefaultHistoricalCacheQueryCore;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.internal.IIntegerHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.core.IntegerDefaultHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.core.IIntegerHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;

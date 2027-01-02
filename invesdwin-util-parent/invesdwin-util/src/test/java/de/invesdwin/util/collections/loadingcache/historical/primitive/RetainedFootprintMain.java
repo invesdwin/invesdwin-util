@@ -143,7 +143,7 @@ public final class RetainedFootprintMain {
             case 1:
                 return -0d;
             case 2:
-                return Double.NaN;
+                return 0.25d;
             default:
                 return ((idx % 997) + 1) * 0.125d + idx * 0.000001d;
         }
@@ -152,7 +152,7 @@ public final class RetainedFootprintMain {
     private static int intPayload(final int idx) {
         switch (idx % 7) {
             case 0:
-                return 0;
+                return 1;
             case 1:
                 return -7;
             case 2:
@@ -163,7 +163,7 @@ public final class RetainedFootprintMain {
     }
 
     private static boolean booleanPayload(final int idx) {
-        return idx % 3 != 0;
+        return true;
     }
 
     private static int populateGenericDouble(final GenericDoubleCache cache, final FDate base, final int presentCount,
@@ -360,7 +360,7 @@ public final class RetainedFootprintMain {
         metrics.append("present_state=").append(presentLoaded ? "loaded-present" : "unloaded-or-null")
                 .append('\n');
         metrics.append("present_value_present=").append(presentPresent).append('\n');
-        metrics.append("null_state=").append(nullLoaded ? "loaded-null" : "unloaded").append('\n');
+        metrics.append("null_state=").append(nullLoaded ? "loaded-missing" : "unloaded").append('\n');
         metrics.append("null_value_present=").append(nullPresent).append('\n');
         metrics.append("lazy_state=").append(lazyLoaded ? "loaded" : "unloaded").append('\n');
         metrics.append("lazy_value_present=").append(lazyPresent).append('\n');

@@ -2,9 +2,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.query.recu
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.internal.AGenericContinuousRecursiveHistoricalCacheQuery;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.recursive.internal.AGenericUnstableRecursiveHistoricalCacheQuery;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalCache;
 import de.invesdwin.util.time.date.FDate;
 
 /**
@@ -29,7 +27,7 @@ public abstract class AGenericRecursiveHistoricalCacheQuery<V> implements IGener
     public static final boolean DEFAULT_SHOULD_USE_INITIAL_VALUE_INSTEAD_OF_FULL_RECURSION = false;
     private IGenericRecursiveHistoricalCacheQuery<V> delegate;
 
-    public AGenericRecursiveHistoricalCacheQuery(final AGenericHistoricalCache<V> parent, final int recursionCount,
+    public AGenericRecursiveHistoricalCacheQuery(final IGenericHistoricalCache<V> parent, final int recursionCount,
             final Integer unstableRecursionCount) {
         if (unstableRecursionCount == null) {
             this.delegate = new AGenericContinuousRecursiveHistoricalCacheQuery<V>(parent, recursionCount) {

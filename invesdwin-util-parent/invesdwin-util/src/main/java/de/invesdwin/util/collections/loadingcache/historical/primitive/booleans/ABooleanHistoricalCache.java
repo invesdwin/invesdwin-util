@@ -36,8 +36,8 @@ import de.invesdwin.util.collections.loadingcache.historical.listener.IHistorica
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.BooleanHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.IBooleanHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.IBooleanHistoricalCacheQueryWithFuture;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.BooleanDefaultHistoricalCacheQueryCore;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.core.BooleanDefaultHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.core.IBooleanHistoricalCacheQueryCore;
 import de.invesdwin.util.collections.loadingcache.historical.refresh.HistoricalCacheRefreshManager;
 import de.invesdwin.util.math.Integers;
 import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;

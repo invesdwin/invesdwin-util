@@ -1,13 +1,14 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiveHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericKey;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IDoubleEntry extends IGenericHistoricalValue<Double> {
+public interface IDoubleEntry extends IGenericHistoricalValue<Double>, IPrimitiveHistoricalEntry {
 
     FDate getKey();
 
@@ -18,7 +19,7 @@ public interface IDoubleEntry extends IGenericHistoricalValue<Double> {
     }
 
     default boolean isValueNaN() {
-        return Doubles.isNaN(getValue());
+        return Doubles.isNaN(getValueIfPresent());
     }
 
     /**

@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IIndexedPrimitiveHistoricalEntry;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
@@ -8,7 +9,8 @@ import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
-public final class IndexedDoubleHistoricalEntry implements IDoubleEntry {
+public final class IndexedDoubleHistoricalEntry
+        implements IDoubleEntry, IIndexedPrimitiveHistoricalEntry {
 
     private static final byte UNLOADED = 0;
     private static final byte LOADED = 1;

@@ -4,7 +4,7 @@ import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCach
 import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCachePutProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheShiftKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheExtractKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQuery;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.IFDateProvider;
@@ -28,6 +28,8 @@ public interface IGenericHistoricalCache<V> extends IBaseHistoricalCache {
     /**
      * Does not allow values from future per default.
      */
+    IGenericHistoricalEntry<V> getEntryIfPresentUnadjusted(FDate key);
+
     IGenericHistoricalCacheQuery<V> query();
 
 }

@@ -23,4 +23,9 @@ public final class DisabledIntegerHistoricalCacheQueryElementFilter
         return true;
     }
 
+    @Override
+    public boolean isDisabled() {
+        return true;
+    }
+
 }

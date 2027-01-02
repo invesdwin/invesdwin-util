@@ -1,12 +1,14 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiveHistoricalCacheInternalMethods;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.internal.IDoubleHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.query.core.IDoubleHistoricalCacheQueryCore;
 import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IDoubleHistoricalCacheInternalMethods {
+public interface IDoubleHistoricalCacheInternalMethods
+        extends IPrimitiveHistoricalCacheInternalMethods<IDoubleEntry> {
 
     IDoubleHistoricalCacheQueryCore getQueryCore();
 

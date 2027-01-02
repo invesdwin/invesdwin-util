@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.collections.loadingcache.historical.generic.AGenericHistoricalCache;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ANonRecursivePullingGenericHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.index.IndexedFDate;
 import de.invesdwin.util.lang.reflection.Reflections;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;

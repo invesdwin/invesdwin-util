@@ -4,7 +4,7 @@ import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.iterable.IBooleanIterable;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.core.IBooleanHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;

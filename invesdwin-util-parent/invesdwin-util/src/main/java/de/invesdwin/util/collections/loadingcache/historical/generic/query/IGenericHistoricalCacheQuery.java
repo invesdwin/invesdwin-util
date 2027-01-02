@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.loadingcache.historical.generic.query;
 import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.loadingcache.historical.IBaseHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.core.IGenericHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 

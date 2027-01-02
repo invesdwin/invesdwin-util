@@ -9,6 +9,8 @@ import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGeneri
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.IFDateProvider;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.core.IGenericHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheExtractKeyProvider;
 
 @NotThreadSafe
 public class IndexedFDate extends FDate {
@@ -153,7 +155,7 @@ public class IndexedFDate extends FDate {
     }
 
     public QueryCoreIndex getQueryCoreIndex(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore<?> queryCore) {
+            final IGenericHistoricalCacheQueryCore<?> queryCore) {
         if (!queryCore.getParent().isThreadSafe()) {
             return getQueryCoreIndexUnlocked(queryCore);
         }
@@ -167,7 +169,7 @@ public class IndexedFDate extends FDate {
     }
 
     private QueryCoreIndex getQueryCoreIndexUnlocked(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore<?> queryCore) {
+            final IGenericHistoricalCacheQueryCore<?> queryCore) {
         if (indexFalse == null) {
             return null;
         }
@@ -185,13 +187,13 @@ public class IndexedFDate extends FDate {
     }
 
     public void putQueryCoreIndex(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore<?> queryCore,
+            final IGenericHistoricalCacheQueryCore<?> queryCore,
             final QueryCoreIndex queryCoreIndex) {
         putQueryCoreIndex(queryCore, queryCoreIndex.getModCount(), queryCoreIndex.getIndex());
     }
 
     public void putQueryCoreIndex(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore<?> queryCore,
+            final IGenericHistoricalCacheQueryCore<?> queryCore,
             final int modCount, final int index) {
         if (!queryCore.getParent().isThreadSafe()) {
             putQueryCoreIndexUnlocked(queryCore, modCount, index);
@@ -207,7 +209,7 @@ public class IndexedFDate extends FDate {
     }
 
     private void putQueryCoreIndexUnlocked(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore<?> queryCore,
+            final IGenericHistoricalCacheQueryCore<?> queryCore,
             final int modCount, final int index) {
         final int identityHashCode = queryCore.hashCode();
         put(new IdentityQueryCoreIndex(identityHashCode, modCount, index));
@@ -246,13 +248,13 @@ public class IndexedFDate extends FDate {
     }
 
     public <V> FDate maybeExtractKey(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
             final IGenericHistoricalCacheAdjustKeyProvider adjustKeyProvider, final V value) {
         return maybeExtractKey(extractKeyProvider, adjustKeyProvider, value, true);
     }
 
     public <V> FDate maybeExtractKey(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
             final IGenericHistoricalCacheAdjustKeyProvider adjustKeyProvider, final V value, final boolean threadSafe) {
         if (value == null) {
             return null;
@@ -270,7 +272,7 @@ public class IndexedFDate extends FDate {
     }
 
     private <V> FDate maybeExtractKeyUnlocked(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<V> extractKeyProvider,
             final V value) {
         final int identityHashCode = extractKeyProvider.hashCode();
         if (identityHashCode != extractKeyProviderHashCode) {
@@ -284,13 +286,13 @@ public class IndexedFDate extends FDate {
     }
 
     public IndexedFDate putExtractedKey(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
             final IGenericHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
         return putExtractedKey(extractKeyProvider, adjustKeyProvider, true);
     }
 
     public IndexedFDate putExtractedKey(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
             final IGenericHistoricalCacheAdjustKeyProvider adjustKeyProvider, final boolean threadSafe) {
         if (!threadSafe) {
             putExtractedKeyUnlocked(extractKeyProvider, adjustKeyProvider);
@@ -307,7 +309,7 @@ public class IndexedFDate extends FDate {
     }
 
     private void putExtractedKeyUnlocked(
-            final de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
+            final IGenericHistoricalCacheExtractKeyProvider<?> extractKeyProvider,
             final IGenericHistoricalCacheAdjustKeyProvider adjustKeyProvider) {
         final int identityHashCode = extractKeyProvider.hashCode();
         if (extractKeyProviderHashCode != identityHashCode) {

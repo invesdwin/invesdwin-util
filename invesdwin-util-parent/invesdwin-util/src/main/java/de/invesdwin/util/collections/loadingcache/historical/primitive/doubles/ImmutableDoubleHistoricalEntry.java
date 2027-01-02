@@ -3,7 +3,6 @@ package de.invesdwin.util.collections.loadingcache.historical.primitive.doubles;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.lang.Objects;
-import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.IFDateProvider;
 

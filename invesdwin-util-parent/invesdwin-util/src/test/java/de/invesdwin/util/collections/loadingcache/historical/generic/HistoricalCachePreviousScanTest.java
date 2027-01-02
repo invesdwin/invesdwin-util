@@ -5,10 +5,10 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.IGenericHistoricalCacheInternalMethods;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.CachedGenericHistoricalCacheQueryCore;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryCore;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.internal.core.IGenericHistoricalCacheQueryInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheInternalMethods;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.core.CachedGenericHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.core.IGenericHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.generic.query.core.IGenericHistoricalCacheQueryInternalMethods;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;

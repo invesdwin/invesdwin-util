@@ -17,7 +17,7 @@ import de.invesdwin.util.collections.eviction.ArrayLeastRecentlyAddedMap;
 import de.invesdwin.util.collections.eviction.ConcurrentArrayLeastRecentlyAddedMap;
 import de.invesdwin.util.collections.eviction.IEvictionMap;
 import de.invesdwin.util.collections.loadingcache.historical.generic.key.AdjustedFDate;
-import de.invesdwin.util.collections.loadingcache.historical.generic.key.internal.ANonRecursivePullingGenericHistoricalCacheAdjustKeyProvider;
+import de.invesdwin.util.collections.loadingcache.historical.generic.key.ANonRecursivePullingGenericHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.index.IndexedFDate;
 import de.invesdwin.util.collections.loadingcache.map.ConcurrentMapLoadingCache;
 import de.invesdwin.util.collections.loadingcache.map.EvictionMapLoadingCache;

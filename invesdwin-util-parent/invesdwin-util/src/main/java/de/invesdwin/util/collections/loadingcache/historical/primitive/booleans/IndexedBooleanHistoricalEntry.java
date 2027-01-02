@@ -1,5 +1,6 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IIndexedPrimitiveHistoricalEntry;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
@@ -9,7 +10,8 @@ import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.time.date.FDate;
 
 @ThreadSafe
-public final class IndexedBooleanHistoricalEntry implements IBooleanEntry {
+public final class IndexedBooleanHistoricalEntry
+        implements IBooleanEntry, IIndexedPrimitiveHistoricalEntry {
 
     private static final byte UNLOADED = 0;
     private static final byte LOADED = 1;

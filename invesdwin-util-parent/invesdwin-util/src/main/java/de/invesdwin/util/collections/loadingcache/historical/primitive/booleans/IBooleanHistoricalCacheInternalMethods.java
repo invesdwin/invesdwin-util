@@ -1,12 +1,14 @@
 package de.invesdwin.util.collections.loadingcache.historical.primitive.booleans;
 
+import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiveHistoricalCacheInternalMethods;
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.internal.IBooleanHistoricalCacheQueryCore;
+import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.query.core.IBooleanHistoricalCacheQueryCore;
 import de.invesdwin.util.math.expression.lambda.IEvaluateBooleanFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 
-public interface IBooleanHistoricalCacheInternalMethods {
+public interface IBooleanHistoricalCacheInternalMethods
+        extends IPrimitiveHistoricalCacheInternalMethods<IBooleanEntry> {
 
     IBooleanHistoricalCacheQueryCore getQueryCore();
 

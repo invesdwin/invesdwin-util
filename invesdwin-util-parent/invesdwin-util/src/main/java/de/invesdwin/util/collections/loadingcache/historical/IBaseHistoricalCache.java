@@ -1,5 +1,9 @@
 package de.invesdwin.util.collections.loadingcache.historical;
 
+import de.invesdwin.util.collections.loadingcache.historical.key.GenericHistoricalCacheAdjustKeyProviderAccessor;
+
+import de.invesdwin.util.collections.loadingcache.historical.generic.key.IGenericHistoricalCacheAdjustKeyProvider;
+
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
@@ -42,6 +46,10 @@ public interface IBaseHistoricalCache
     long getLastRefreshMillis();
 
     IHistoricalCacheAdjustKeyProvider getAdjustKeyProvider();
+
+    default IGenericHistoricalCacheAdjustKeyProvider getGenericAdjustKeyProvider() {
+        return GenericHistoricalCacheAdjustKeyProviderAccessor.toGeneric(getAdjustKeyProvider());
+    }
 
     IBaseHistoricalCacheShiftKeyProvider getShiftKeyProvider();
 
