@@ -140,7 +140,7 @@ public class IntegerHistoricalCacheQuery
     @Override
     public IIntegerEntry getEntryIfPresent(final FDate key) {
         final IIntegerEntry entry = internalMethods.getValuesMap().getIfPresent(key);
-        if (entry != null && entry.isLoaded() && !entry.isValuePresent()) {
+        if (entry != null && entry.isLoadedMissing()) {
             return null;
         }
         return entry;

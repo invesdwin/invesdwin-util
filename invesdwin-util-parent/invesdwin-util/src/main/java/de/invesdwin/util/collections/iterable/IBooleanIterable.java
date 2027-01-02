@@ -1,13 +1,12 @@
 package de.invesdwin.util.collections.iterable;
 
-import java.util.NoSuchElementException;
-
 import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
 import de.invesdwin.util.collections.array.large.IBooleanLargeArray;
 import de.invesdwin.util.collections.array.large.bitset.ILargeBitSet;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.math.Booleans;
 import de.invesdwin.util.math.decimal.Decimal;
+import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
+import it.unimi.dsi.fastutil.booleans.BooleanList;
 import de.invesdwin.util.streams.buffer.bytes.ByteBuffers;
 
 public interface IBooleanIterable {
@@ -20,8 +19,11 @@ public interface IBooleanIterable {
     @Deprecated
     default IBooleanLargeArray toArray() {
         try (IBooleanIterator iterator = iterator()) {
-            final boolean[] array = Booleans.checkedCastVector(iterator.asCloseableIterator());
-            return IBooleanLargeArray.newInstance(array);
+            final BooleanList list = new BooleanArrayList();
+            while (iterator.hasNext()) {
+                list.add(iterator.next());
+            }
+            return IBooleanLargeArray.newInstance(list.toBooleanArray());
         }
     }
 
@@ -31,16 +33,7 @@ public interface IBooleanIterable {
     }
 
     default IBooleanLargeArray toArray(final IBooleanLargeArray array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = BooleanIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             final IBooleanLargeArray subArray = array.slice(0, count);
@@ -56,16 +49,7 @@ public interface IBooleanIterable {
     }
 
     default IBooleanLargeArray toArrayNull(final IBooleanLargeArray array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = BooleanIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             return null;
@@ -80,16 +64,7 @@ public interface IBooleanIterable {
     }
 
     default IBooleanLargeArray toArrayThrow(final IBooleanLargeArray array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = BooleanIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             throw new IllegalStateException(
@@ -115,24 +90,8 @@ public interface IBooleanIterable {
     }
 
     default ILargeBitSet toBitSet(final ILargeBitSet array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                if (iterator.next()) {
-                    array.add(count);
-                }
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
-        //        if (count != expectedSize) {
-        // not enough data
-        //            return array; //bitset does not have a size limit anyway, everything above count is false
-        //        } else {
+        BooleanIterableToArraySupport.drainToBitSet(this, array);
         return array;
-        //        }
     }
 
     default ILargeBitSet toBitSetNull(final long expectedSize) {
@@ -141,18 +100,7 @@ public interface IBooleanIterable {
     }
 
     default ILargeBitSet toBitSetNull(final ILargeBitSet array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                if (iterator.next()) {
-                    array.add(count);
-                }
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = BooleanIterableToArraySupport.drainToBitSet(this, array);
         if (count != array.size()) {
             //not enough data
             return null;
@@ -167,18 +115,7 @@ public interface IBooleanIterable {
     }
 
     default ILargeBitSet toBitSetThrow(final ILargeBitSet array) {
-        long count = 0;
-        try (IBooleanIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                if (iterator.next()) {
-                    array.add(count);
-                }
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = BooleanIterableToArraySupport.drainToBitSet(this, array);
         if (count != array.size()) {
             //not enough data
             throw new IllegalStateException(

@@ -10,4 +10,11 @@ public interface IPrimitiveHistoricalEntry {
 
     boolean isValuePresent();
 
+    /**
+     * Loaded entries carrying the missing sentinel are absent for lookups; unloaded lazy entries stay unresolved.
+     */
+    default boolean isLoadedMissing() {
+        return isLoaded() && !isValuePresent();
+    }
+
 }

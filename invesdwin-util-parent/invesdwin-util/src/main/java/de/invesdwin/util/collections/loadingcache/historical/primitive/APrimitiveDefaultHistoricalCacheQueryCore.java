@@ -56,7 +56,7 @@ public abstract class APrimitiveDefaultHistoricalCacheQueryCore<
     }
 
     private E filterLoadedMissing(final E entry) {
-        if (entry != null && entry.isLoaded() && !entry.isValuePresent()) {
+        if (entry != null && entry.isLoadedMissing()) {
             return null;
         }
         return entry;

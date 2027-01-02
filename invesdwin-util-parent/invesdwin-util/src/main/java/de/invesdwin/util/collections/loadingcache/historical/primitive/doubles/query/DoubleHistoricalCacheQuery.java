@@ -139,7 +139,7 @@ public class DoubleHistoricalCacheQuery
     @Override
     public IDoubleEntry getEntryIfPresent(final FDate key) {
         final IDoubleEntry entry = internalMethods.getValuesMap().getIfPresent(key);
-        if (entry != null && entry.isLoaded() && !entry.isValuePresent()) {
+        if (entry != null && entry.isLoadedMissing()) {
             return null;
         }
         return entry;

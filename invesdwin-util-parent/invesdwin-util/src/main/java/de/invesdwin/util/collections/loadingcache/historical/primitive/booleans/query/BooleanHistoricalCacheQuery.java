@@ -140,7 +140,7 @@ public class BooleanHistoricalCacheQuery
     @Override
     public IBooleanEntry getEntryIfPresent(final FDate key) {
         final IBooleanEntry entry = internalMethods.getValuesMap().getIfPresent(key);
-        if (entry != null && entry.isLoaded() && !entry.isValuePresent()) {
+        if (entry != null && entry.isLoadedMissing()) {
             return null;
         }
         return entry;

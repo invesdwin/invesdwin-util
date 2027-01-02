@@ -1,7 +1,5 @@
 package de.invesdwin.util.collections.iterable;
 
-import java.util.NoSuchElementException;
-
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.array.large.IDoubleLargeArray;
 import de.invesdwin.util.math.decimal.Decimal;
@@ -32,16 +30,7 @@ public interface IDoubleIterable {
     }
 
     default IDoubleLargeArray toArray(final IDoubleLargeArray array) {
-        long count = 0;
-        try (IDoubleIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = DoubleIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             final IDoubleLargeArray subArray = array.slice(0, count);
@@ -57,16 +46,7 @@ public interface IDoubleIterable {
     }
 
     default IDoubleLargeArray toArrayNull(final IDoubleLargeArray array) {
-        long count = 0;
-        try (IDoubleIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = DoubleIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             return null;
@@ -81,16 +61,7 @@ public interface IDoubleIterable {
     }
 
     default IDoubleLargeArray toArrayThrow(final IDoubleLargeArray array) {
-        long count = 0;
-        try (IDoubleIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = DoubleIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             throw new IllegalStateException(

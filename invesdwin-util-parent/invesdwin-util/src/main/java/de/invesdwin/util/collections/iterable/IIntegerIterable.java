@@ -1,7 +1,5 @@
 package de.invesdwin.util.collections.iterable;
 
-import java.util.NoSuchElementException;
-
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.collections.array.large.IIntegerLargeArray;
 import de.invesdwin.util.math.decimal.Decimal;
@@ -32,16 +30,7 @@ public interface IIntegerIterable {
     }
 
     default IIntegerLargeArray toArray(final IIntegerLargeArray array) {
-        long count = 0;
-        try (IIntegerIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = IntegerIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             final IIntegerLargeArray subArray = array.slice(0, count);
@@ -57,16 +46,7 @@ public interface IIntegerIterable {
     }
 
     default IIntegerLargeArray toArrayNull(final IIntegerLargeArray array) {
-        long count = 0;
-        try (IIntegerIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = IntegerIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             return null;
@@ -81,16 +61,7 @@ public interface IIntegerIterable {
     }
 
     default IIntegerLargeArray toArrayThrow(final IIntegerLargeArray array) {
-        long count = 0;
-        try (IIntegerIterator iterator = iterator()) {
-            while (true) {
-                //throw exception on arrayindexoutofbounds
-                array.set(count, iterator.next());
-                count++;
-            }
-        } catch (final NoSuchElementException e) {
-            //end reached
-        }
+        final long count = IntegerIterableToArraySupport.drain(this, array);
         if (count != array.size()) {
             //not enough data
             throw new IllegalStateException(

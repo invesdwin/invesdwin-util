@@ -406,15 +406,19 @@ public class DoubleHistoricalCacheTest {
         final IndexedDoubleHistoricalEntry lazy = new IndexedDoubleHistoricalEntry(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isFalse();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
+        Assertions.assertThat(lazy.isLoadedMissing()).isFalse();
         Assertions.assertThat(Double.isNaN(lazy.getValueIfPresent())).isTrue();
         lazy.setValue(typed.internalMethods(), DAYS[4], 0d);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isTrue();
+        Assertions.assertThat(lazy.isLoadedMissing()).isFalse();
         lazy.setValue(typed.internalMethods(), DAYS[4], Double.NaN);
         Assertions.assertThat(Double.isNaN(lazy.getValue())).isTrue();
+        Assertions.assertThat(lazy.isLoadedMissing()).isTrue();
         lazy.setLoadedMissing(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isTrue();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
+        Assertions.assertThat(lazy.isLoadedMissing()).isTrue();
 
         final IDoubleIterable previousValues = typed.query().getPreviousValues(DAYS[4], 3);
         final List<Double> previous = typedScalars(previousValues);

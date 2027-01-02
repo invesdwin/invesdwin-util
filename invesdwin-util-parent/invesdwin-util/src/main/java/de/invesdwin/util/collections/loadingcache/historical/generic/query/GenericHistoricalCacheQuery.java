@@ -613,6 +613,11 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
 
     @Override
     public IGenericHistoricalEntry<V> getPreviousEntryWithSameValueBetween(final FDate from, final FDate to, final V value) {
+        return findPreviousEntryWithSameOrDifferentValueBetween(from, to, value, true);
+    }
+
+    private IGenericHistoricalEntry<V> findPreviousEntryWithSameOrDifferentValueBetween(final FDate from, final FDate to,
+            final V value, final boolean same) {
         FDate curKey = to;
         IGenericHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
         boolean firstTry = true;
@@ -625,13 +630,41 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
             if (curKey.isBeforeNotNullSafe(from)) {
                 return null;
             }
-            if (Objects.equals(value, previousEntry.getValue())) {
+            if (matchesValue(value, previousEntry, same)) {
                 return previousEntry;
             }
             firstTry = false;
             previousEntry = getPreviousEntryBefore(curKey, previousEntry);
         }
         return null;
+    }
+
+    private IGenericHistoricalEntry<V> findPreviousEntryWithSameOrDifferentValue(final FDate key,
+            final int maxShiftBackUnits, final V value, final boolean same) {
+        FDate curKey = key;
+        int curTry = 0;
+        IGenericHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
+        while (previousEntry != null) {
+            final FDate previousKey = previousEntry.getKey();
+            if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
+                return null;
+            }
+            curKey = previousKey;
+            if (matchesValue(value, previousEntry, same)) {
+                return previousEntry;
+            }
+            curTry++;
+            if (curTry > maxShiftBackUnits) {
+                return null;
+            }
+            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
+        }
+        return null;
+    }
+
+    private boolean matchesValue(final V value, final IGenericHistoricalEntry<V> previousEntry, final boolean same) {
+        final boolean equal = Objects.equals(value, previousEntry.getValue());
+        return same ? equal : !equal;
     }
 
     /**
@@ -676,25 +709,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     @Override
     public IGenericHistoricalEntry<V> getPreviousEntryWithDifferentValueBetween(final FDate from, final FDate to,
             final V value) {
-        FDate curKey = to;
-        IGenericHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
-        boolean firstTry = true;
-        while (previousEntry != null) {
-            final FDate previousKey = previousEntry.getKey();
-            if (!firstTry && !previousKey.isBeforeNotNullSafe(curKey)) {
-                return null;
-            }
-            curKey = previousKey;
-            if (curKey.isBeforeNotNullSafe(from)) {
-                return null;
-            }
-            if (!Objects.equals(value, previousEntry.getValue())) {
-                return previousEntry;
-            }
-            firstTry = false;
-            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
-        }
-        return null;
+        return findPreviousEntryWithSameOrDifferentValueBetween(from, to, value, false);
     }
 
     @Override
@@ -712,25 +727,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     @Override
     public IGenericHistoricalEntry<V> getPreviousEntryWithSameValue(final FDate key, final int maxShiftBackUnits,
             final V value) {
-        FDate curKey = key;
-        int curTry = 0;
-        IGenericHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
-        while (previousEntry != null) {
-            final FDate previousKey = previousEntry.getKey();
-            if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
-                return null;
-            }
-            curKey = previousKey;
-            if (Objects.equals(value, previousEntry.getValue())) {
-                return previousEntry;
-            }
-            curTry++;
-            if (curTry > maxShiftBackUnits) {
-                return null;
-            }
-            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
-        }
-        return null;
+        return findPreviousEntryWithSameOrDifferentValue(key, maxShiftBackUnits, value, true);
     }
 
     @Override
@@ -748,25 +745,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     @Override
     public IGenericHistoricalEntry<V> getPreviousEntryWithDifferentValue(final FDate key, final int maxShiftBackUnits,
             final V value) {
-        FDate curKey = key;
-        int curTry = 0;
-        IGenericHistoricalEntry<V> previousEntry = getPreviousEntry(curKey, 0);
-        while (previousEntry != null) {
-            final FDate previousKey = previousEntry.getKey();
-            if (curTry > 0 && !previousKey.isBeforeNotNullSafe(curKey)) {
-                return null;
-            }
-            curKey = previousKey;
-            if (!Objects.equals(value, previousEntry.getValue())) {
-                return previousEntry;
-            }
-            curTry++;
-            if (curTry > maxShiftBackUnits) {
-                return null;
-            }
-            previousEntry = getPreviousEntryBefore(curKey, previousEntry);
-        }
-        return null;
+        return findPreviousEntryWithSameOrDifferentValue(key, maxShiftBackUnits, value, false);
     }
 
     @Override
