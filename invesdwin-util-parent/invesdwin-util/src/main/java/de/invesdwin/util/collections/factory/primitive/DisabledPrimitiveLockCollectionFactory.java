@@ -28,6 +28,9 @@ import de.invesdwin.util.collections.primitive.intkey.ConcurrentInt2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2FloatMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2BooleanMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2DoubleMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2IntMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
@@ -45,6 +48,12 @@ import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -204,6 +213,30 @@ public final class DisabledPrimitiveLockCollectionFactory implements IPrimitiveL
             final int concurrencyLevel) {
         final Object2LongOpenHashMap<K> map = new Object2LongOpenHashMap<>(initialCapacity, loadFactor);
         map.defaultReturnValue(ConcurrentObject2LongMap.DEFAULT_VALUE);
+        return map;
+    }
+
+    @Override
+    public <K> Object2IntMap<K> newObject2IntMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        final Object2IntOpenHashMap<K> map = new Object2IntOpenHashMap<>(initialCapacity, loadFactor);
+        map.defaultReturnValue(ConcurrentObject2IntMap.DEFAULT_VALUE);
+        return map;
+    }
+
+    @Override
+    public <K> Object2DoubleMap<K> newObject2DoubleMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        final Object2DoubleOpenHashMap<K> map = new Object2DoubleOpenHashMap<>(initialCapacity, loadFactor);
+        map.defaultReturnValue(ConcurrentObject2DoubleMap.DEFAULT_VALUE);
+        return map;
+    }
+
+    @Override
+    public <K> Object2BooleanMap<K> newObject2BooleanMap(final int initialCapacity, final float loadFactor,
+            final int concurrencyLevel) {
+        final Object2BooleanOpenHashMap<K> map = new Object2BooleanOpenHashMap<>(initialCapacity, loadFactor);
+        map.defaultReturnValue(ConcurrentObject2BooleanMap.DEFAULT_VALUE);
         return map;
     }
 

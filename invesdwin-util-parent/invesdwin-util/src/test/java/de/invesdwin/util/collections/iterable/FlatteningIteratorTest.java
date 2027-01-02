@@ -16,7 +16,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
 @NotThreadSafe
 public class FlatteningIteratorTest {
 
-    private static <E> List<E> collect(final ICloseableIterator<E> iterator) {
+    private static <E> List<E> collect(final IGenericIterator<E> iterator) {
         final List<E> result = new ArrayList<E>();
         try {
             while (iterator.hasNext()) {
@@ -49,7 +49,7 @@ public class FlatteningIteratorTest {
 
     @Test
     public void testChildNoSuchElementExceptionIsNotSwallowedAsEndOfData() {
-        final ICloseableIterator<String> broken = new ICloseableIterator<String>() {
+        final IGenericIterator<String> broken = new IGenericIterator<String>() {
             @Override
             public boolean hasNext() {
                 return true;

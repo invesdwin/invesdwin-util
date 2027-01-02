@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.iterable.bytebuffer;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.IReverseCloseableIterable;
 import de.invesdwin.util.marshallers.serde.ISerde;
 import de.invesdwin.util.streams.buffer.bytes.IByteBuffer;
@@ -17,12 +17,12 @@ public abstract class AByteBufferCloseableIterable<E> implements IReverseCloseab
     protected abstract IByteBuffer getBuffer();
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new ByteBufferCloseableIterator<>(getBuffer(), getSerde(), getFixedLength());
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         return new ReverseByteBufferCloseableIterator<>(getBuffer(), getSerde(), getFixedLength());
     }
 

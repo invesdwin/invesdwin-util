@@ -8,7 +8,7 @@ import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
@@ -21,7 +21,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
  * applicable to both children.
  */
 @NotThreadSafe
-public class ListIteratorCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
+public class ListIteratorCloseableIterator<E> implements IGenericIterator<E>, IFastToListProvider<E> {
 
     private final Iterator<? extends E> firstIterator;
     private final Iterator<? extends E> secondIterator;

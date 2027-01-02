@@ -1,13 +1,13 @@
 package de.invesdwin.util.collections.iterable;
 
-public interface IReverseCloseableIterable<E> extends ICloseableIterable<E> {
+public interface IReverseCloseableIterable<E> extends IGenericIterable<E> {
 
-    ICloseableIterator<E> reverseIterator();
+    IGenericIterator<E> reverseIterator();
 
-    default ICloseableIterable<E> reverseIterable() {
-        return new ICloseableIterable<E>() {
+    default IGenericIterable<E> reverseIterable() {
+        return new IGenericIterable<E>() {
             @Override
-            public ICloseableIterator<E> iterator() {
+            public IGenericIterator<E> iterator() {
                 return reverseIterator();
             }
         };

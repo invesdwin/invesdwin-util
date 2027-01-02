@@ -3,8 +3,8 @@ package de.invesdwin.util.math.timed;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.bean.tuple.IPair;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.math.Floats;
 import de.invesdwin.util.math.Integers;
@@ -14,7 +14,7 @@ import de.invesdwin.util.time.date.FDates;
 
 @Immutable
 public class TimedDouble extends Number
-        implements IHistoricalValue<TimedDouble>, Comparable<Object>, IPair<FDate, Number>, ITimedDouble {
+        implements IGenericHistoricalValue<TimedDouble>, Comparable<Object>, IPair<FDate, Number>, ITimedDouble {
 
     public static final TimedDouble DUMMY = new TimedDouble(FDates.MIN_DATE, Double.NaN);
     public static final TimedDouble NAN = new TimedDouble(null, Double.NaN);
@@ -78,8 +78,8 @@ public class TimedDouble extends Number
     }
 
     @Override
-    public IHistoricalEntry<? extends TimedDouble> asHistoricalEntry() {
-        return new IHistoricalEntry<TimedDouble>() {
+    public IGenericHistoricalEntry<? extends TimedDouble> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<TimedDouble>() {
 
             @Override
             public FDate getKey() {

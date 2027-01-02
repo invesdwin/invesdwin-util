@@ -2,20 +2,20 @@ package de.invesdwin.util.collections.iterable.concurrent;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @ThreadSafe
-public class SynchronizedCloseableIterable<E> implements ICloseableIterable<E> {
+public class SynchronizedCloseableIterable<E> implements IGenericIterable<E> {
 
-    private final ICloseableIterable<E> delegate;
+    private final IGenericIterable<E> delegate;
 
-    public SynchronizedCloseableIterable(final ICloseableIterable<E> delegate) {
+    public SynchronizedCloseableIterable(final IGenericIterable<E> delegate) {
         this.delegate = delegate;
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new SynchronizedCloseableIterator<E>(delegate.iterator());
     }
 

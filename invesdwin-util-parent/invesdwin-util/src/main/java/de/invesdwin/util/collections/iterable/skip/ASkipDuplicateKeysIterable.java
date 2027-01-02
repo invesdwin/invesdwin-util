@@ -2,21 +2,21 @@ package de.invesdwin.util.collections.iterable.skip;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
-public abstract class ASkipDuplicateKeysIterable<E> implements ICloseableIterable<E> {
+public abstract class ASkipDuplicateKeysIterable<E> implements IGenericIterable<E> {
 
-    protected final ICloseableIterable<? extends E> delegate;
+    protected final IGenericIterable<? extends E> delegate;
 
-    public ASkipDuplicateKeysIterable(final ICloseableIterable<? extends E> delegate) {
+    public ASkipDuplicateKeysIterable(final IGenericIterable<? extends E> delegate) {
         this.delegate = delegate;
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new ASkipDuplicateKeysIterator<E>(delegate.iterator()) {
 
             @Override

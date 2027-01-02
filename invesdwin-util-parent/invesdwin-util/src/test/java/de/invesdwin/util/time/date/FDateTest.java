@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.math.Doubles;
 import de.invesdwin.util.time.Instant;
 import de.invesdwin.util.time.date.clock.FDateClockNanosInternal;
@@ -175,7 +175,7 @@ public class FDateTest {
     public void testIterateDays() {
         final FDate fromDate = FDateBuilder.newDate(2000, 1, 1);
         final FDate toDate = fromDate.addDays(1).addPicoseconds(-1);
-        final ICloseableIterator<FDate> iterator = FDates.iterable(fromDate, toDate, FTimeUnit.DAYS, 1).iterator();
+        final IGenericIterator<FDate> iterator = FDates.iterable(fromDate, toDate, FTimeUnit.DAYS, 1).iterator();
         final FDate next = iterator.next();
         Assertions.assertThat(next).isEqualTo(fromDate);
         final FDate nextNext = iterator.next();

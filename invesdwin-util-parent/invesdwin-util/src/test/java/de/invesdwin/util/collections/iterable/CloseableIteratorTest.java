@@ -7,6 +7,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.lang.string.description.TextDescription;
 
@@ -90,7 +91,20 @@ public class CloseableIteratorTest {
         Assertions.assertThat(iterator.isInnerClosed()).isTrue();
     }
 
-    private static FastNoSuchElementException catchFast(final ICloseableIterator<Integer> iterator) {
+    @Test
+    public void testGenericIdentityConversionPassesThroughNonNullAndNull() {
+        final IGenericIterator<Integer> iterator = new FailingIterator(false, false);
+        Assertions.assertThat(IGenericIterator.valueOfValues(iterator)).isSameAs(iterator);
+        final IGenericIterable<Integer> iterable = () -> iterator;
+        Assertions.assertThat(IGenericIterable.valueOfValues(iterable)).isSameAs(iterable);
+
+        final IGenericIterator<IGenericHistoricalEntry<Object>> nullIterator = null;
+        final IGenericIterable<IGenericHistoricalEntry<Object>> nullEntries = null;
+        Assertions.assertThat(IGenericIterator.valueOf(nullIterator)).isNull();
+        Assertions.assertThat(IGenericIterable.valueOf(nullEntries)).isNull();
+    }
+
+    private static FastNoSuchElementException catchFast(final IGenericIterator<Integer> iterator) {
         try {
             iterator.next();
             return null;

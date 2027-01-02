@@ -3,11 +3,11 @@ package de.invesdwin.util.collections.iterable;
 import javax.annotation.concurrent.NotThreadSafe;
 
 @NotThreadSafe
-public abstract class ATransformingIterator<S, R> implements ICloseableIterator<R> {
+public abstract class ATransformingIterator<S, R> implements IGenericIterator<R> {
 
-    private final ICloseableIterator<? extends S> delegate;
+    private final IGenericIterator<? extends S> delegate;
 
-    public ATransformingIterator(final ICloseableIterator<? extends S> delegate) {
+    public ATransformingIterator(final IGenericIterator<? extends S> delegate) {
         this.delegate = delegate;
     }
 

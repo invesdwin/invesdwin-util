@@ -9,12 +9,12 @@ import javax.annotation.concurrent.NotThreadSafe;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
 public class ArrayListCloseableIterableTest {
 
-    private static <E> List<E> collect(final ICloseableIterator<E> iterator) {
+    private static <E> List<E> collect(final IGenericIterator<E> iterator) {
         final List<E> result = new ArrayList<E>();
         try {
             while (iterator.hasNext()) {
@@ -33,7 +33,7 @@ public class ArrayListCloseableIterableTest {
             list.add(i);
         }
         final ArrayListCloseableIterable<Integer> iterable = new ArrayListCloseableIterable<Integer>(list);
-        final ICloseableIterator<Integer> snapshot = iterable.iterator();
+        final IGenericIterator<Integer> snapshot = iterable.iterator();
         list.add(4);
         list.set(0, 99);
         Assertions.assertThat(collect(snapshot)).isEqualTo(Arrays.asList(0, 1, 2, 3));

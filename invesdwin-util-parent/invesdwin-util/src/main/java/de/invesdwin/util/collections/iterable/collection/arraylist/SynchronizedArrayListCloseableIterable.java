@@ -5,7 +5,7 @@ import java.util.List;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @ThreadSafe
 public class SynchronizedArrayListCloseableIterable<E> implements IArrayListCloseableIterable<E> {
@@ -17,22 +17,22 @@ public class SynchronizedArrayListCloseableIterable<E> implements IArrayListClos
     }
 
     @Override
-    public synchronized ICloseableIterator<E> reverseIterator() {
+    public synchronized IGenericIterator<E> reverseIterator() {
         return delegate.reverseIterator();
     }
 
     @Override
-    public synchronized ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
+    public synchronized IGenericIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
         return delegate.reverseIterator(highIndex, lowIndex);
     }
 
     @Override
-    public synchronized ICloseableIterator<E> iterator() {
+    public synchronized IGenericIterator<E> iterator() {
         return delegate.iterator();
     }
 
     @Override
-    public synchronized ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
+    public synchronized IGenericIterator<E> iterator(final int lowIndex, final int highIndex) {
         return delegate.iterator(lowIndex, highIndex);
     }
 

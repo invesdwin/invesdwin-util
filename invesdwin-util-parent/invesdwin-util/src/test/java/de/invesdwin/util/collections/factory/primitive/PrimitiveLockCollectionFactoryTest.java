@@ -21,6 +21,9 @@ import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2FloatMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2BooleanMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2DoubleMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2IntMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
 import de.invesdwin.util.concurrent.lock.strategy.DefaultLockingStrategy;
@@ -34,6 +37,9 @@ import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
@@ -157,6 +163,21 @@ public class PrimitiveLockCollectionFactoryTest {
             checkDefaultValue(objectLong, "missing", ConcurrentObject2LongMap.DEFAULT_VALUE);
             objectLong.put("one", 2L);
             Assertions.assertThat(objectLong.getLong("one")).isEqualTo(2L);
+
+            final Object2IntMap<String> objectInt = factory.newObject2IntMap(32, 0.75f, 4);
+            checkDefaultValue(objectInt, "missing", ConcurrentObject2IntMap.DEFAULT_VALUE);
+            objectInt.put("one", 2);
+            Assertions.assertThat(objectInt.getInt("one")).isEqualTo(2);
+
+            final Object2DoubleMap<String> objectDouble = factory.newObject2DoubleMap(32, 0.75f, 4);
+            checkDefaultValue(objectDouble, "missing", ConcurrentObject2DoubleMap.DEFAULT_VALUE);
+            objectDouble.put("one", 2.5d);
+            Assertions.assertThat(objectDouble.getDouble("one")).isEqualTo(2.5d);
+
+            final Object2BooleanMap<String> objectBoolean = factory.newObject2BooleanMap(32, 0.75f, 4);
+            checkDefaultValue(objectBoolean, "missing", ConcurrentObject2BooleanMap.DEFAULT_VALUE);
+            objectBoolean.put("one", true);
+            Assertions.assertThat(objectBoolean.getBoolean("one")).isTrue();
         }
     }
 
@@ -202,8 +223,10 @@ public class PrimitiveLockCollectionFactoryTest {
                 striped.newInt2LongMap(32, 0.75f, 4), striped.newInt2ObjectMap(32, 0.75f, 4),
                 striped.newLong2FloatMap(32, 0.75f, 4), striped.newLong2IntMap(32, 0.75f, 4),
                 striped.newLong2LongMap(32, 0.75f, 4), striped.newLong2ObjectMap(32, 0.75f, 4),
-                striped.newObject2ObjectMap(32, 0.75f, 4), striped.newObject2LongMap(32, 0.75f, 4) };
-        Assertions.assertThat(maps.length).isEqualTo(10);
+                striped.newObject2ObjectMap(32, 0.75f, 4), striped.newObject2LongMap(32, 0.75f, 4),
+                striped.newObject2IntMap(32, 0.75f, 4), striped.newObject2DoubleMap(32, 0.75f, 4),
+                striped.newObject2BooleanMap(32, 0.75f, 4) };
+        Assertions.assertThat(maps.length).isEqualTo(13);
         for (final Object map : maps) {
             Assertions.checkSame(DefaultLockingStrategy.INSTANCE,
                     Reflections.getFieldValue(map, "lockingStrategy"));
@@ -269,6 +292,12 @@ public class PrimitiveLockCollectionFactoryTest {
         checkLockingStrategyInvoked(invoked, () -> longObject.put(1L, "one"));
         final ConcurrentObject2LongMap<String> objectLong = new ConcurrentObject2LongMap<>(config, 1L);
         checkLockingStrategyInvoked(invoked, () -> objectLong.put("one", 2L));
+        final ConcurrentObject2IntMap<String> objectInt = new ConcurrentObject2IntMap<>(config, 1);
+        checkLockingStrategyInvoked(invoked, () -> objectInt.put("one", 2));
+        final ConcurrentObject2DoubleMap<String> objectDouble = new ConcurrentObject2DoubleMap<>(config, 1d);
+        checkLockingStrategyInvoked(invoked, () -> objectDouble.put("one", 2d));
+        final ConcurrentObject2BooleanMap<String> objectBoolean = new ConcurrentObject2BooleanMap<>(config, true);
+        checkLockingStrategyInvoked(invoked, () -> objectBoolean.put("one", true));
         final ConcurrentObject2ObjectMap<String, Integer> objectObject =
                 new ConcurrentObject2ObjectMap<>(config, null);
         checkLockingStrategyInvoked(invoked, () -> objectObject.put("one", 2));
@@ -306,6 +335,18 @@ public class PrimitiveLockCollectionFactoryTest {
 
     private static <K> void checkDefaultValue(final Object2LongMap<K> map, final K key, final long expected) {
         Assertions.assertThat(map.getLong(key)).isEqualTo(expected);
+    }
+
+    private static <K> void checkDefaultValue(final Object2IntMap<K> map, final K key, final int expected) {
+        Assertions.assertThat(map.getInt(key)).isEqualTo(expected);
+    }
+
+    private static <K> void checkDefaultValue(final Object2DoubleMap<K> map, final K key, final double expected) {
+        Assertions.assertThat(map.getDouble(key)).isEqualTo(expected);
+    }
+
+    private static <K> void checkDefaultValue(final Object2BooleanMap<K> map, final K key, final boolean expected) {
+        Assertions.assertThat(map.getBoolean(key)).isEqualTo(expected);
     }
 
 }

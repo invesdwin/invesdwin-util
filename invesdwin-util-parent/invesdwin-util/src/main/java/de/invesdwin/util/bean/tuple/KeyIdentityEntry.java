@@ -45,7 +45,7 @@ public class KeyIdentityEntry<K, V> extends AValueObject implements Entry<K, V> 
 
     @Override
     public int hashCode() {
-        //a bit inaccurate but combining hashcode with class is too slow here when working with FDate in AHistoricalCache
+        //a bit inaccurate but combining hashcode with class is too slow here when working with FDate in AGenericHistoricalCache
         return getKey().hashCode();
     }
 

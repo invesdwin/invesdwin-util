@@ -7,17 +7,17 @@ import javax.annotation.concurrent.NotThreadSafe;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
-public class FlatteningIterator<E> implements ICloseableIterator<E> {
+public class FlatteningIterator<E> implements IGenericIterator<E> {
 
-    private final ICloseableIterator<? extends Iterator<? extends E>> delegate;
-    private ICloseableIterator<? extends E> curIterator;
+    private final IGenericIterator<? extends Iterator<? extends E>> delegate;
+    private IGenericIterator<? extends E> curIterator;
 
     @SafeVarargs
     public FlatteningIterator(final Iterator<? extends E>... delegate) {
         this.delegate = WrapperCloseableIterable.maybeWrap(delegate).iterator();
     }
 
-    public FlatteningIterator(final ICloseableIterator<? extends Iterator<? extends E>> delegate) {
+    public FlatteningIterator(final IGenericIterator<? extends Iterator<? extends E>> delegate) {
         this.delegate = delegate;
     }
 
@@ -31,7 +31,7 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
             curIterator = delegateNext();
         }
         while (true) {
-            final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
+            final IGenericIterator<? extends E> curIteratorCopy = curIterator;
             if (curIteratorCopy != null && curIteratorCopy.hasNext()) {
                 return true;
             } else if (delegate.hasNext()) {
@@ -43,7 +43,7 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
     }
 
     private void nextIterator() {
-        final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
+        final IGenericIterator<? extends E> curIteratorCopy = curIterator;
         if (curIteratorCopy != null) {
             curIteratorCopy.close();
             curIterator = null;
@@ -60,7 +60,7 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
             curIterator = delegateNext();
         }
         while (true) {
-            final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
+            final IGenericIterator<? extends E> curIteratorCopy = curIterator;
             if (curIteratorCopy != null && curIteratorCopy.hasNext()) {
                 final E next = curIteratorCopy.next();
                 if (next == null) {
@@ -77,7 +77,7 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
     }
 
     @SuppressWarnings("deprecation")
-    private ICloseableIterator<? extends E> delegateNext() {
+    private IGenericIterator<? extends E> delegateNext() {
         final Iterator<? extends E> delegateNext = delegate.next();
         if (delegateNext == null) {
             throw new NullPointerException("FlatteningIterator: delegateNext() delegate.next() returned null");
@@ -101,7 +101,7 @@ public class FlatteningIterator<E> implements ICloseableIterator<E> {
         //                curIterator = null;
         //            }
         //        }
-        final ICloseableIterator<? extends E> curIteratorCopy = curIterator;
+        final IGenericIterator<? extends E> curIteratorCopy = curIterator;
         if (curIteratorCopy != null) {
             curIteratorCopy.close();
             curIterator = null;

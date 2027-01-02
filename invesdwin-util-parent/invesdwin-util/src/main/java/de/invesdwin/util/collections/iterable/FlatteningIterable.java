@@ -9,21 +9,21 @@ import javax.annotation.concurrent.NotThreadSafe;
 import de.invesdwin.util.collections.iterable.buffer.IBufferingIterator;
 
 @NotThreadSafe
-public class FlatteningIterable<E> implements ICloseableIterable<E> {
+public class FlatteningIterable<E> implements IGenericIterable<E> {
 
-    private final ICloseableIterable<? extends Iterable<? extends E>> delegate;
+    private final IGenericIterable<? extends Iterable<? extends E>> delegate;
 
     @SafeVarargs
     public FlatteningIterable(final Iterable<? extends E>... delegate) {
         this.delegate = WrapperCloseableIterable.maybeWrap(delegate);
     }
 
-    public FlatteningIterable(final ICloseableIterable<? extends Iterable<? extends E>> delegate) {
+    public FlatteningIterable(final IGenericIterable<? extends Iterable<? extends E>> delegate) {
         this.delegate = delegate;
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         final ATransformingIterator<Iterable<? extends E>, Iterator<? extends E>> transformingDelegate = new ATransformingIterator<Iterable<? extends E>, Iterator<? extends E>>(
                 delegate.iterator()) {
             @Override
@@ -34,7 +34,7 @@ public class FlatteningIterable<E> implements ICloseableIterable<E> {
         return new FlatteningIterator<E>(transformingDelegate);
     }
 
-    public static <T> ICloseableIterable<? extends T> maybeWrap(final List<ICloseableIterable<? extends T>> iterables) {
+    public static <T> IGenericIterable<? extends T> maybeWrap(final List<IGenericIterable<? extends T>> iterables) {
         if (iterables == null || iterables.isEmpty()) {
             return EmptyCloseableIterable.getInstance();
         } else if (iterables.size() == 1) {
@@ -44,8 +44,8 @@ public class FlatteningIterable<E> implements ICloseableIterable<E> {
         }
     }
 
-    public static <T> ICloseableIterable<? extends T> maybeWrap(
-            final IBufferingIterator<ICloseableIterable<? extends T>> iterables) {
+    public static <T> IGenericIterable<? extends T> maybeWrap(
+            final IBufferingIterator<IGenericIterable<? extends T>> iterables) {
         if (iterables == null || iterables.isEmpty()) {
             return EmptyCloseableIterable.getInstance();
         } else if (iterables.size() == 1) {
@@ -55,8 +55,8 @@ public class FlatteningIterable<E> implements ICloseableIterable<E> {
         }
     }
 
-    public static <T> ICloseableIterable<? extends T> maybeWrap(
-            final Collection<ICloseableIterable<? extends T>> iterables) {
+    public static <T> IGenericIterable<? extends T> maybeWrap(
+            final Collection<IGenericIterable<? extends T>> iterables) {
         if (iterables == null || iterables.isEmpty()) {
             return EmptyCloseableIterable.getInstance();
         } else if (iterables.size() == 1) {

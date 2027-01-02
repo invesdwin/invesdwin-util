@@ -21,7 +21,7 @@ public final class DisabledCloseableIterable<E> implements IPeekingCloseableIter
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         return DisabledCloseableIterator.getInstance();
     }
 

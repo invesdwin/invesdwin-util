@@ -4,7 +4,7 @@ import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.collection.arraylist.SynchronizedArrayListCloseableIterable;
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.error.FastNoSuchElementException;
@@ -15,7 +15,7 @@ import de.invesdwin.util.error.FastNoSuchElementException;
  * sequential iterator otherwise.
  */
 @NotThreadSafe
-public class RandomAccessListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
+public class RandomAccessListCloseableIterator<E> implements IGenericIterator<E>, IFastToListProvider<E> {
 
     private final List<? extends E> list;
     private final int size;

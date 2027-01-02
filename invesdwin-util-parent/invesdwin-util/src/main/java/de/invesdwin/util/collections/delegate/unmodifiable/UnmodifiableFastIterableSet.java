@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.delegate.unmodifiable;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.fast.IFastIterableSet;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
 public class UnmodifiableFastIterableSet<E> extends UnmodifiableSet<E> implements IFastIterableSet<E> {
@@ -23,7 +23,7 @@ public class UnmodifiableFastIterableSet<E> extends UnmodifiableSet<E> implement
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return getDelegate().iterator();
     }
 

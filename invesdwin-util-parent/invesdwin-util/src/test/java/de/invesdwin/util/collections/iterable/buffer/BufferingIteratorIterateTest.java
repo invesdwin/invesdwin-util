@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.Executors;
 import de.invesdwin.util.concurrent.future.Futures;
 import de.invesdwin.util.math.decimal.Decimal;
@@ -77,7 +77,7 @@ public class BufferingIteratorIterateTest {
             list.add(r.nextLong(Long.MIN_VALUE, Long.MAX_VALUE));
         }
         for (int i = 0; i < COUNT_LOOPS; i++) {
-            final ICloseableIterator<Long> iterator = list.iterator();
+            final IGenericIterator<Long> iterator = list.iterator();
             try {
                 while (true) {
                     iterator.next().hashCode();

@@ -6,7 +6,7 @@ import java.util.Iterator;
 import javax.annotation.concurrent.ThreadSafe;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.lock.ILock;
 import de.invesdwin.util.concurrent.lock.Locks;
 import de.invesdwin.util.lang.string.description.TextDescription;
@@ -118,7 +118,7 @@ public abstract class APreLockedCollection<E> implements Collection<E> {
     }
 
     @Override
-    public final ICloseableIterator<E> iterator() {
+    public final IGenericIterator<E> iterator() {
         final Collection<E> delegate = getPreLockedDelegate();
         final Iterator<E> iterator = delegate.iterator();
         return new PreLockedIterator<E>(iteratorName, iterator, lock);

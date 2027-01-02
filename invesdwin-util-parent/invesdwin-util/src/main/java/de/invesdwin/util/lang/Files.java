@@ -32,7 +32,7 @@ import org.zeroturnaround.exec.ProcessResult;
 
 import de.invesdwin.norva.apt.staticfacade.StaticFacadeDefinition;
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.Threads;
 import de.invesdwin.util.lang.internal.AFilesStaticFacade;
 import de.invesdwin.util.lang.string.Charsets;
@@ -581,7 +581,7 @@ public final class Files extends AFilesStaticFacade {
 
     public static void checkReference(final boolean createReferenceFile, final File referenceFile,
             final InputStream referenceSource, final int maxReferenceLength) {
-        try (ICloseableIterator<String> references = Strings.splitByMaxLength(referenceSource, maxReferenceLength)) {
+        try (IGenericIterator<String> references = Strings.splitByMaxLength(referenceSource, maxReferenceLength)) {
             int i = 0;
             while (references.hasNext()) {
                 final String ref = references.next();
@@ -673,7 +673,7 @@ public final class Files extends AFilesStaticFacade {
 
     public static void writeReference(final File referenceFile, final InputStream newReference,
             final int maxReferenceLength) {
-        try (ICloseableIterator<String> references = Strings.splitByMaxLength(newReference, maxReferenceLength)) {
+        try (IGenericIterator<String> references = Strings.splitByMaxLength(newReference, maxReferenceLength)) {
             int i = 0;
             while (references.hasNext()) {
                 final String ref = references.next();

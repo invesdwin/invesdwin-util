@@ -6,12 +6,12 @@ import java.util.List;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.IFastToListProvider;
 
 @Immutable
-public class CollectionCloseableIterable<E> implements ICloseableIterable<E>, IFastToListProvider<E> {
+public class CollectionCloseableIterable<E> implements IGenericIterable<E>, IFastToListProvider<E> {
 
     private final Collection<? extends E> collection;
 
@@ -20,7 +20,7 @@ public class CollectionCloseableIterable<E> implements ICloseableIterable<E>, IF
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new CollectionCloseableIterator<E>(collection);
     }
 

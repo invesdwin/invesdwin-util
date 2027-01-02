@@ -7,7 +7,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.Collections;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
@@ -44,8 +44,8 @@ public class ReverseUnmodifiableList<E> extends AUnmodifiableList<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
-        return new ICloseableIterator<E>() {
+    public IGenericIterator<E> iterator() {
+        return new IGenericIterator<E>() {
 
             private int nextIndex = getDelegate().size() - 1;
 

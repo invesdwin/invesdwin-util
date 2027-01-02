@@ -4,13 +4,13 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.assertions.Assertions;
 import de.invesdwin.util.bean.tuple.IPair;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
 
 @Immutable
-public class TimedDecimal extends Decimal implements IHistoricalValue<TimedDecimal>, IPair<FDate, Decimal> {
+public class TimedDecimal extends Decimal implements IGenericHistoricalValue<TimedDecimal>, IPair<FDate, Decimal> {
 
     public static final TimedDecimal DUMMY = new TimedDecimal(FDates.MIN_DATE, Decimal.ZERO);
     private final FDate time;
@@ -30,8 +30,8 @@ public class TimedDecimal extends Decimal implements IHistoricalValue<TimedDecim
     }
 
     @Override
-    public IHistoricalEntry<? extends TimedDecimal> asHistoricalEntry() {
-        return new IHistoricalEntry<TimedDecimal>() {
+    public IGenericHistoricalEntry<? extends TimedDecimal> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<TimedDecimal>() {
 
             @Override
             public FDate getKey() {

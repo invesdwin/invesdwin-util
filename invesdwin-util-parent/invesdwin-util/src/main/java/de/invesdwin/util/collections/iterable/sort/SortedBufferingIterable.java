@@ -2,19 +2,19 @@ package de.invesdwin.util.collections.iterable.sort;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.lang.comparator.IComparator;
 
 @SuppressWarnings("rawtypes")
 @NotThreadSafe
-public class SortedBufferingIterable<E> implements ICloseableIterable<E> {
+public class SortedBufferingIterable<E> implements IGenericIterable<E> {
 
-    private final ICloseableIterable<? extends E> delegate;
+    private final IGenericIterable<? extends E> delegate;
     private final IComparator comparator;
     private final int bufferSize;
 
-    public SortedBufferingIterable(final ICloseableIterable<? extends E> delegate, final IComparator comparator,
+    public SortedBufferingIterable(final IGenericIterable<? extends E> delegate, final IComparator comparator,
             final int bufferSize) {
         this.delegate = delegate;
         this.comparator = comparator;
@@ -22,7 +22,7 @@ public class SortedBufferingIterable<E> implements ICloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new SortedBufferingIterator<E>(delegate.iterator(), comparator, bufferSize) {
             @Override
             protected void onElementSkipped(final E element, final E firstBufferElement) {

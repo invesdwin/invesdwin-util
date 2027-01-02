@@ -8,12 +8,12 @@ import java.nio.charset.Charset;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.streams.StringInputStream;
 
 @NotThreadSafe
-public final class SplitByMaxLengthIterator implements ICloseableIterator<String> {
+public final class SplitByMaxLengthIterator implements IGenericIterator<String> {
     private final int maxLength;
     private final int whitespaceMaxLength;
     private final int hardMaxLength;
@@ -112,20 +112,20 @@ public final class SplitByMaxLengthIterator implements ICloseableIterator<String
         sb.setLength(0);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final String str, final int maxLength) {
+    public static IGenericIterator<String> splitByMaxLength(final String str, final int maxLength) {
         return splitByMaxLength(str, maxLength, false);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final String str, final int maxLength,
+    public static IGenericIterator<String> splitByMaxLength(final String str, final int maxLength,
             final boolean once) {
         return new SplitByMaxLengthIterator(new StringInputStream(str), maxLength, once);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final InputStream str, final int maxLength) {
+    public static IGenericIterator<String> splitByMaxLength(final InputStream str, final int maxLength) {
         return new SplitByMaxLengthIterator(str, maxLength, false);
     }
 
-    public static ICloseableIterator<String> splitByMaxLength(final InputStream str, final int maxLength,
+    public static IGenericIterator<String> splitByMaxLength(final InputStream str, final int maxLength,
             final boolean once) {
         return new SplitByMaxLengthIterator(str, maxLength, once);
     }

@@ -1,0 +1,112 @@
+package de.invesdwin.util.collections.iterable;
+
+import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
+import de.invesdwin.util.collections.array.large.IDoubleLargeArray;
+import de.invesdwin.util.math.decimal.Decimal;
+import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
+import it.unimi.dsi.fastutil.doubles.DoubleList;
+
+public interface IDoubleIterable {
+
+    IDoubleIterator iterator();
+
+    /**
+     * WARNING: Use the other version with expectedSize instead for better performance
+     */
+    @Deprecated
+    default IDoubleLargeArray toArray() {
+        try (IDoubleIterator iterator = iterator()) {
+            final DoubleList list = new DoubleArrayList();
+            while (iterator.hasNext()) {
+                list.add(iterator.next());
+            }
+            return IDoubleLargeArray.newInstance(list.toDoubleArray());
+        }
+    }
+
+    default IDoubleLargeArray toArray(final long expectedSize) {
+        final IDoubleLargeArray array = IDoubleLargeArray.newInstance(expectedSize);
+        return toArray(array);
+    }
+
+    default IDoubleLargeArray toArray(final IDoubleLargeArray array) {
+        final long count = DoubleIterableToArraySupport.drain(this, array);
+        if (count != array.size()) {
+            //not enough data
+            final IDoubleLargeArray subArray = array.slice(0, count);
+            return subArray;
+        } else {
+            return array;
+        }
+    }
+
+    default IDoubleLargeArray toArrayNull(final long expectedSize) {
+        final IDoubleLargeArray array = IDoubleLargeArray.newInstance(expectedSize);
+        return toArrayNull(array);
+    }
+
+    default IDoubleLargeArray toArrayNull(final IDoubleLargeArray array) {
+        final long count = DoubleIterableToArraySupport.drain(this, array);
+        if (count != array.size()) {
+            //not enough data
+            return null;
+        } else {
+            return array;
+        }
+    }
+
+    default IDoubleLargeArray toArrayThrow(final long expectedSize) {
+        final IDoubleLargeArray array = IDoubleLargeArray.newInstance(expectedSize);
+        return toArrayThrow(array);
+    }
+
+    default IDoubleLargeArray toArrayThrow(final IDoubleLargeArray array) {
+        final long count = DoubleIterableToArraySupport.drain(this, array);
+        if (count != array.size()) {
+            //not enough data
+            throw new IllegalStateException(
+                    "expected same amount of values: count=" + count + " expected=" + array.size());
+        } else {
+            return array;
+        }
+    }
+
+    default IGenericIterable<Decimal> asDecimalCloseableIterable() {
+        return new IGenericIterable<Decimal>() {
+            @Override
+            public IGenericIterator<Decimal> iterator() {
+                return IDoubleIterable.this.iterator().asDecimalCloseableIterator();
+            }
+        };
+    }
+
+    default IGenericIterable<Double> asCloseableIterable() {
+        return new IGenericIterable<Double>() {
+            @Override
+            public IGenericIterator<Double> iterator() {
+                return IDoubleIterable.this.iterator().asCloseableIterator();
+            }
+        };
+    }
+
+    static IDoubleIterable valueOfValues(final IGenericIterable<Double> values) {
+        return new IDoubleIterable() {
+
+            @Override
+            public IDoubleIterator iterator() {
+                return IDoubleIterator.valueOfValues(values);
+            }
+        };
+    }
+
+    static IDoubleIterable valueOfEntries(final IGenericIterable<IDoubleEntry> entries) {
+        return new IDoubleIterable() {
+
+            @Override
+            public IDoubleIterator iterator() {
+                return IDoubleIterator.valueOfEntries(entries.iterator());
+            }
+        };
+    }
+
+}

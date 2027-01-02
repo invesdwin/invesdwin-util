@@ -3,19 +3,19 @@ package de.invesdwin.util.collections.iterable;
 import javax.annotation.concurrent.NotThreadSafe;
 
 @NotThreadSafe
-public abstract class ADelegateCloseableIterator<E> implements ICloseableIterator<E> {
+public abstract class ADelegateCloseableIterator<E> implements IGenericIterator<E> {
 
-    private ICloseableIterator<E> delegate;
+    private IGenericIterator<E> delegate;
 
     @SuppressWarnings("unchecked")
-    protected ICloseableIterator<E> getDelegate() {
+    protected IGenericIterator<E> getDelegate() {
         if (delegate == null) {
-            delegate = (ICloseableIterator<E>) newDelegate();
+            delegate = (IGenericIterator<E>) newDelegate();
         }
         return delegate;
     }
 
-    protected abstract ICloseableIterator<? extends E> newDelegate();
+    protected abstract IGenericIterator<? extends E> newDelegate();
 
     @Override
     public boolean hasNext() {

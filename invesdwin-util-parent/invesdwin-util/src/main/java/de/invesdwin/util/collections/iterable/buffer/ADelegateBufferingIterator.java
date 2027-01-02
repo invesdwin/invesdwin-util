@@ -4,8 +4,8 @@ import java.util.Iterator;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @NotThreadSafe
 public abstract class ADelegateBufferingIterator<E> implements IBufferingIterator<E> {
@@ -38,7 +38,7 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return getDelegate().iterator();
     }
 
@@ -88,12 +88,12 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
     }
 
     @Override
-    public boolean addAll(final ICloseableIterable<? extends E> iterable) {
+    public boolean addAll(final IGenericIterable<? extends E> iterable) {
         return getDelegate().addAll(iterable);
     }
 
     @Override
-    public boolean addAll(final ICloseableIterator<? extends E> iterator) {
+    public boolean addAll(final IGenericIterator<? extends E> iterator) {
         return getDelegate().addAll(iterator);
     }
 
@@ -123,7 +123,7 @@ public abstract class ADelegateBufferingIterator<E> implements IBufferingIterato
     }
 
     @Override
-    public ICloseableIterable<E> snapshot() {
+    public IGenericIterable<E> snapshot() {
         return getDelegate().snapshot();
     }
 

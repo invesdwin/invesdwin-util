@@ -7,18 +7,18 @@ import javax.annotation.concurrent.NotThreadSafe;
  * NoSuchElementException.
  */
 @NotThreadSafe
-public class LimitingIterable<E> implements ICloseableIterable<E> {
+public class LimitingIterable<E> implements IGenericIterable<E> {
 
-    private final ICloseableIterable<? extends E> delegate;
+    private final IGenericIterable<? extends E> delegate;
     private final int limit;
 
-    public LimitingIterable(final ICloseableIterable<? extends E> delegate, final int limit) {
+    public LimitingIterable(final IGenericIterable<? extends E> delegate, final int limit) {
         this.delegate = delegate;
         this.limit = limit;
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new LimitingIterator<E>(delegate.iterator(), limit);
     }
 

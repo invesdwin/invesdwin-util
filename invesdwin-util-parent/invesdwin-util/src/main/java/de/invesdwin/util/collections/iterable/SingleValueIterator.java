@@ -5,7 +5,7 @@ import javax.annotation.concurrent.NotThreadSafe;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
-public class SingleValueIterator<E> implements ICloseableIterator<E> {
+public class SingleValueIterator<E> implements IGenericIterator<E> {
 
     private E singleValue;
 
@@ -34,7 +34,7 @@ public class SingleValueIterator<E> implements ICloseableIterator<E> {
         singleValue = null;
     }
 
-    public static <T> ICloseableIterator<T> valueOf(final T singleValue) {
+    public static <T> IGenericIterator<T> valueOf(final T singleValue) {
         if (singleValue == null) {
             return EmptyCloseableIterator.getInstance();
         } else {

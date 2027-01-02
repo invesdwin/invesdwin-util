@@ -3,7 +3,7 @@ package de.invesdwin.util.collections.iterable.count.progress;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.assertions.Assertions;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.count.CountingCloseableIterator;
 import de.invesdwin.util.concurrent.loop.LoopInterruptedCheck;
 import de.invesdwin.util.lang.string.ProcessedEventsRateString;
@@ -17,13 +17,13 @@ import de.invesdwin.util.time.duration.AEstimatedRemainingDuration;
 import de.invesdwin.util.time.duration.Duration;
 
 @NotThreadSafe
-public class ProgressCountingCloseableIterator<E> implements ICloseableIterator<E> {
+public class ProgressCountingCloseableIterator<E> implements IGenericIterator<E> {
 
     public static final Duration DEFAULT_CHECK_INTERVAL = CountingCloseableIterator.DEFAULT_CHECK_INTERVAL;
 
     private final ILog log;
     private final TextDescription name;
-    private final ICloseableIterator<? extends E> delegate;
+    private final IGenericIterator<? extends E> delegate;
     private final long size;
     private final AEstimatedRemainingDuration estimatedRemainingDuration = new AEstimatedRemainingDuration() {
         @Override
@@ -43,7 +43,7 @@ public class ProgressCountingCloseableIterator<E> implements ICloseableIterator<
     private long count;
 
     public ProgressCountingCloseableIterator(final ILog log, final TextDescription name,
-            final ICloseableIterator<? extends E> delegate, final long size) {
+            final IGenericIterator<? extends E> delegate, final long size) {
         this.log = log;
         this.name = name;
         this.delegate = delegate;

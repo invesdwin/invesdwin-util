@@ -2,16 +2,16 @@ package de.invesdwin.util.collections.iterable.concurrent;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.lock.ILock;
 
 @ThreadSafe
-public class LockedCloseableIterator<E> implements ICloseableIterator<E> {
+public class LockedCloseableIterator<E> implements IGenericIterator<E> {
 
-    private final ICloseableIterator<E> delegate;
+    private final IGenericIterator<E> delegate;
     private final ILock lock;
 
-    public LockedCloseableIterator(final ICloseableIterator<E> delegate, final ILock lock) {
+    public LockedCloseableIterator(final IGenericIterator<E> delegate, final ILock lock) {
         this.delegate = delegate;
         this.lock = lock;
     }

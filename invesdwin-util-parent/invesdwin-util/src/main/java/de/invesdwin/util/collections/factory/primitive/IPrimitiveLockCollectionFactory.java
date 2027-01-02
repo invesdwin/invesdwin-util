@@ -22,6 +22,9 @@ import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
@@ -235,5 +238,47 @@ public interface IPrimitiveLockCollectionFactory {
     }
 
     <K> Object2LongMap<K> newObject2LongMap(int initialCapacity, float loadFactor, int concurrencyLevel);
+
+    default <K> Object2IntMap<K> newObject2IntMap() {
+        return newObject2IntMap(ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+    }
+
+    default <K> Object2IntMap<K> newObject2IntMap(final int initialCapacity) {
+        return newObject2IntMap(initialCapacity, ILockCollectionFactory.DEFAULT_LOAD_FACTOR);
+    }
+
+    default <K> Object2IntMap<K> newObject2IntMap(final int initialCapacity, final float loadFactor) {
+        return newObject2IntMap(initialCapacity, loadFactor, ILockCollectionFactory.getDefaultConcurrencyLevel());
+    }
+
+    <K> Object2IntMap<K> newObject2IntMap(int initialCapacity, float loadFactor, int concurrencyLevel);
+
+    default <K> Object2DoubleMap<K> newObject2DoubleMap() {
+        return newObject2DoubleMap(ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+    }
+
+    default <K> Object2DoubleMap<K> newObject2DoubleMap(final int initialCapacity) {
+        return newObject2DoubleMap(initialCapacity, ILockCollectionFactory.DEFAULT_LOAD_FACTOR);
+    }
+
+    default <K> Object2DoubleMap<K> newObject2DoubleMap(final int initialCapacity, final float loadFactor) {
+        return newObject2DoubleMap(initialCapacity, loadFactor, ILockCollectionFactory.getDefaultConcurrencyLevel());
+    }
+
+    <K> Object2DoubleMap<K> newObject2DoubleMap(int initialCapacity, float loadFactor, int concurrencyLevel);
+
+    default <K> Object2BooleanMap<K> newObject2BooleanMap() {
+        return newObject2BooleanMap(ILockCollectionFactory.DEFAULT_INITIAL_SIZE);
+    }
+
+    default <K> Object2BooleanMap<K> newObject2BooleanMap(final int initialCapacity) {
+        return newObject2BooleanMap(initialCapacity, ILockCollectionFactory.DEFAULT_LOAD_FACTOR);
+    }
+
+    default <K> Object2BooleanMap<K> newObject2BooleanMap(final int initialCapacity, final float loadFactor) {
+        return newObject2BooleanMap(initialCapacity, loadFactor, ILockCollectionFactory.getDefaultConcurrencyLevel());
+    }
+
+    <K> Object2BooleanMap<K> newObject2BooleanMap(int initialCapacity, float loadFactor, int concurrencyLevel);
 
 }

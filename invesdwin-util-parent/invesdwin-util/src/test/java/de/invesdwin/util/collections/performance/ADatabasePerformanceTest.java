@@ -2,7 +2,7 @@ package de.invesdwin.util.collections.performance;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.lang.string.ProcessedEventsRateString;
 import de.invesdwin.util.lang.string.description.TextDescription;
 import de.invesdwin.util.math.decimal.scaled.Percent;
@@ -30,7 +30,7 @@ public abstract class ADatabasePerformanceTest {
         //CHECKSTYLE:ON
     }
 
-    protected ICloseableIterable<FDate> newValues() {
+    protected IGenericIterable<FDate> newValues() {
         return FDates.iterable(FDates.MIN_DATE, FDates.MIN_DATE.addMilliseconds(VALUES - 1), FTimeUnit.MILLISECONDS, 1);
     }
 

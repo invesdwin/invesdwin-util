@@ -5,7 +5,7 @@ import java.util.List;
 
 import javax.annotation.concurrent.ThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.concurrent.lock.ILock;
 
 @ThreadSafe
@@ -20,7 +20,7 @@ public class LockedArrayListCloseableIterable<E> implements IArrayListCloseableI
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         lock.lock();
         try {
             return delegate.reverseIterator();
@@ -30,7 +30,7 @@ public class LockedArrayListCloseableIterable<E> implements IArrayListCloseableI
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
+    public IGenericIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
         lock.lock();
         try {
             return delegate.reverseIterator(highIndex, lowIndex);
@@ -40,7 +40,7 @@ public class LockedArrayListCloseableIterable<E> implements IArrayListCloseableI
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         lock.lock();
         try {
             return delegate.iterator();
@@ -50,7 +50,7 @@ public class LockedArrayListCloseableIterable<E> implements IArrayListCloseableI
     }
 
     @Override
-    public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
+    public IGenericIterator<E> iterator(final int lowIndex, final int highIndex) {
         lock.lock();
         try {
             return delegate.iterator(lowIndex, highIndex);

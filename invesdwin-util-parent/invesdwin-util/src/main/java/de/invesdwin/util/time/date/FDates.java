@@ -11,8 +11,8 @@ import javax.annotation.concurrent.ThreadSafe;
 import de.invesdwin.util.collections.array.large.accessor.IGenericLargeArrayAccessor;
 import de.invesdwin.util.collections.array.primitive.accessor.IGenericPrimitiveArrayAccessor;
 import de.invesdwin.util.collections.iterable.EmptyCloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.error.UnknownArgumentException;
 import de.invesdwin.util.math.Integers;
@@ -79,21 +79,21 @@ public final class FDates {
         FDates.defaultClock = defaultClock;
     }
 
-    public static ICloseableIterable<FDate> iterable(final FDate start, final FDate end, final Duration increment) {
+    public static IGenericIterable<FDate> iterable(final FDate start, final FDate end, final Duration increment) {
         return iterable(start, end, increment.getTimeUnit(), increment.intValue());
     }
 
-    public static ICloseableIterable<FDate> iterable(final FDate start, final FDate end, final FTimeUnit timeUnit,
+    public static IGenericIterable<FDate> iterable(final FDate start, final FDate end, final FTimeUnit timeUnit,
             final long incrementAmount) {
         return new FDateIterable(start, end, timeUnit, incrementAmount);
     }
 
-    public static ICloseableIterable<FDate> iterableNoThrow(final FDate start, final FDate end,
+    public static IGenericIterable<FDate> iterableNoThrow(final FDate start, final FDate end,
             final Duration increment) {
         return iterableNoThrow(start, end, increment.getTimeUnit(), increment.intValue());
     }
 
-    public static ICloseableIterable<FDate> iterableNoThrow(final FDate start, final FDate end,
+    public static IGenericIterable<FDate> iterableNoThrow(final FDate start, final FDate end,
             final FTimeUnit timeUnit, final long incrementAmount) {
         if (incrementAmount == 0) {
             return EmptyCloseableIterable.getInstance();
@@ -106,7 +106,7 @@ public final class FDates {
         }
     }
 
-    static class FDateIterable implements ICloseableIterable<FDate> {
+    static class FDateIterable implements IGenericIterable<FDate> {
         private final FDate startFinal;
         private final FDate endFinal;
         private final FTimeUnit timeUnit;
@@ -131,9 +131,9 @@ public final class FDates {
         }
 
         @Override
-        public ICloseableIterator<FDate> iterator() {
+        public IGenericIterator<FDate> iterator() {
             if (incrementAmount > 0) {
-                return new ICloseableIterator<FDate>() {
+                return new IGenericIterator<FDate>() {
 
                     private FDate spot = startFinal;
                     private boolean first = true;
@@ -178,7 +178,7 @@ public final class FDates {
                 };
             } else {
                 //reverse
-                return new ICloseableIterator<FDate>() {
+                return new IGenericIterator<FDate>() {
 
                     private boolean first = true;
                     private FDate spot = startFinal;

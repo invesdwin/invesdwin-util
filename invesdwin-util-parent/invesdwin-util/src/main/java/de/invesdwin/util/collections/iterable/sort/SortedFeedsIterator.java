@@ -6,28 +6,28 @@ import java.util.List;
 import javax.annotation.concurrent.NotThreadSafe;
 
 import de.invesdwin.util.collections.Arrays;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.iterable.PeekingCloseableIterator;
 import de.invesdwin.util.error.FastNoSuchElementException;
 import de.invesdwin.util.lang.comparator.IComparator;
 
 @NotThreadSafe
-public class SortedFeedsIterator<E> implements ICloseableIterator<E> {
+public class SortedFeedsIterator<E> implements IGenericIterator<E> {
 
     private final List<PeekingCloseableIterator<? extends E>> peekingFeeds;
     private final IComparator<? super E> comparator;
 
     @SuppressWarnings("unchecked")
     public SortedFeedsIterator(final IComparator<? super E> comparator,
-            final ICloseableIterator<? extends E>... feeds) {
+            final IGenericIterator<? extends E>... feeds) {
         this(comparator, Arrays.asList(feeds));
     }
 
     public SortedFeedsIterator(final IComparator<? super E> comparator,
-            final Iterable<? extends ICloseableIterator<? extends E>> feeds) {
+            final Iterable<? extends IGenericIterator<? extends E>> feeds) {
         this.comparator = comparator;
         this.peekingFeeds = new ArrayList<>();
-        for (final ICloseableIterator<? extends E> feed : feeds) {
+        for (final IGenericIterator<? extends E> feed : feeds) {
             final PeekingCloseableIterator<? extends E> peekingFeed = new PeekingCloseableIterator<>(feed);
             //only add feeds that are not empty
             if (peekingFeed.hasNext()) {

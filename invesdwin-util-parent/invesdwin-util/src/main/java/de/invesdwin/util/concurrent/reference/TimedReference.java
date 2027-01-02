@@ -3,14 +3,14 @@ package de.invesdwin.util.concurrent.reference;
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.bean.tuple.IPair;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.IHistoricalValue;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
+import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalValue;
 import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.time.date.FDate;
 import de.invesdwin.util.time.date.FDates;
 
 @Immutable
-public class TimedReference<V> implements IHistoricalValue<TimedReference<V>>, IPair<FDate, V>, IReference<V> {
+public class TimedReference<V> implements IGenericHistoricalValue<TimedReference<V>>, IPair<FDate, V>, IReference<V> {
 
     public static final TimedReference DUMMY = new TimedReference(FDates.MIN_DATE, null);
 
@@ -51,8 +51,8 @@ public class TimedReference<V> implements IHistoricalValue<TimedReference<V>>, I
     }
 
     @Override
-    public IHistoricalEntry<? extends TimedReference<V>> asHistoricalEntry() {
-        return new IHistoricalEntry<TimedReference<V>>() {
+    public IGenericHistoricalEntry<? extends TimedReference<V>> asHistoricalEntry() {
+        return new IGenericHistoricalEntry<TimedReference<V>>() {
 
             @Override
             public FDate getKey() {

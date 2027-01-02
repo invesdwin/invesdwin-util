@@ -9,13 +9,13 @@ import de.invesdwin.util.error.FastNoSuchElementException;
  * NoSuchElementException.
  */
 @NotThreadSafe
-public class LimitingIterator<E> implements ICloseableIterator<E> {
+public class LimitingIterator<E> implements IGenericIterator<E> {
 
-    private final ICloseableIterator<? extends E> delegate;
+    private final IGenericIterator<? extends E> delegate;
     private final int limit;
     private int curCount;
 
-    public LimitingIterator(final ICloseableIterator<? extends E> delegate, final int limit) {
+    public LimitingIterator(final IGenericIterator<? extends E> delegate, final int limit) {
         this.delegate = delegate;
         this.limit = limit;
     }

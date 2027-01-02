@@ -13,7 +13,7 @@ import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.Arrays;
 import de.invesdwin.util.collections.factory.ILockCollectionFactory;
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.lang.string.Strings;
 import de.invesdwin.util.math.Doubles;
@@ -302,7 +302,7 @@ public class Decimal extends ADecimal<Decimal> {
         return valueOf(Arrays.asList(values));
     }
 
-    public static IDecimalAggregate<Decimal> valueOf(final ICloseableIterable<? extends Decimal> values) {
+    public static IDecimalAggregate<Decimal> valueOf(final IGenericIterable<? extends Decimal> values) {
         return valueOf(Lists.toList(values));
     }
 

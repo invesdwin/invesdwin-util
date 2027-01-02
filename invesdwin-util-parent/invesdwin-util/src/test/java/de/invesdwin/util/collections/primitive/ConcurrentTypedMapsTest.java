@@ -28,6 +28,9 @@ import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2IntMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2LongMap;
 import de.invesdwin.util.collections.primitive.longkey.ConcurrentLong2ObjectMap;
 import de.invesdwin.util.collections.primitive.longkey.striped.StripedNonBlockingHashMapLong;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2BooleanMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2DoubleMap;
+import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2IntMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2LongMap;
 import de.invesdwin.util.collections.primitive.objkey.ConcurrentObject2ObjectMap;
 import de.invesdwin.util.collections.primitive.objkey.striped.StripedNonBlockingHashMap;
@@ -46,7 +49,9 @@ public class ConcurrentTypedMapsTest {
     private static final Class<?>[] NUMERIC_MAPS = { ConcurrentInt2FloatMap.class, ConcurrentInt2IntMap.class,
             ConcurrentInt2LongMap.class, ConcurrentLong2FloatMap.class, ConcurrentLong2IntMap.class,
             ConcurrentLong2LongMap.class };
-    private static final Class<?>[] OBJECT_TO_LONG_MAP = { ConcurrentObject2LongMap.class };
+    private static final Class<?>[] OBJECT_TO_INT_MAP = { ConcurrentObject2IntMap.class };
+    private static final Class<?>[] OBJECT_TO_DOUBLE_MAP = { ConcurrentObject2DoubleMap.class };
+    private static final Class<?>[] OBJECT_TO_BOOLEAN_MAP = { ConcurrentObject2BooleanMap.class };
     private static final Class<?>[] OBJECT_MAPS = { ConcurrentObject2ObjectMap.class, ConcurrentInt2ObjectMap.class,
             ConcurrentLong2ObjectMap.class };
 
@@ -56,9 +61,30 @@ public class ConcurrentTypedMapsTest {
             assertDeclared(type, "putIfAbsent", "replace", "computeIfAbsent", "computeIfAbsentNullable",
                     "computeIfPresent", "compute", "merge", "replaceAll");
         }
-        for (final Class<?> type : OBJECT_TO_LONG_MAP) {
+        assertDeclared(ConcurrentObject2LongMap.class, "putIfAbsent", "replace", "computeIfAbsent", "computeIfPresent",
+                "compute", "merge", "replaceAll", "computeLongIfPresent", "computeLong", "mergeLong",
+                "computeLongIfPresentTypedAtomic", "computeLongTypedAtomic", "mergeLongTypedAtomic",
+                "mergeLongPrimitiveAtomic", "computeIfPresentJDKAtomic", "computeJDKAtomic", "mergeJDKAtomic",
+                "object2LongEntrySet", "getLong", "removeLong");
+        for (final Class<?> type : OBJECT_TO_INT_MAP) {
             assertDeclared(type, "putIfAbsent", "replace", "computeIfAbsent", "computeIfPresent", "compute", "merge",
-                    "replaceAll", "computeLongIfPresent", "computeLong", "mergeLong");
+                    "replaceAll", "computeIntIfPresent", "computeInt", "mergeInt", "computeIntIfPresentTypedAtomic",
+                    "computeIntTypedAtomic", "mergeIntTypedAtomic", "mergeIntPrimitiveAtomic",
+                    "computeIfPresentJDKAtomic", "computeJDKAtomic", "mergeJDKAtomic", "object2IntEntrySet",
+                    "getInt", "removeInt");
+        }
+        for (final Class<?> type : OBJECT_TO_DOUBLE_MAP) {
+            assertDeclared(type, "putIfAbsent", "replace", "computeIfAbsent", "computeIfPresent", "compute", "merge",
+                    "replaceAll", "computeDoubleIfPresent", "computeDouble", "mergeDouble",
+                    "computeDoubleIfPresentTypedAtomic", "computeDoubleTypedAtomic", "mergeDoubleTypedAtomic",
+                    "mergeDoublePrimitiveAtomic", "computeIfPresentJDKAtomic", "computeJDKAtomic", "mergeJDKAtomic",
+                    "object2DoubleEntrySet", "getDouble", "removeDouble");
+        }
+        for (final Class<?> type : OBJECT_TO_BOOLEAN_MAP) {
+            assertDeclared(type, "putIfAbsent", "replace", "computeIfAbsent", "computeIfPresent", "compute", "merge",
+                    "replaceAll", "computeBooleanIfPresent", "computeBoolean", "mergeBooleanTypedAtomic",
+                    "computeBooleanIfPresentTypedAtomic", "computeBooleanTypedAtomic", "computeIfPresentJDKAtomic",
+                    "computeJDKAtomic", "mergeJDKAtomic", "object2BooleanEntrySet", "getBoolean", "removeBoolean");
         }
         assertDeclared(ConcurrentInt2IntMap.class, "mergeInt");
         assertDeclared(ConcurrentInt2FloatMap.class, "mergeFloat");
@@ -217,6 +243,36 @@ public class ConcurrentTypedMapsTest {
         Assertions.assertThat(longMap.removeLong("zero")).isEqualTo(0L);
         Assertions.assertThat(longMap.size()).isEqualTo(0);
         Assertions.assertThat(longMap.get("zero")).isNull();
+
+        final ConcurrentObject2IntMap<String> intMap = new ConcurrentObject2IntMap<>(4, 32, 0.75f);
+        intMap.put("zero", 0);
+        Assertions.assertThat(intMap.size()).isEqualTo(1);
+        Assertions.assertThat(intMap.containsKey("zero")).isTrue();
+        Assertions.assertThat(intMap.putIfAbsent("zero", 9)).isEqualTo(0);
+        Assertions.assertThat(intMap.size()).isEqualTo(1);
+        Assertions.assertThat(intMap.removeInt("zero")).isEqualTo(0);
+        Assertions.assertThat(intMap.size()).isEqualTo(0);
+        Assertions.assertThat(intMap.get("zero")).isNull();
+
+        final ConcurrentObject2DoubleMap<String> doubleMap = new ConcurrentObject2DoubleMap<>(4, 32, 0.75f);
+        doubleMap.put("zero", 0d);
+        Assertions.assertThat(doubleMap.size()).isEqualTo(1);
+        Assertions.assertThat(doubleMap.containsKey("zero")).isTrue();
+        Assertions.assertThat(doubleMap.putIfAbsent("zero", 9d)).isEqualTo(0d);
+        Assertions.assertThat(doubleMap.size()).isEqualTo(1);
+        Assertions.assertThat(doubleMap.removeDouble("zero")).isEqualTo(0d);
+        Assertions.assertThat(doubleMap.size()).isEqualTo(0);
+        Assertions.assertThat(doubleMap.get("zero")).isNull();
+
+        final ConcurrentObject2BooleanMap<String> booleanMap = new ConcurrentObject2BooleanMap<>(4, 32, 0.75f);
+        booleanMap.put("false", false);
+        Assertions.assertThat(booleanMap.size()).isEqualTo(1);
+        Assertions.assertThat(booleanMap.containsKey("false")).isTrue();
+        Assertions.assertThat(booleanMap.putIfAbsent("false", true)).isFalse();
+        Assertions.assertThat(booleanMap.size()).isEqualTo(1);
+        Assertions.assertThat(booleanMap.removeBoolean("false")).isFalse();
+        Assertions.assertThat(booleanMap.size()).isEqualTo(0);
+        Assertions.assertThat(booleanMap.get("false")).isNull();
     }
 
     @Test
@@ -496,6 +552,37 @@ public class ConcurrentTypedMapsTest {
         Assertions.assertThat(objectLong.mergeLong("a", 2L, (old, value) -> old + value)).isEqualTo(4L);
         Assertions.assertThat(objectLong.mergeLong("a", 2L, (Long old, Long value) -> old.longValue() * value.longValue()))
                 .isEqualTo(8L);
+
+        final it.unimi.dsi.fastutil.objects.Object2IntMap<String> objectInt = factory.newObject2IntMap(32, 0.75f, 4);
+        Assertions.assertThat(objectInt.computeIntIfAbsent("a", key -> 4)).isEqualTo(4);
+        Assertions.assertThat(objectInt.computeIntIfAbsentPartial("a", key -> 5)).isEqualTo(4);
+        Assertions.assertThat(objectInt.mergeInt("a", 2, (old, value) -> old / value)).isEqualTo(2);
+        Assertions.assertThat(objectInt.mergeInt("a", 2, (old, value) -> old + value)).isEqualTo(4);
+        Assertions.assertThat(objectInt.mergeInt("a", 2, (Integer old, Integer value) -> old.intValue() * value.intValue()))
+                .isEqualTo(8);
+
+        final it.unimi.dsi.fastutil.objects.Object2DoubleMap<String> objectDouble = factory
+                .newObject2DoubleMap(32, 0.75f, 4);
+        Assertions.assertThat(objectDouble.computeDoubleIfAbsent("a", key -> 4d)).isEqualTo(4d);
+        Assertions.assertThat(objectDouble.computeDoubleIfAbsentPartial("a", key -> 5d)).isEqualTo(4d);
+        Assertions.assertThat(objectDouble.mergeDouble("a", 2d, (old, value) -> old / value)).isEqualTo(2d);
+        Assertions.assertThat(objectDouble.mergeDouble("a", 2d, (old, value) -> old + value)).isEqualTo(4d);
+        Assertions.assertThat(objectDouble.mergeDouble("a", 2d, (Double old, Double value) -> old.doubleValue() * value.doubleValue()))
+                .isEqualTo(8d);
+
+        final it.unimi.dsi.fastutil.objects.Object2BooleanMap<String> objectBoolean = factory
+                .newObject2BooleanMap(32, 0.75f, 4);
+        Assertions.assertThat(objectBoolean.computeBooleanIfAbsent("a", key -> true)).isTrue();
+        Assertions.assertThat(objectBoolean.computeBooleanIfAbsent("a", key -> false)).isTrue();
+        Assertions.assertThat(objectBoolean.computeBooleanIfAbsentPartial("a", key -> false)).isTrue();
+        Assertions.assertThat(objectBoolean.merge("b", true, (old, value) -> old && value)).isTrue();
+        Assertions.assertThat(objectBoolean.merge("b", false, (old, value) -> old && value)).isFalse();
+        Assertions.assertThat(objectBoolean.containsKey("b")).isTrue();
+        Assertions.assertThat(objectBoolean.computeBooleanIfAbsent("c", key -> false)).isFalse();
+        Assertions.assertThat(objectBoolean.containsKey("c")).isTrue();
+        Assertions.assertThat(objectBoolean.getBoolean("c")).isFalse();
+        Assertions.assertThat(objectBoolean.removeBoolean("c")).isFalse();
+        Assertions.assertThat(objectBoolean.containsKey("c")).isFalse();
 
         // callback runs outside the monitor and publication is still one atomic winner
         final it.unimi.dsi.fastutil.objects.Object2ObjectMap<String, Object> low = factory

@@ -6,7 +6,7 @@ import java.util.RandomAccess;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
@@ -24,7 +24,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         if (list instanceof RandomAccess) {
             return new RandomAccessListCloseableIterator<E>(list);
         } else {
@@ -33,7 +33,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator(final int lowIndex, final int highIndex) {
+    public IGenericIterator<E> iterator(final int lowIndex, final int highIndex) {
         if (list instanceof RandomAccess) {
             return new RandomAccessListCloseableIterator<E>(list, lowIndex, highIndex - lowIndex + 1) {
                 @Override
@@ -52,7 +52,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator() {
+    public IGenericIterator<E> reverseIterator() {
         if (list instanceof RandomAccess) {
             return new ReverseListCloseableIterator<E>(list);
         } else {
@@ -61,7 +61,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
+    public IGenericIterator<E> reverseIterator(final int highIndex, final int lowIndex) {
         if (list instanceof RandomAccess) {
             return new ReverseListCloseableIterator<E>(list, highIndex, highIndex - lowIndex + 1) {
                 @Override
@@ -101,7 +101,7 @@ public class ListCloseableIterable<E> implements IListCloseableIterable<E> {
         return list;
     }
 
-    private static final class ReverseListIteratorCloseableIterator<E> implements ICloseableIterator<E> {
+    private static final class ReverseListIteratorCloseableIterator<E> implements IGenericIterator<E> {
 
         private final ListIterator<? extends E> iterator;
         private int remaining;

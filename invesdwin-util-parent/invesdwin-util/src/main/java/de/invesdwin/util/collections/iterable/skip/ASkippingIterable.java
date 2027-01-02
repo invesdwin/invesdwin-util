@@ -2,20 +2,20 @@ package de.invesdwin.util.collections.iterable.skip;
 
 import javax.annotation.concurrent.Immutable;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterable;
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterable;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 
 @Immutable
-public abstract class ASkippingIterable<E> implements ICloseableIterable<E> {
+public abstract class ASkippingIterable<E> implements IGenericIterable<E> {
 
-    protected final ICloseableIterable<? extends E> delegate;
+    protected final IGenericIterable<? extends E> delegate;
 
-    public ASkippingIterable(final ICloseableIterable<? extends E> delegate) {
+    public ASkippingIterable(final IGenericIterable<? extends E> delegate) {
         this.delegate = delegate;
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new ASkippingIterator<E>(delegate.iterator()) {
             @Override
             protected boolean skip(final E element) {

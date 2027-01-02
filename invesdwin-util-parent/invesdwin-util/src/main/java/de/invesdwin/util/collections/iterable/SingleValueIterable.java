@@ -14,7 +14,7 @@ public class SingleValueIterable<E> implements IFastIterable<E> {
     }
 
     @Override
-    public ICloseableIterator<E> iterator() {
+    public IGenericIterator<E> iterator() {
         return new SingleValueIterator<E>(singleValue);
     }
 
@@ -34,7 +34,7 @@ public class SingleValueIterable<E> implements IFastIterable<E> {
         return (E[]) new Object[] { singleValue };
     }
 
-    public static <T> ICloseableIterable<T> valueOf(final T singleValue) {
+    public static <T> IGenericIterable<T> valueOf(final T singleValue) {
         if (singleValue == null) {
             return EmptyCloseableIterable.getInstance();
         } else {

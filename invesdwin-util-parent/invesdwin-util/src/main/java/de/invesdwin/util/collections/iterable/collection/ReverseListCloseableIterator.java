@@ -5,13 +5,13 @@ import java.util.List;
 
 import javax.annotation.concurrent.NotThreadSafe;
 
-import de.invesdwin.util.collections.iterable.ICloseableIterator;
+import de.invesdwin.util.collections.iterable.IGenericIterator;
 import de.invesdwin.util.collections.list.IFastToListProvider;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.error.FastNoSuchElementException;
 
 @NotThreadSafe
-public class ReverseListCloseableIterator<E> implements ICloseableIterator<E>, IFastToListProvider<E> {
+public class ReverseListCloseableIterator<E> implements IGenericIterator<E>, IFastToListProvider<E> {
 
     private final List<? extends E> values;
     private int offset;

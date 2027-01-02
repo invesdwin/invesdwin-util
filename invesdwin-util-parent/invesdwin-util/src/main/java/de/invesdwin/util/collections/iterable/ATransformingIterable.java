@@ -3,11 +3,11 @@ package de.invesdwin.util.collections.iterable;
 import javax.annotation.concurrent.Immutable;
 
 @Immutable
-public abstract class ATransformingIterable<S, R> implements ICloseableIterable<R> {
+public abstract class ATransformingIterable<S, R> implements IGenericIterable<R> {
 
-    private final ICloseableIterable<? extends S> delegate;
+    private final IGenericIterable<? extends S> delegate;
 
-    public ATransformingIterable(final ICloseableIterable<? extends S> delegate) {
+    public ATransformingIterable(final IGenericIterable<? extends S> delegate) {
         if (delegate == null) {
             throw new NullPointerException("delegate must not be null");
         }
@@ -17,7 +17,7 @@ public abstract class ATransformingIterable<S, R> implements ICloseableIterable<
     protected abstract R transform(S value);
 
     @Override
-    public ICloseableIterator<R> iterator() {
+    public IGenericIterator<R> iterator() {
         return new ATransformingIterator<S, R>(delegate.iterator()) {
 
             @Override
