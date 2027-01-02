@@ -82,12 +82,4 @@ public interface IBooleanEntry extends IGenericHistoricalValue<Boolean>, IPrimit
         }
     }
 
-    static FDate unwrapEntryKey(final IBooleanEntry entry) {
-        if (entry == null) {
-            return null;
-        } else {
-            return entry.getKey();
-        }
-    }
-
 }

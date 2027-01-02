@@ -146,23 +146,11 @@ public interface IGenericIterable<V> extends Iterable<V> {
     }
 
     static <V> IGenericIterable<IGenericHistoricalEntry<V>> valueOf(final IGenericIterable<IGenericHistoricalEntry<V>> entries) {
-        return new IGenericIterable<IGenericHistoricalEntry<V>>() {
-
-            @Override
-            public IGenericIterator<IGenericHistoricalEntry<V>> iterator() {
-                return IGenericIterator.valueOf(entries.iterator());
-            }
-        };
+        return entries;
     }
 
     static <V> IGenericIterable<V> valueOfValues(final IGenericIterable<V> values) {
-        return new IGenericIterable<V>() {
-
-            @Override
-            public IGenericIterator<V> iterator() {
-                return IGenericIterator.valueOfValues(values.iterator());
-            }
-        };
+        return values;
     }
 
     static <V> IGenericIterable<V> valueOfEntries(final IGenericIterable<IGenericHistoricalEntry<V>> entries) {

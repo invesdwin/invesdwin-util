@@ -18,15 +18,11 @@ public interface IDoubleEntry extends IGenericHistoricalValue<Double>, IPrimitiv
         return true;
     }
 
-    default boolean isValueNaN() {
-        return Doubles.isNaN(getValueIfPresent());
-    }
-
     /**
      * Presence is derived from the missing-value sentinel: NaN is absent, every other primitive is present.
      */
     default boolean isValuePresent() {
-        return !isValueNaN();
+        return !Doubles.isNaN(getValueIfPresent());
     }
 
     /**
@@ -90,14 +86,6 @@ public interface IDoubleEntry extends IGenericHistoricalValue<Double>, IPrimitiv
             return Doubles.NaN;
         } else {
             return entry.getValue();
-        }
-    }
-
-    static FDate unwrapEntryKey(final IDoubleEntry entry) {
-        if (entry == null) {
-            return null;
-        } else {
-            return entry.getKey();
         }
     }
 

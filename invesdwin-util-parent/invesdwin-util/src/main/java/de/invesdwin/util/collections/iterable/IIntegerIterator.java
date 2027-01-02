@@ -56,28 +56,6 @@ public interface IIntegerIterator extends Closeable {
         return iterator;
     }
 
-    default IGenericIterator<Integer> asGenericIterator() {
-        return new IGenericIterator<Integer>() {
-
-            private final IGenericIterator<Integer> delegate = IIntegerIterator.this.asCloseableIterator();
-
-            @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public Integer next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
-            }
-        };
-    }
-
     static IIntegerIterator valueOfValues(final IGenericIterable<Integer> values) {
         return new IIntegerIterator() {
 

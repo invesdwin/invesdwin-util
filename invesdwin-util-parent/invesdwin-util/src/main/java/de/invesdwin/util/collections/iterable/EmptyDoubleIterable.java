@@ -24,9 +24,4 @@ public final class EmptyDoubleIterable implements IDoubleIterable {
         return EmptyCloseableIterable.getInstance();
     }
 
-    @Override
-    public IGenericIterable<Double> asGenericIterable() {
-        return EmptyCloseableIterable.getInstance();
-    }
-
 }

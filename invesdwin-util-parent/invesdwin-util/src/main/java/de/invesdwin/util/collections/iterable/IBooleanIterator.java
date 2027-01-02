@@ -58,28 +58,6 @@ public interface IBooleanIterator extends Closeable {
         return iterator;
     }
 
-    default IGenericIterator<Boolean> asGenericIterator() {
-        return new IGenericIterator<Boolean>() {
-
-            private final IGenericIterator<Boolean> delegate = IBooleanIterator.this.asCloseableIterator();
-
-            @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public Boolean next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
-            }
-        };
-    }
-
     static IBooleanIterator valueOfValues(final IGenericIterable<Boolean> values) {
         return new IBooleanIterator() {
 

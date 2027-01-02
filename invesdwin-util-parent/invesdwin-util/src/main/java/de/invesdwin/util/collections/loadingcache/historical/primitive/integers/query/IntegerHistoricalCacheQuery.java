@@ -712,7 +712,7 @@ public class IntegerHistoricalCacheQuery
     }
 
     private IBaseHistoricalCacheQuery getKeysQueryInterceptor() {
-        if (elementFilter != null && !(elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter)) {
+        if (elementFilter != null && !elementFilter.isDisabled()) {
             return null;
         }
         final IIntegerHistoricalCacheShiftKeyProvider shiftProvider = internalMethods.getShiftKeyProvider();
@@ -755,7 +755,7 @@ public class IntegerHistoricalCacheQuery
 
     private IIntegerEntry filterNextEntry(final IIntegerEntry entry) {
         if (entry == null || elementFilter == null
-                || elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entry;
         }
         if (!elementFilter.isValid(entry.getKey(), entry)) {
@@ -767,7 +767,7 @@ public class IntegerHistoricalCacheQuery
     private IGenericIterable<IIntegerEntry> validateElementFilterEntries(
             final IGenericIterable<IIntegerEntry> entries) {
         if (entries == null || elementFilter == null
-                || elementFilter instanceof DisabledIntegerHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entries;
         }
         return new ElementFilterValidatingEntriesIterable(entries);

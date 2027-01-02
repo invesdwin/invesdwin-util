@@ -4,7 +4,6 @@ import java.util.NoSuchElementException;
 
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.array.large.IDoubleLargeArray;
-import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.math.decimal.Decimal;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
@@ -115,26 +114,6 @@ public interface IDoubleIterable {
             @Override
             public IGenericIterator<Double> iterator() {
                 return IDoubleIterable.this.iterator().asCloseableIterator();
-            }
-        };
-    }
-
-    default IGenericIterable<Double> asGenericIterable() {
-        return new IGenericIterable<Double>() {
-
-            @Override
-            public IGenericIterator<Double> iterator() {
-                return IDoubleIterable.this.iterator().asGenericIterator();
-            }
-        };
-    }
-
-    static IGenericIterable<IDoubleEntry> valueOf(final IGenericIterable<IGenericHistoricalEntry<Double>> entries) {
-        return new IGenericIterable<IDoubleEntry>() {
-
-            @Override
-            public IGenericIterator<IDoubleEntry> iterator() {
-                return IGenericIterator.valueOfDouble(entries);
             }
         };
     }

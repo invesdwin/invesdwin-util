@@ -4,9 +4,6 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiv
 import javax.annotation.concurrent.Immutable;
 
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.booleans.IBooleanEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
-import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.IIntegerEntry;
 import de.invesdwin.util.time.date.FDate;
 
 @Immutable
@@ -44,18 +41,6 @@ public enum HistoricalCacheAssertValue {
     }
 
     public <E extends IPrimitiveHistoricalEntry> E assertValue(final FDate key, final E entry) {
-        return accepts(key, entry == null ? null : entry.getKey()) ? entry : null;
-    }
-
-    public IDoubleEntry assertValue(final FDate key, final IDoubleEntry entry) {
-        return accepts(key, entry == null ? null : entry.getKey()) ? entry : null;
-    }
-
-    public IIntegerEntry assertValue(final FDate key, final IIntegerEntry entry) {
-        return accepts(key, entry == null ? null : entry.getKey()) ? entry : null;
-    }
-
-    public IBooleanEntry assertValue(final FDate key, final IBooleanEntry entry) {
         return accepts(key, entry == null ? null : entry.getKey()) ? entry : null;
     }
 

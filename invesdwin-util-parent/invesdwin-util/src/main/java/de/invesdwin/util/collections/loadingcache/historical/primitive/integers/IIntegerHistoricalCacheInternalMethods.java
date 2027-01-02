@@ -4,7 +4,6 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.IPrimitiv
 import de.invesdwin.util.collections.loadingcache.historical.key.IHistoricalCacheAdjustKeyProvider;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.integers.query.core.IIntegerHistoricalCacheQueryCore;
 import de.invesdwin.util.math.expression.lambda.IEvaluateIntegerFDate;
-import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
 
 public interface IIntegerHistoricalCacheInternalMethods
@@ -26,19 +25,11 @@ public interface IIntegerHistoricalCacheInternalMethods
 
     IEvaluateIntegerFDate newLoadValue();
 
-    IEvaluateGenericFDate<IIntegerEntry> newComputeEntry();
-
-    FDate calculatePreviousKey(FDate key);
-
-    FDate calculateNextKey(FDate key);
-
     FDate innerCalculatePreviousKey(FDate key);
 
     FDate innerCalculateNextKey(FDate key);
 
     FDate adjustKey(FDate key);
-
-    FDate getHighestAllowedKey(boolean update);
 
     boolean isAdjustedKey(FDate key);
 

@@ -9,7 +9,6 @@ import de.invesdwin.util.collections.Collections;
 import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.iterable.WrapperCloseableIterable;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.DisabledGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.GenericHistoricalCacheQuery;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheInternalMethods;
@@ -36,7 +35,7 @@ public class DefaultGenericHistoricalCacheQueryCore<V> implements IGenericHistor
         IGenericHistoricalEntry<V> entry = parent.getValuesMap().get(key);
         if (entry != null) {
             final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = query.getElementFilter();
-            if (elementFilter != null && !(elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter)) {
+            if (elementFilter != null && !elementFilter.isDisabled()) {
                 FDate entryKey = entry.getKey();
                 while (!elementFilter.isValid(entryKey, entry.getValue())) {
                     entry = null;
@@ -157,7 +156,7 @@ public class DefaultGenericHistoricalCacheQueryCore<V> implements IGenericHistor
         IGenericHistoricalEntry<V> entry = computeEntryF.evaluateGeneric(key);
         if (entry != null) {
             final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = query.getElementFilter();
-            if (elementFilter != null && !(elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter)) {
+            if (elementFilter != null && !elementFilter.isDisabled()) {
                 FDate entryKey = entry.getKey();
                 while (!elementFilter.isValid(entryKey, entry.getValue())) {
                     entry = null;

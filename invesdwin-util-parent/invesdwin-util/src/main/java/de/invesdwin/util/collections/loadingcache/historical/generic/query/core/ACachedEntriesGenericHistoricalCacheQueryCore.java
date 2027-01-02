@@ -13,7 +13,6 @@ import de.invesdwin.util.collections.iterable.IGenericIterable;
 import de.invesdwin.util.collections.list.Lists;
 import de.invesdwin.util.collections.loadingcache.historical.generic.IGenericHistoricalEntry;
 import de.invesdwin.util.collections.loadingcache.historical.generic.ImmutableGenericHistoricalEntry;
-import de.invesdwin.util.collections.loadingcache.historical.generic.query.DisabledGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.IGenericHistoricalCacheQueryElementFilter;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.index.IndexedFDate;
 import de.invesdwin.util.collections.loadingcache.historical.generic.query.GenericHistoricalCacheQuery;
@@ -50,7 +49,7 @@ public abstract class ACachedEntriesGenericHistoricalCacheQueryCore<V> implement
 
     protected boolean isQueryCacheCompatible(final IGenericHistoricalCacheQueryInternalMethods<V> query) {
         final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = query.getElementFilter();
-        return elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter;
+        return elementFilter == null || elementFilter.isDisabled();
     }
 
     protected IndexedFDate replaceCachedEntries(final FDate key, final List<IGenericHistoricalEntry<V>> trailing) {

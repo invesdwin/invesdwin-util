@@ -18,7 +18,6 @@ import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.I
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IDoubleEntry;
 import de.invesdwin.util.collections.loadingcache.historical.primitive.doubles.IndexedDoubleHistoricalEntry;
 import de.invesdwin.util.error.FastNoSuchElementException;
-import de.invesdwin.util.lang.Objects;
 import de.invesdwin.util.math.expression.lambda.IEvaluateDoubleFDate;
 import de.invesdwin.util.math.expression.lambda.IEvaluateGenericFDate;
 import de.invesdwin.util.time.date.FDate;
@@ -375,7 +374,7 @@ public class DoubleHistoricalCacheQuery
         if (!entry.isValuePresent()) {
             return !same;
         }
-        final boolean equal = Objects.equals(entry.getValue(), value);
+        final boolean equal = Double.compare(entry.getValue(), value) == 0;
         return same ? equal : !equal;
     }
 
@@ -712,7 +711,7 @@ public class DoubleHistoricalCacheQuery
     }
 
     private IBaseHistoricalCacheQuery getKeysQueryInterceptor() {
-        if (elementFilter != null && !(elementFilter instanceof DisabledDoubleHistoricalCacheQueryElementFilter)) {
+        if (elementFilter != null && !elementFilter.isDisabled()) {
             return null;
         }
         final IDoubleHistoricalCacheShiftKeyProvider shiftProvider = internalMethods.getShiftKeyProvider();
@@ -755,7 +754,7 @@ public class DoubleHistoricalCacheQuery
 
     private IDoubleEntry filterNextEntry(final IDoubleEntry entry) {
         if (entry == null || elementFilter == null
-                || elementFilter instanceof DisabledDoubleHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entry;
         }
         if (!elementFilter.isValid(entry.getKey(), entry)) {
@@ -767,7 +766,7 @@ public class DoubleHistoricalCacheQuery
     private IGenericIterable<IDoubleEntry> validateElementFilterEntries(
             final IGenericIterable<IDoubleEntry> entries) {
         if (entries == null || elementFilter == null
-                || elementFilter instanceof DisabledDoubleHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entries;
         }
         return new ElementFilterValidatingEntriesIterable(entries);

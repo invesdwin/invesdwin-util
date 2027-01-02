@@ -17,6 +17,11 @@ public final class DisabledGenericHistoricalCacheQueryElementFilter<V> implement
         return true;
     }
 
+    @Override
+    public boolean isDisabled() {
+        return true;
+    }
+
     @SuppressWarnings("unchecked")
     public static <T> DisabledGenericHistoricalCacheQueryElementFilter<T> getInstance() {
         return INSTANCE;

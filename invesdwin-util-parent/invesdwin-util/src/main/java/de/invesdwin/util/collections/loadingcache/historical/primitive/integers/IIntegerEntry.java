@@ -82,12 +82,4 @@ public interface IIntegerEntry extends IGenericHistoricalValue<Integer>, IPrimit
         }
     }
 
-    static FDate unwrapEntryKey(final IIntegerEntry entry) {
-        if (entry == null) {
-            return null;
-        } else {
-            return entry.getKey();
-        }
-    }
-
 }

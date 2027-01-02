@@ -387,6 +387,22 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(typedNegZero.isValuePresent()).isTrue();
         Assertions.assertThat(Objects.equals(typedZero.getValue(), typedNegZero.getValue())).isFalse();
 
+        final IDoubleHistoricalCacheQueryElementFilter selectiveDisableTyped = new IDoubleHistoricalCacheQueryElementFilter() {
+            @Override
+            public boolean isValid(final FDate valueKey, final IDoubleEntry entry) {
+                return false;
+            }
+
+            @Override
+            public boolean isDisabled() {
+                return true;
+            }
+        };
+        query.setElementFilter(selectiveDisableTyped);
+        final IDoubleEntry unfilteredByPredicate = query.getEntry(DAYS[4]);
+        Assertions.assertThat(unfilteredByPredicate).isNotNull();
+        Assertions.assertThat(unfilteredByPredicate.getValue()).isEqualTo(1.5d);
+
         final IndexedDoubleHistoricalEntry lazy = new IndexedDoubleHistoricalEntry(typed.internalMethods(), DAYS[4]);
         Assertions.assertThat(lazy.isLoaded()).isFalse();
         Assertions.assertThat(lazy.isValuePresent()).isFalse();
@@ -436,6 +452,46 @@ public class DoubleHistoricalCacheTest {
         Assertions.assertThat(Double.isNaN(empty.getValueIfPresent())).isTrue();
         Assertions.assertThat(typed.getEntryIfPresentUnadjusted(DAYS[4]).isLoaded()).isFalse();
         Assertions.assertThat(typed.getShiftKeyProvider().calculateNextKey(DAYS[4])).isEqualTo(DAYS[5]);
+    }
+
+    @Test
+    public void valueMatchingKeepsBoxedSignedZeroSemantics() {
+        final TypedDoubleCache typed = new TypedDoubleCache(null, true, false);
+        final IDoubleHistoricalCacheQuery query = typed.query();
+        final long negativeZeroBits = Double.doubleToRawLongBits(-0d);
+        final long positiveZeroBits = Double.doubleToRawLongBits(0d);
+        Assertions.assertThat(Double.doubleToRawLongBits(query.getPreviousValueWithDifferentValue(DAYS[2], 1, 0d)))
+                .as("negative zero differs from positive zero")
+                .isEqualTo(negativeZeroBits);
+        Assertions.assertThat(Double.doubleToRawLongBits(query.getPreviousValueWithSameValue(DAYS[2], 1, 0d)))
+                .as("positive zero found behind negative zero")
+                .isEqualTo(positiveZeroBits);
+        Assertions.assertThat(Double.doubleToRawLongBits(query.getPreviousValueWithDifferentValue(DAYS[2], 1, -0d)))
+                .as("positive zero differs from negative zero")
+                .isEqualTo(positiveZeroBits);
+        Assertions.assertThat(Double.doubleToRawLongBits(query.getPreviousValueWithSameValue(DAYS[2], 1, -0d)))
+                .as("negative zero matches itself")
+                .isEqualTo(negativeZeroBits);
+    }
+
+    @Test
+    public void genericElementFilterIsDisabledPredicateSkipsFiltering() {
+        final GenericDoubleOracle generic = new GenericDoubleOracle(null, true, false);
+        final IGenericHistoricalCacheQueryElementFilter<Double> selectiveDisable = new IGenericHistoricalCacheQueryElementFilter<Double>() {
+            @Override
+            public boolean isValid(final FDate valueKey, final Double value) {
+                return false;
+            }
+
+            @Override
+            public boolean isDisabled() {
+                return true;
+            }
+        };
+        final IGenericHistoricalCacheQuery<Double> query = generic.query();
+        query.setElementFilter(selectiveDisable);
+        Assertions.assertThat(query.getEntry(DAYS[4])).isNotNull();
+        Assertions.assertThat(query.getValue(DAYS[4])).isEqualTo(1.5d);
     }
 
     private static class TypedDoubleCache extends ADoubleHistoricalCache {

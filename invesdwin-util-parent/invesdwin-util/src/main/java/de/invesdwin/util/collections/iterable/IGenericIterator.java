@@ -68,97 +68,18 @@ public interface IGenericIterator<V> extends Iterator<V>, Closeable {
     }
 
     static <V> IGenericIterator<IGenericHistoricalEntry<V>> valueOf(final IGenericIterator<IGenericHistoricalEntry<V>> iterator) {
-        return new IGenericIterator<IGenericHistoricalEntry<V>>() {
-
-            @Override
-            public boolean hasNext() {
-                return iterator.hasNext();
-            }
-
-            @Override
-            public IGenericHistoricalEntry<V> next() {
-                return IGenericHistoricalEntry.valueOf(iterator.next());
-            }
-
-            @Override
-            public void close() {
-                iterator.close();
-            }
-        };
+        return iterator;
     }
 
     static <V> IGenericIterator<V> valueOfValues(final IGenericIterator<V> iterator) {
-        return new IGenericIterator<V>() {
-
-            @Override
-            public boolean hasNext() {
-                return iterator.hasNext();
-            }
-
-            @Override
-            public V next() {
-                return iterator.next();
-            }
-
-            @Override
-            public void close() {
-                iterator.close();
-            }
-        };
+        return iterator;
     }
 
     static IGenericIterator<IDoubleEntry> valueOfDouble(final IGenericIterable<IGenericHistoricalEntry<Double>> entries) {
-        return new IGenericIterator<IDoubleEntry>() {
-
-            private final IGenericIterator<IDoubleEntry> delegate = new ATransformingIterable<IGenericHistoricalEntry<Double>, IDoubleEntry>(
-                    entries) {
-                @Override
-                protected IDoubleEntry transform(final IGenericHistoricalEntry<Double> value) {
-                    return IDoubleEntry.fromBoxed(value);
-                }
-            }.iterator();
-
+        return new ATransformingIterator<IGenericHistoricalEntry<Double>, IDoubleEntry>(entries.iterator()) {
             @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public IDoubleEntry next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
-            }
-        };
-    }
-
-    static IGenericIterator<IIntegerEntry> valueOfInteger(final IGenericIterable<IGenericHistoricalEntry<Integer>> entries) {
-        return new IGenericIterator<IIntegerEntry>() {
-
-            private final IGenericIterator<IIntegerEntry> delegate = new ATransformingIterable<IGenericHistoricalEntry<Integer>, IIntegerEntry>(
-                    entries) {
-                @Override
-                protected IIntegerEntry transform(final IGenericHistoricalEntry<Integer> value) {
-                    return IIntegerEntry.fromBoxed(value);
-                }
-            }.iterator();
-
-            @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public IIntegerEntry next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
+            protected IDoubleEntry transform(final IGenericHistoricalEntry<Double> value) {
+                return IDoubleEntry.fromBoxed(value);
             }
         };
     }
@@ -181,34 +102,6 @@ public interface IGenericIterator<V> extends Iterator<V>, Closeable {
             @Override
             public void close() {
                 iterator.close();
-            }
-        };
-    }
-
-    static IGenericIterator<IBooleanEntry> valueOfBoolean(final IGenericIterable<IGenericHistoricalEntry<Boolean>> entries) {
-        return new IGenericIterator<IBooleanEntry>() {
-
-            private final IGenericIterator<IBooleanEntry> delegate = new ATransformingIterable<IGenericHistoricalEntry<Boolean>, IBooleanEntry>(
-                    entries) {
-                @Override
-                protected IBooleanEntry transform(final IGenericHistoricalEntry<Boolean> value) {
-                    return IBooleanEntry.fromBoxed(value);
-                }
-            }.iterator();
-
-            @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public IBooleanEntry next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
             }
         };
     }

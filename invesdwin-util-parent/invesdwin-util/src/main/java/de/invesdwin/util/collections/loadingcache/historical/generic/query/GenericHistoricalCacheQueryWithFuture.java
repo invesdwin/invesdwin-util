@@ -124,7 +124,7 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
                 .getNextEntry(key, shiftForwardUnits);
         if (optionalInterceptor != null) {
             final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = getElementFilter();
-            if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
+            if (elementFilter == null || elementFilter.isDisabled()) {
                 return optionalInterceptor.orElse(null);
             } else {
                 final IGenericHistoricalEntry<V> element = optionalInterceptor.orElse(null);
@@ -157,7 +157,7 @@ public class GenericHistoricalCacheQueryWithFuture<V> extends GenericHistoricalC
                 .getNextEntries(key, shiftForwardUnits);
         if (iterableInterceptor != null) {
             final IGenericHistoricalCacheQueryElementFilter<V> elementFilter = getElementFilter();
-            if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
+            if (elementFilter == null || elementFilter.isDisabled()) {
                 return (IGenericIterable) iterableInterceptor;
             } else {
                 return new ASkippingIterable<IGenericHistoricalEntry<V>>(iterableInterceptor) {

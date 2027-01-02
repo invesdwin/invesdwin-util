@@ -24,9 +24,4 @@ public final class EmptyIntegerIterable implements IIntegerIterable {
         return EmptyCloseableIterable.getInstance();
     }
 
-    @Override
-    public IGenericIterable<Integer> asGenericIterable() {
-        return EmptyCloseableIterable.getInstance();
-    }
-
 }

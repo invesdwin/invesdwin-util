@@ -57,28 +57,6 @@ public interface IDoubleIterator extends Closeable {
         return iterator;
     }
 
-    default IGenericIterator<Double> asGenericIterator() {
-        return new IGenericIterator<Double>() {
-
-            private final IGenericIterator<Double> delegate = IDoubleIterator.this.asCloseableIterator();
-
-            @Override
-            public boolean hasNext() {
-                return delegate.hasNext();
-            }
-
-            @Override
-            public Double next() {
-                return delegate.next();
-            }
-
-            @Override
-            public void close() {
-                delegate.close();
-            }
-        };
-    }
-
     static IDoubleIterator valueOfValues(final IGenericIterable<Double> values) {
         return new IDoubleIterator() {
 

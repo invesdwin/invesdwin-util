@@ -24,9 +24,4 @@ public final class EmptyBooleanIterable implements IBooleanIterable {
         return EmptyCloseableIterable.getInstance();
     }
 
-    @Override
-    public IGenericIterable<Boolean> asGenericIterable() {
-        return EmptyCloseableIterable.getInstance();
-    }
-
 }

@@ -118,16 +118,6 @@ public interface IIntegerIterable {
         };
     }
 
-    default IGenericIterable<Integer> asGenericIterable() {
-        return new IGenericIterable<Integer>() {
-
-            @Override
-            public IGenericIterator<Integer> iterator() {
-                return IIntegerIterable.this.iterator().asGenericIterator();
-            }
-        };
-    }
-
     static IIntegerIterable valueOfValues(final IGenericIterable<Integer> values) {
         return new IIntegerIterable() {
 

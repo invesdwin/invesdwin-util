@@ -37,22 +37,6 @@ public interface IIntegerHistoricalCacheQuery
 
     IIntegerIterable getValues(Iterable<FDate> keys);
 
-    FDate getKey(FDate key);
-
-    /**
-     * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
-     * 
-     * key is inclusive
-     * 
-     * index 0 is the current value (below or equal to key), index 1 the previous value and so on
-     */
-    FDate getPreviousKey(FDate key, int shiftBackUnits);
-
-    /**
-     * key is inclusive
-     */
-    IGenericIterable<FDate> getPreviousKeys(FDate key, int shiftBackUnits);
-
     /**
      * Jumps the specified shiftBackUnits to the past instead of only one unit. 0 results in current value.
      * 
@@ -84,28 +68,12 @@ public interface IIntegerHistoricalCacheQuery
     /**
      * from and to are inclusive
      */
-    IGenericIterable<FDate> getKeys(FDate from, FDate to);
-
-    /**
-     * from and to are inclusive
-     */
     IGenericIterable<IIntegerEntry> getEntries(FDate from, FDate to);
 
     /**
      * from and to are inclusive. Null values are skipped.
      */
     IIntegerIterable getValues(FDate from, FDate to);
-
-    /**
-     * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
-     * of results or if they are far away from the current last tick time. That uncached variant of the query directly
-     * goes against the database (if possible) without any caching, this is faster for large numbers of results since
-     * they don't have to be inserted into the cache. Though for other cases where recent fewer values are requested in
-     * a higher frequency, the cached variant of the range query is normally faster.
-     * 
-     * from and to are inclusive
-     */
-    IGenericIterable<FDate> getKeysCached(FDate from, FDate to);
 
     /**
      * WARNING: getXyz range queries without "Cached" should be preferred as that is normally faster for large numbers
@@ -200,17 +168,8 @@ public interface IIntegerHistoricalCacheQuery
     IIntegerEntry computeEntry(FDate key);
 
     /**
-     * This method bypasses the cache and directly computes the key.
-     */
-    FDate computeKey(FDate key);
-
-    /**
      * This method bypasses the cache and directly computes the value.
      */
     int computeValue(FDate key);
-
-    long size(FDate from, FDate to);
-
-    long sizeCached(FDate from, FDate to);
 
 }

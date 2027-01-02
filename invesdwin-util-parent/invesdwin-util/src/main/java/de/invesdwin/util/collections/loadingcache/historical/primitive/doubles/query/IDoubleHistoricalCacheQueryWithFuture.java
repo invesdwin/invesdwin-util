@@ -32,30 +32,6 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * 
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
-    FDate getNextKey(FDate key, int shiftForwardUnits);
-
-    /**
-     * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
-     * against the database (if possible) without any caching, thus being slower on average for next queries.
-     * 
-     * Skips null values for keys.
-     * 
-     * Fills the list with keys from the future.
-     * 
-     * key is inclusive
-     */
-    IGenericIterable<FDate> getNextKeys(FDate key, int shiftForwardUnits);
-
-    /**
-     * WARNING: getNextXyzCached should be preferred as that is normally faster. This variant of the query directly goes
-     * against the database (if possible) without any caching, thus being slower on average for next queries.
-     * 
-     * Jumps the specified shiftForwardUnits to the future instead of only one unit.
-     * 
-     * key is inclusive
-     * 
-     * index 0 is the current value (above or equal to key), index 1 the next value and so on
-     */
     IDoubleEntry getNextEntry(FDate key, int shiftForwardUnits);
 
     /**
@@ -91,24 +67,6 @@ public interface IDoubleHistoricalCacheQueryWithFuture
      * index 0 is the current value (above or equal to key), index 1 the next value and so on
      */
     double getNextValue(FDate key, int shiftForwardUnits);
-
-    /**
-     * Jumps the specified shiftForwardUnits to the future instead of only one unit.
-     * 
-     * key is inclusive
-     * 
-     * index 0 is the current value (above or equal to key), index 1 the next value and so on
-     */
-    FDate getNextKeyCached(FDate key, int shiftForwardUnits);
-
-    /**
-     * Skips null values for keys.
-     * 
-     * Fills the list with keys from the future.
-     * 
-     * key is inclusive
-     */
-    IGenericIterable<FDate> getNextKeysCached(FDate key, int shiftForwardUnits);
 
     /**
      * Jumps the specified shiftForwardUnits to the future instead of only one unit.

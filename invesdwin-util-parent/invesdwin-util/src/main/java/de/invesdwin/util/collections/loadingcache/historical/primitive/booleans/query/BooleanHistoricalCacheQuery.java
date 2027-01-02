@@ -712,7 +712,7 @@ public class BooleanHistoricalCacheQuery
     }
 
     private IBaseHistoricalCacheQuery getKeysQueryInterceptor() {
-        if (elementFilter != null && !(elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter)) {
+        if (elementFilter != null && !elementFilter.isDisabled()) {
             return null;
         }
         final IBooleanHistoricalCacheShiftKeyProvider shiftProvider = internalMethods.getShiftKeyProvider();
@@ -755,7 +755,7 @@ public class BooleanHistoricalCacheQuery
 
     private IBooleanEntry filterNextEntry(final IBooleanEntry entry) {
         if (entry == null || elementFilter == null
-                || elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entry;
         }
         if (!elementFilter.isValid(entry.getKey(), entry)) {
@@ -767,7 +767,7 @@ public class BooleanHistoricalCacheQuery
     private IGenericIterable<IBooleanEntry> validateElementFilterEntries(
             final IGenericIterable<IBooleanEntry> entries) {
         if (entries == null || elementFilter == null
-                || elementFilter instanceof DisabledBooleanHistoricalCacheQueryElementFilter) {
+                || elementFilter.isDisabled()) {
             return entries;
         }
         return new ElementFilterValidatingEntriesIterable(entries);

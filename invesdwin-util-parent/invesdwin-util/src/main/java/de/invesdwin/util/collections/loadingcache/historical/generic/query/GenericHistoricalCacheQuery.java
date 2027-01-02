@@ -412,7 +412,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
                 .getRangeQueryInterceptor()
                 .getEntries(from, to);
         if (iterableInterceptor != null) {
-            if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
+            if (elementFilter == null || elementFilter.isDisabled()) {
                 return (IGenericIterable) iterableInterceptor;
             } else {
                 return new ASkippingIterable<IGenericHistoricalEntry<V>>(iterableInterceptor) {
@@ -822,7 +822,7 @@ public class GenericHistoricalCacheQuery<V> implements IGenericHistoricalCacheQu
     }
 
     private IGenericHistoricalCacheQuery<?> newKeysQueryInterceptor() {
-        if (elementFilter == null || elementFilter instanceof DisabledGenericHistoricalCacheQueryElementFilter) {
+        if (elementFilter == null || elementFilter.isDisabled()) {
             final IGenericHistoricalCacheQuery<?> interceptor = internalMethods.getQueryCore()
                     .getParent()
                     .newKeysQueryInterceptor();

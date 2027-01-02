@@ -206,16 +206,6 @@ public interface IBooleanIterable {
         };
     }
 
-    default IGenericIterable<Boolean> asGenericIterable() {
-        return new IGenericIterable<Boolean>() {
-
-            @Override
-            public IGenericIterator<Boolean> iterator() {
-                return IBooleanIterable.this.iterator().asGenericIterator();
-            }
-        };
-    }
-
     static IBooleanIterable valueOfValues(final IGenericIterable<Boolean> values) {
         return new IBooleanIterable() {
 
